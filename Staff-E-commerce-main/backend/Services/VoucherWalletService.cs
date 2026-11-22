@@ -67,7 +67,8 @@ public sealed class VoucherWalletService(AppDbContext db, BusMemoryCache<Promoti
     }
 
     /// <summary>
-    /// Voucher hunt page: every active Public voucher (plus event/product offers). Only-code vouchers never appear
+    /// Voucher hunt page: every active Public voucher plus event offers. Product offers are applied through pricing.
+    /// Only-code vouchers never appear
     /// here; they show up only through <see cref="LookupByCodeAsync"/>. A Public voucher that cannot be saved right
     /// now (claim window not open/closed, all claimed) is still listed, with the reason in ClaimIssue.
     /// </summary>
@@ -77,9 +78,9 @@ public sealed class VoucherWalletService(AppDbContext db, BusMemoryCache<Promoti
         var promotions = await db.Promotions.AsNoTracking()
             .Include(p => p.VoucherDetails)
             .Include(p => p.EventDetails)
-            .Include(p => p.ProductDetails)
             .Where(p => !p.IsDeleted && p.Status == "active" && p.EndDate >= today &&
-                (p.Type != "voucher"
+                (p.Type == "event" || p.Type == "voucher") &&
+                (p.Type == "event"
                     ? p.StartDate <= today
                     : p.VoucherDetails!.Visibility == "public" &&
                       (p.StartDate <= today || p.VoucherDetails.ClaimStartDate <= today)))

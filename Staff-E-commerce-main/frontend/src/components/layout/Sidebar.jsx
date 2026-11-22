@@ -87,7 +87,7 @@ export default function Sidebar({ collapsed, onClose }) {
 
   return (
     <aside aria-label="Thanh điều hướng quản trị"
-      className={`fixed inset-y-0 left-0 z-999 w-64 flex-col overflow-hidden border-r border-gray-200 bg-white ${collapsed ? "hidden md:flex" : "flex"}`}
+      className={`fixed inset-y-0 left-0 z-40 w-64 flex-col overflow-hidden border-r border-gray-200 bg-white ${collapsed ? "hidden md:flex" : "flex"}`}
       style={{ height: "100dvh" }}>
       <div className="flex h-16 shrink-0 items-center gap-3 border-b border-gray-100 px-4">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-white">

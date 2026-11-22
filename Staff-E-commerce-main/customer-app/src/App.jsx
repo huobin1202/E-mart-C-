@@ -2161,14 +2161,20 @@ export default function App() {
         ) : (
           <View style={isDesktop ? styles.cartDesktopLayout : null}>
             <View style={isDesktop ? styles.cartItemListCol : null}>
-              {cart.map((item) => (
+              {cart.map((item) => {
+                const pricedItem = { ...item, unitName: products.find((product) => product.id === item.id)?.unitName || item.unitName };
+                const hasDiscount = Number(item.originalPrice) > Number(item.price);
+                return (
                 <View key={item.id} style={styles.cartRow}>
                   <View style={styles.cartThumb}>
                     <ProductImage imagePath={item.image} productId={item.id} style={styles.cartImage} />
                   </View>
                   <View style={styles.cartInfo}>
                     <Text style={styles.cartName} numberOfLines={2}>{item.name}</Text>
-                    <Text style={styles.cartPrice}>{productPriceLabel({ ...item, unitName: products.find((product) => product.id === item.id)?.unitName || item.unitName })}</Text>
+                    <View style={styles.cartPriceRow}>
+                      <Text accessibilityLabel={`${hasDiscount ? "Giá sau giảm" : "Đơn giá"} ${productPriceLabel(pricedItem)}`} style={styles.cartPrice}>{productPriceLabel(pricedItem)}</Text>
+                      {hasDiscount && <Text accessibilityLabel={`Giá gốc ${productPriceLabel(pricedItem, item.originalPrice)}`} style={styles.cartOriginalPrice}>{productPriceLabel(pricedItem, item.originalPrice)}</Text>}
+                    </View>
                     <View style={styles.cartStepperRow}>
                       <Pressable onPress={() => changeQuantity(item.id, -1)} style={styles.cartStepperBtn}>
                         <IconMinus size={12} color="#334155" />
@@ -2180,7 +2186,8 @@ export default function App() {
                     </View>
                   </View>
                 </View>
-              ))}
+                );
+              })}
             </View>
 
             <View style={[styles.summaryCard, isDesktop ? styles.cartSummaryCol : null]}>
@@ -3083,7 +3090,7 @@ export default function App() {
                 </View>
                 <View style={styles.voucherDiscoverGuide}>
                   <Text style={styles.voucherDiscoverGuideText}>• Số lượng có hạn, ưu tiên khách hàng nhận mã sớm.</Text>
-                  <Text style={styles.voucherDiscoverGuideText}>• Voucher Public có thể lưu vào kho; ưu đãi sự kiện/sản phẩm áp dụng theo điều kiện.</Text>
+                  <Text style={styles.voucherDiscoverGuideText}>• Voucher Public có thể lưu vào kho; ưu đãi sự kiện có thể chọn trong giỏ hàng khi đủ điều kiện.</Text>
                 </View>
                 {/* Typing filters the Public list; "Tìm" asks the server, which also reveals Only-code vouchers. */}
                 <View style={styles.voucherCodeRow}>
@@ -3498,7 +3505,9 @@ const styles = StyleSheet.create({
   cartStepperBtnPlus: { backgroundColor: BHX_GREEN },
   cartStepperQty: { minWidth: 38, paddingHorizontal: 6, textAlign: "center", color: TEXT_DARK, fontSize: 13, fontWeight: "700" },
   cartName: { color: "#435349", fontSize: 11, fontWeight: "800" },
-  cartPrice: { color: BHX_GREEN, fontWeight: "900", fontSize: 12, marginTop: 4 },
+  cartPriceRow: { alignItems: "flex-start", gap: 3, marginTop: 4 },
+  cartOriginalPrice: { color: TEXT_MUTED, fontSize: 12, textDecorationLine: "line-through" },
+  cartPrice: { color: BHX_GREEN, fontWeight: "900", fontSize: 14 },
   cartSaving: { color: "#df4c42", fontSize: 10, fontWeight: "800", marginTop: 3 },
   quantityControl: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 7 },
   quantityButton: { width: 25, height: 25, borderWidth: 1, borderColor: "#e2e9e1", borderRadius: 7, alignItems: "center", justifyContent: "center" },

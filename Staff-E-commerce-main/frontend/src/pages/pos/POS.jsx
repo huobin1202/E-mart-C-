@@ -24,6 +24,7 @@ import { checkoutPos, getCheckoutRequestId, getPosCheckout, findPosCheckoutByReq
 import PosPaymentPanel from "../../components/orders/PosPaymentPanel";
 import PosProductLookup from "../../components/orders/PosProductLookup";
 import PosProductPrice from "../../components/orders/PosProductPrice";
+import OrderHistoryTimeline from "../../components/orders/OrderHistoryTimeline";
 import { useAuth } from "../../hook/useAuth";
 import { paymentStatusLabels } from "../../utils/orderStatus";
 import { mergeLatestCart, hasUnavailableItems } from "../../utils/posCart";
@@ -126,16 +127,6 @@ function playNewOrderChime() {
     console.debug("AudioContext error:", e);
   }
 }
-
-const orderHistoryLabels = {
-  order_confirmed: "Cửa hàng xác nhận đơn",
-  order_rejected: "Cửa hàng hủy đơn",
-  order_cancelled_by_customer: "Khách tự hủy đơn",
-  order_delivered: "Giao hàng thành công",
-  order_refunded: "Hoàn tiền",
-  online_transfer_confirmed: "Đã nhận chuyển khoản",
-  payment_received: "Đã nhận thanh toán MoMo",
-};
 
 export default function POS() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1315,18 +1306,21 @@ export default function POS() {
       {/* Detail Modal */}
       {detailOrder && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={closeSavedOrder}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6 border-b flex items-center justify-between">
-              <h2 className="font-bold text-lg">Chi tiết đơn #{detailOrder.orderNumber}</h2>
-              <button onClick={closeSavedOrder} className="text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
+          <div role="dialog" aria-modal="true" aria-labelledby="order-detail-title" className="flex max-h-[calc(100dvh-2rem)] min-w-0 w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="shrink-0 px-4 sm:px-6 py-4 border-b flex items-center justify-between gap-3">
+              <h2 id="order-detail-title" className="min-w-0 break-words font-bold text-lg">Chi tiết đơn #{detailOrder.orderNumber}</h2>
+              <button onClick={closeSavedOrder} aria-label="Đóng chi tiết đơn hàng" className="shrink-0 text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
             </div>
-            <div className="p-6 space-y-4">
-              <div className="flex justify-between items-center">
+            <div className="min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4">
+              <div className="flex flex-wrap justify-between items-center gap-2">
                 <StatusBadge status={detailOrder.status} />
                 <span className="text-xs text-gray-400">{formatDate(detailOrder.createdAt)}</span>
               </div>
 
-              <div className="bg-gray-50 rounded-xl p-4 space-y-2 text-sm">
+              <div className="grid min-w-0 items-start gap-5 md:grid-cols-2 md:gap-6">
+              <section className="min-w-0 rounded-xl bg-gray-50 p-4">
+                <h3 className="mb-3 text-sm font-bold text-gray-800">Thông tin người nhận</h3>
+                <div className="space-y-2 text-sm [overflow-wrap:anywhere] md:max-h-[28vh] md:overflow-y-auto">
                 <div><span className="text-gray-500">Tên người nhận:</span> <strong>{detailOrder.recipientName || "Chưa xác định"}</strong></div>
                 <div><span className="text-gray-500">Số điện thoại người nhận:</span> {detailOrder.recipientPhone || "Chưa xác định"}</div>
                 <div className="whitespace-pre-line break-words"><span className="text-gray-500">Địa chỉ giao hàng:</span> {detailOrder.shippingAddress || "Chưa xác định"}</div>
@@ -1336,26 +1330,28 @@ export default function POS() {
                 </div>
                 <div><span className="text-gray-500">Trạng thái thanh toán: </span><strong>{paymentStatusLabels[detailOrder.paymentStatus] || detailOrder.paymentStatus}</strong></div>
                 {detailOrder.note?.trim() && <div className="whitespace-pre-line break-words"><span className="text-gray-500">Ghi chú:</span> {detailOrder.note}</div>}
-              </div>
+                </div>
+              </section>
 
+              <div className="min-w-0 space-y-3">
               {detailOrder.items && detailOrder.items.length > 0 && (
-                <div>
-                  <div className="font-semibold text-sm text-gray-700 mb-2">Sản phẩm đặt hàng:</div>
-                  <div className="space-y-2">
+                <section>
+                  <h3 className="font-bold text-sm text-gray-800 mb-2">Sản phẩm đặt hàng ({detailOrder.items.length})</h3>
+                  <div role="region" aria-label="Danh sách sản phẩm đặt hàng" tabIndex={0} className="max-h-[24vh] space-y-2 overflow-y-auto pr-2 focus-visible:outline-primary-500">
                     {detailOrder.items.map((item) => (
-                      <div key={item.id} className="flex justify-between items-center py-2 border-b border-gray-100 text-sm">
-                        <div>
+                      <div key={item.id} className="flex justify-between items-center gap-3 py-2 border-b border-gray-100 text-sm">
+                        <div className="min-w-0 [overflow-wrap:anywhere]">
                           <div className="font-medium">{item.productName}</div>
                           <div className="text-xs text-gray-400">{item.sku || "—"} · x{item.quantity}</div>
                         </div>
-                        <div className="text-right">
+                        <div className="shrink-0 text-right">
                           <div className="font-semibold">{formatPrice(item.totalPrice)}</div>
                           <div className="text-xs text-gray-400">{formatPrice(item.unitPrice)}/sp</div>
                         </div>
                       </div>
                     ))}
                   </div>
-                </div>
+                </section>
               )}
 
               <div className="pt-3 border-t space-y-1 text-sm">
@@ -1377,18 +1373,17 @@ export default function POS() {
                 {["pending", "processing"].includes(detailOrder.status) && <button disabled={actionLoading || !canWriteOrders} onClick={() => openReject(detailOrder.id)} className="rounded-lg border border-red-300 px-4 py-2 text-sm text-red-700 disabled:opacity-50">Hủy đơn</button>}
               </div>
               {detailOrder.status === "processing" && detailOrder.paymentMethod !== "cash" && detailOrder.paymentStatus !== "paid" && <p className="text-sm text-amber-700">Chờ xác nhận thanh toán trước khi hoàn tất giao hàng.</p>}
-              <div className="border-t pt-3">
-                <h4 className="mb-2 text-sm font-bold text-gray-700">Lịch sử xử lý</h4>
-                {orderHistory.orderId === detailOrder.id && orderHistory.error && <p className="text-xs text-red-600">{orderHistory.error}</p>}
-                <ol className="space-y-1 text-xs text-gray-600">
-                  <li><span className="font-semibold">{formatDate(detailOrder.createdAt)}</span> — Khách đặt đơn</li>
-                  {orderHistory.orderId === detailOrder.id && orderHistory.items.map((entry, index) => (
-                    <li key={index}>
-                      <span className="font-semibold">{formatDate(entry.createdAt)}</span> — {orderHistoryLabels[entry.action] || entry.action}
-                      {entry.userName ? ` · ${entry.userName}` : ""}{entry.note ? ` · ${entry.note}` : ""}
-                    </li>
-                  ))}
-                </ol>
+              </div>
+              </div>
+              <div role="region" aria-label="Lịch sử xử lý đơn hàng" tabIndex={0} className="min-w-0 md:max-h-[32vh] md:overflow-y-auto md:pr-2 focus-visible:outline-primary-500">
+              <OrderHistoryTimeline
+                key={detailOrder.id}
+                order={detailOrder}
+                items={orderHistory.orderId === detailOrder.id ? orderHistory.items : []}
+                loading={orderHistory.orderId !== detailOrder.id}
+                error={orderHistory.orderId === detailOrder.id ? orderHistory.error : ""}
+                canReadAudit={permissions.includes("audit.read")}
+              />
               </div>
             </div>
           </div>

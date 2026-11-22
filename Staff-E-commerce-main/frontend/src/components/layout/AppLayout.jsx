@@ -32,7 +32,7 @@ export default function AppLayout() {
       {/* Sidebar (fixed or hidden on small screens) */}
       {sidebarEl}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-998 bg-gray-900/40 md:hidden" onClick={handleCloseSidebar} aria-hidden="true" />
+        <div className="fixed inset-0 z-[35] bg-gray-900/40 md:hidden" onClick={handleCloseSidebar} aria-hidden="true" />
       )}
 
       {/* Page content */}
