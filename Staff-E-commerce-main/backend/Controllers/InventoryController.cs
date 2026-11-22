@@ -82,11 +82,16 @@ namespace backend.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20,
             [FromQuery] int? productId = null,
-            [FromQuery] string? search = null)
+            [FromQuery] string? search = null,
+            [FromQuery] DateTime? fromDate = null,
+            [FromQuery] DateTime? toDate = null)
         {
+            if (fromDate.HasValue && toDate.HasValue && fromDate.Value.Date > toDate.Value.Date)
+                return BadRequest(new { message = "Từ ngày phải nhỏ hơn hoặc bằng đến ngày." });
+
             try
             {
-                var result = await _inventoryService.GetAdjustmentHistoryAsync(page, pageSize, productId, search);
+                var result = await _inventoryService.GetAdjustmentHistoryAsync(page, pageSize, productId, search, fromDate, toDate);
                 return Ok(result);
             }
             catch (Exception ex)

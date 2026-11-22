@@ -1,6 +1,7 @@
 // src/pages/inventory/InventoryHistory.jsx
 import React, { useEffect, useState, useCallback } from "react";
 import { getInventoryAdjustmentHistory } from "../../api/inventoryApi";
+import { useLatestRequest } from "../../hook/useLatestRequest";
 
 function formatDate(dt) {
   if (!dt) return "—";
@@ -26,6 +27,9 @@ export default function InventoryHistory() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const runRequest = useLatestRequest();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -38,8 +42,16 @@ export default function InventoryHistory() {
   const fetchHistory = useCallback(async (p = 1) => {
     setLoading(true);
     setError(null);
-    try {
-      const data = await getInventoryAdjustmentHistory(p, 20, null, debouncedSearch);
+    const { result: data, error: requestError, stale } = await runRequest((signal) => {
+      if (fromDate && toDate && fromDate > toDate) throw new Error("Từ ngày phải nhỏ hơn hoặc bằng đến ngày.");
+      return getInventoryAdjustmentHistory(p, 20, null, debouncedSearch, fromDate, toDate, { signal });
+    });
+    if (stale) return;
+    if (requestError) {
+      setError(requestError.message || "Không thể tải lịch sử biến động kho");
+      setItems([]);
+      setMeta({ totalItems: 0, totalPages: 1, currentPage: 1, pageSize: 20 });
+    } else {
       setItems(Array.isArray(data.items) ? data.items : []);
       setMeta({
         totalItems: data.totalItems || 0,
@@ -47,13 +59,9 @@ export default function InventoryHistory() {
         currentPage: data.currentPage || p,
         pageSize: data.pageSize || 20,
       });
-    } catch (err) {
-      setError(err.message || "Không thể tải lịch sử biến động kho");
-      setItems([]);
-    } finally {
-      setLoading(false);
     }
-  }, [debouncedSearch]);
+    setLoading(false);
+  }, [debouncedSearch, fromDate, toDate, runRequest]);
 
   useEffect(() => {
     fetchHistory(page);
@@ -62,14 +70,31 @@ export default function InventoryHistory() {
   return (
     <div className="space-y-4">
       {/* Filter bar */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="min-w-0 flex-1 basis-64">
+          <span className="mb-1 block text-sm font-medium text-gray-700">Tìm kiếm</span>
         <input
           type="text"
           placeholder="🔍 Tìm theo sản phẩm, SKU, lý do, nhân viên..."
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="flex-1 px-4 py-2 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-300"
+          className="w-full px-4 py-2 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-300"
         />
+        </label>
+        <label className="min-w-0 flex-1 basis-40 sm:grow-0">
+          <span className="mb-1 block text-sm font-medium text-gray-700">Từ ngày</span>
+          <input type="date" value={fromDate} max={toDate || undefined}
+            onChange={e => { setFromDate(e.target.value); setPage(1); }}
+            className="w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-300" />
+        </label>
+        <label className="min-w-0 flex-1 basis-40 sm:grow-0">
+          <span className="mb-1 block text-sm font-medium text-gray-700">Đến ngày</span>
+          <input type="date" value={toDate} min={fromDate || undefined}
+            onChange={e => { setToDate(e.target.value); setPage(1); }}
+            className="w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-300" />
+        </label>
+        {(fromDate || toDate) && <button type="button" onClick={() => { setFromDate(""); setToDate(""); setPage(1); }}
+          className="rounded-xl border px-4 py-2 text-sm font-medium hover:bg-gray-50">Xóa lọc thời gian</button>}
         <button
           onClick={() => fetchHistory(page)}
           className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-medium transition"
@@ -111,7 +136,7 @@ export default function InventoryHistory() {
             ) : items.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-10 text-center text-gray-400">
-                  {debouncedSearch ? "Không tìm thấy kết quả" : "Chưa có lịch sử điều chỉnh kho"}
+                  {debouncedSearch || fromDate || toDate ? "Không có biến động khớp bộ lọc" : "Chưa có lịch sử điều chỉnh kho"}
                 </td>
               </tr>
             ) : (

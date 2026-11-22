@@ -3,6 +3,7 @@ using System.Linq;
 using backend.Models;
 using backend.DTO;
 using backend.Repository;
+using backend.Helpers;
 
 namespace backend.Services
 {
@@ -208,7 +209,9 @@ namespace backend.Services
             int page = 1,
             int pageSize = 20,
             int? productId = null,
-            string? search = null)
+            string? search = null,
+            DateTime? fromDate = null,
+            DateTime? toDate = null)
         {
             if (page < 1) page = 1;
             if (pageSize < 1 || pageSize > 100) pageSize = 20;
@@ -217,6 +220,12 @@ namespace backend.Services
                 () => _inventoryRepo.GetAdjustmentHistoryAsync(),
                 TimeSpan.FromMinutes(15));
             IEnumerable<InventoryAdjustmentDTO> query = cached.Items;
+
+            // Filter whole calendar days in Vietnam before counting and paginating.
+            if (fromDate.HasValue)
+                query = query.Where(a => DateTimeHelper.ToVietnamTime(a.CreatedAt).Date >= fromDate.Value.Date);
+            if (toDate.HasValue)
+                query = query.Where(a => DateTimeHelper.ToVietnamTime(a.CreatedAt).Date <= toDate.Value.Date);
 
             if (productId.HasValue)
                 query = query.Where(a => a.ProductId == productId.Value);

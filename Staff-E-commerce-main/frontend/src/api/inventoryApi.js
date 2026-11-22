@@ -36,14 +36,16 @@ export async function getInventoryStats() {
 }
 
 // Lấy lịch sử điều chỉnh kho
-export async function getInventoryAdjustmentHistory(page = 1, pageSize = 20, productId = null, search = '') {
+export async function getInventoryAdjustmentHistory(page = 1, pageSize = 20, productId = null, search = '', fromDate = '', toDate = '', options = {}) {
   const params = new URLSearchParams({
     page: page.toString(),
     pageSize: pageSize.toString(),
     ...(productId && { productId: productId.toString() }),
     ...(search && { search }),
+    ...(fromDate && { fromDate }),
+    ...(toDate && { toDate }),
   });
-  return request(`/inventory/adjustments?${params}`);
+  return request(`/inventory/adjustments?${params}`, options);
 }
 
 export default {
