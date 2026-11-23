@@ -116,10 +116,10 @@ export default function ProductPickerModal({ selectedIds, onChange, onClose, sta
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
           {loading && <p className="py-10 text-center text-gray-500">Đang tải danh sách sản phẩm...</p>}
           {!loading && error && <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
-          {!loading && !error && <div className="overflow-hidden rounded-lg border border-gray-200">
-            <table className="w-full table-fixed text-left text-sm">
+          {!loading && !error && <div className="overflow-x-auto rounded-lg border border-gray-200">
+            <table className="w-full min-w-[640px] table-fixed text-left text-sm">
               <thead className="bg-gray-100 text-gray-800">
-                <tr><th className="w-20 px-4 py-2 font-semibold">Mã</th><th className="px-4 py-2 font-semibold">Tên SP</th><th className="w-32 px-4 py-2 text-right font-semibold">Giá</th><th className="w-20 px-4 py-2 text-center font-semibold"><label className="inline-flex cursor-pointer items-center gap-2" title="Tích để chọn hoặc bỏ chọn tất cả sản phẩm đang lọc">Chọn<input type="checkbox" aria-label="Chọn hoặc bỏ chọn tất cả sản phẩm đang lọc" checked={allFilteredSelected} ref={(node) => { if (node) node.indeterminate = !allFilteredSelected && someFilteredSelected; }} onChange={toggleAllFiltered} className="h-4 w-4 accent-primary-600" /></label></th></tr>
+                <tr><th className="w-44 px-4 py-2 font-semibold">Mã</th><th className="px-4 py-2 font-semibold">Tên SP</th><th className="w-32 px-4 py-2 text-right font-semibold">Giá</th><th className="w-20 px-4 py-2 text-center font-semibold"><label className="inline-flex cursor-pointer items-center gap-2" title="Tích để chọn hoặc bỏ chọn tất cả sản phẩm đang lọc">Chọn<input type="checkbox" aria-label="Chọn hoặc bỏ chọn tất cả sản phẩm đang lọc" checked={allFilteredSelected} ref={(node) => { if (node) node.indeterminate = !allFilteredSelected && someFilteredSelected; }} onChange={toggleAllFiltered} className="h-4 w-4 accent-primary-600" /></label></th></tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {visibleProducts.map((product) => {
@@ -132,9 +132,9 @@ export default function ProductPickerModal({ selectedIds, onChange, onClose, sta
                 ? `Đang áp dụng: ${lock.promotionName} · Hết hạn: ${lock.endDate ? new Date(lock.endDate).toLocaleDateString("vi-VN") : "Không xác định"}`
                 : "";
               return <tr key={id} className={disabled ? "bg-gray-50 text-gray-400" : checked ? "bg-primary-50/60" : "hover:bg-gray-50"}>
-                <td className="truncate px-4 py-2 text-gray-700">{product.sku || id}</td>
+                <td className="break-all px-4 py-2 tabular-nums text-gray-700">{product.sku || id}</td>
                 <td className="px-4 py-2" title={name}>
-                  <div className={`truncate font-medium ${disabled ? "text-gray-500" : "text-gray-900"}`}>{name}</div>
+                  <div className={`break-words font-medium ${disabled ? "text-gray-500" : "text-gray-900"}`}>{name}</div>
                   {lock && <div className="mt-1 text-xs leading-4 text-amber-700">{lockDescription}</div>}
                 </td>
                 <td className="px-4 py-2 text-right font-bold text-gray-900">{Number(product.price || 0).toLocaleString("vi-VN")}đ</td>

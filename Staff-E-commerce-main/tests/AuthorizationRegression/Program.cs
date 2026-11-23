@@ -129,6 +129,7 @@ try
         ALTER TABLE dbo.employees ADD DEFAULT (0) FOR base_salary;
         DROP INDEX ux_orders_checkout_key ON orders;
         ALTER TABLE orders DROP COLUMN checkout_key, checkout_hash, points_used, points_earned, cash_received, recipient_name, recipient_phone, shipping_address;
+        ALTER TABLE promotion_redemptions DROP COLUMN discount_amount;
         """));
     if (args.Contains("--voucher-only"))
         await WithDb(async db => await db.Database.ExecuteSqlRawAsync("""

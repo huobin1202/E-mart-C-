@@ -194,7 +194,8 @@ public sealed class VoucherWalletService(AppDbContext db, BusMemoryCache<Promoti
                 claim.Promotion.UsedCount++;
                 if (!await db.PromotionRedemptions.AnyAsync(r => r.OrderId == orderId && r.PromotionId == claim.PromotionId))
                     db.PromotionRedemptions.Add(new PromotionRedemption { PromotionId = claim.PromotionId,
-                        CustomerId = claim.CustomerId, OrderId = orderId, RedeemedAt = claim.UsedAt.Value });
+                        CustomerId = claim.CustomerId, OrderId = orderId, RedeemedAt = claim.UsedAt.Value,
+                        DiscountAmount = Math.Max(0, claim.Order.Discount - claim.Order.PointsUsed * 1000m) });
             }
             await db.SaveChangesAsync();
             cache.Clear();

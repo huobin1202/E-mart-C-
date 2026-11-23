@@ -60,6 +60,7 @@ public sealed class PosCheckoutService(IHttpContextAccessor accessor, InvoiceSer
         if (products.Count != productIds.Count) throw new ArgumentException("Có sản phẩm không tồn tại hoặc đã ngừng bán.");
         var productPromotions = await repository.GetProductPromotionsAsync(productIds);
         var usedPromotions = new Dictionary<int, Promotion>();
+        var promotionDiscounts = new Dictionary<int, decimal>();
         var now = DateTime.UtcNow;
         var items = new List<OrderItem>();
         foreach (var line in lines)
@@ -69,7 +70,11 @@ public sealed class PosCheckoutService(IHttpContextAccessor accessor, InvoiceSer
             var best = productPromotions.Where(p => p.ProductId == product.Id && p.Promotion != null && p.Promotion.Type == "product" && Active(p.Promotion))
                 .OrderByDescending(p => Discount(p.Promotion!, product.Price)).FirstOrDefault();
             var price = decimal.Round(product.Price - (best == null ? 0 : Discount(best.Promotion!, product.Price)), 2);
-            if (best != null) usedPromotions[best.PromotionId] = best.Promotion!;
+            if (best != null)
+            {
+                usedPromotions[best.PromotionId] = best.Promotion!;
+                promotionDiscounts[best.PromotionId] = promotionDiscounts.GetValueOrDefault(best.PromotionId) + (product.Price - price) * line.Quantity;
+            }
             items.Add(new OrderItem { ProductId = product.Id, Quantity = line.Quantity, UnitPrice = price, TotalPrice = price * line.Quantity, CreatedAt = now });
         }
         var subtotal = items.Sum(i => i.TotalPrice);
@@ -81,6 +86,7 @@ public sealed class PosCheckoutService(IHttpContextAccessor accessor, InvoiceSer
                 throw new ArgumentException("Khuyến mãi không còn hợp lệ.");
             if (subtotal < (promotion.EventDetails?.MinOrderAmount ?? 0)) throw new ArgumentException("Đơn hàng chưa đạt mức tối thiểu của khuyến mãi.");
             discount = Discount(promotion, subtotal);
+            promotionDiscounts[promotion.Id] = discount;
             usedPromotions[promotion.Id] = promotion;
         }
         if (request.PointsUsed > (customer?.RewardPoints ?? 0) || request.PointsUsed > decimal.Floor((subtotal - discount) / 1000m))
@@ -117,7 +123,7 @@ public sealed class PosCheckoutService(IHttpContextAccessor accessor, InvoiceSer
         {
             if (promotion.Type == "voucher") continue;
             promotion.UsedCount++;
-            repository.AddPromotionRedemption(new PromotionRedemption { PromotionId = promotion.Id, OrderId = order.Id, CustomerId = customer?.Id, RedeemedAt = now });
+            repository.AddPromotionRedemption(new PromotionRedemption { PromotionId = promotion.Id, OrderId = order.Id, CustomerId = customer?.Id, RedeemedAt = now, DiscountAmount = promotionDiscounts[promotion.Id] });
         }
         if (method == "cash" || total == 0) Complete(order, method, $"POS-{key}");
         repository.AddActivityLog(new ActivityLog { UserId = userId, Action = "pos_checkout", EntityType = "orders", EntityId = order.Id.ToString(), CreatedAt = now });

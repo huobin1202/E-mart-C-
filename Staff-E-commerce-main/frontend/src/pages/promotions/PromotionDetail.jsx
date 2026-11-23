@@ -58,7 +58,7 @@ export default function PromotionDetail({ promotionId, onClose, onEdit }) {
   };
 
   const formatCurrency = (amount) => {
-    return amount?.toLocaleString("vi-VN") + "đ";
+    return amount == null ? "Chưa có dữ liệu" : amount.toLocaleString("vi-VN") + "đ";
   };
 
   if (loading) {
@@ -228,7 +228,9 @@ export default function PromotionDetail({ promotionId, onClose, onEdit }) {
                     </div>
                     <div className="bg-emerald-50 p-4 rounded-lg">
                       <p className="text-sm text-emerald-600 font-medium">Tổng giảm giá</p>
-                      <p className="text-2xl font-bold text-emerald-900 mt-1">{formatCurrency(stats.totalDiscountAmount || 0)}</p>
+                      <p className="text-2xl font-bold text-emerald-900 mt-1">{stats.hasEstimatedDiscounts ? "≈ " : ""}{formatCurrency(stats.totalDiscountAmount || 0)}</p>
+                      {stats.hasEstimatedDiscounts && <p className="mt-1 text-xs text-emerald-700">Có dữ liệu cũ được ước tính</p>}
+                      {stats.missingDiscountCount > 0 && <p className="mt-1 text-xs text-gray-500">Chưa tính {stats.missingDiscountCount} lượt thiếu dữ liệu tiền giảm</p>}
                     </div>
                   </div>
 
@@ -266,10 +268,11 @@ export default function PromotionDetail({ promotionId, onClose, onEdit }) {
                     <div key={idx} className="bg-gray-50 p-4 rounded-lg flex items-center justify-between gap-3">
                       <div>
                         <p className="font-medium text-gray-900">Đơn hàng #{item.orderId}</p>
-                        <p className="text-sm text-gray-500">{formatDate(item.usedAt)}</p>
+                        <p className="text-sm text-gray-500">{formatDateTime(item.redeemedAt)}</p>
                       </div>
                       <div className="text-right">
-                        <p className="font-semibold text-emerald-600">-{formatCurrency(item.discountAmount)}</p>
+                        <p className="font-semibold text-emerald-600">{item.discountAmount == null ? "Chưa có dữ liệu tiền giảm" : `${item.isDiscountEstimated ? "≈ " : ""}-${formatCurrency(item.discountAmount)}`}</p>
+                        {item.isDiscountEstimated && <p className="text-xs text-gray-500">Ước tính từ đơn giá và khuyến mãi hiện tại</p>}
                         <p className="text-sm text-gray-500">Từ {formatCurrency(item.orderAmount)}</p>
                       </div>
                     </div>

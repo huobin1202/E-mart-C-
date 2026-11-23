@@ -5,7 +5,7 @@ import administrativeUnits from "./data/vietnamAdministrativeUnits.json";
 import { formatSelectedDeliveryAddress, parseDeliveryAddress } from "./utils/addressSelection";
 import { API_URL, API_ORIGIN } from "./services/apiConfig";
 import { createCustomerSession, deliveryRecipient, loadCustomerProfile, normalizeVietnamesePhone } from "./utils/customerSession";
-import { catalogForAudience, repriceVoucher } from "./utils/checkoutPricing";
+import { repriceVoucher } from "./utils/checkoutPricing";
 import ProductFilters from "./components/ProductFilters";
 import PasswordInput from "./components/PasswordInput";
 import { allCategoriesOff, emptyFilters, enableAllCategories, hiddenCategoryCount, matchesFilters } from "./utils/productFilters";
@@ -631,7 +631,7 @@ export default function App() {
   const isWide = windowWidth >= 1024;
 
   const [catalogProducts, setProducts] = useState([]);
-  const products = useMemo(() => catalogForAudience(catalogProducts, isMember), [catalogProducts, isMember]);
+  const products = catalogProducts;
   const [categories, setCategories] = useState([]);
   const [cart, setCart] = useState([]);
   const [cartLoaded, setCartLoaded] = useState(false);
@@ -1481,7 +1481,7 @@ export default function App() {
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const productDiscount = cart.reduce((sum, item) => sum + productDiscountAmount(item) * item.quantity, 0);
   const originalSubtotal = subtotal + productDiscount;
-  const eligibleVoucher = !isMember && appliedVoucher?.promotion?.type !== "event" ? null : appliedVoucher;
+  const eligibleVoucher = isMember ? appliedVoucher : null;
   const activeVoucher = pendingCheckout ? eligibleVoucher : repriceVoucher(eligibleVoucher, subtotal);
   const currentDraftVoucher = repriceVoucher(draftVoucher, subtotal);
   const voucherDiscount = activeVoucher?.discountAmount || 0;
@@ -1499,6 +1499,7 @@ export default function App() {
   }, [appliedVoucher, subtotal, pendingCheckout]);
 
   const openVouchers = async (context = "checkout") => {
+    if (!isMember) return;
     if (context === "checkout" && pendingCheckout) return;
     if (context !== "checkout" && !requireAuthenticatedCustomer()) return;
     const session = customerSession.current.capture();
@@ -1530,7 +1531,7 @@ export default function App() {
   };
 
   const applyVoucher = async (code = voucherCode, eventPromotionId = null) => {
-    if (!eventPromotionId && !isMember) { setVoucherMessage("Đăng nhập để sử dụng voucher. Khách vãng lai chỉ được ưu đãi sự kiện."); return; }
+    if (!eventPromotionId && !isMember) { setVoucherMessage("Đăng nhập để sử dụng voucher."); return; }
     const session = customerSession.current.capture();
     const normalizedCode = code.trim();
     if (!eventPromotionId && !normalizedCode) { setVoucherMessage("Nhập mã voucher."); return; }
@@ -1852,8 +1853,8 @@ export default function App() {
             paymentMethod,
             pointsUsed: isMember && useRewardPoints ? maxPointsUsable : 0,
             items: cart.map((item) => ({ productId: item.id, quantity: item.quantity })),
-            promotionCode: activeVoucher?.code || null,
-            eventPromotionId: activeVoucher?.eventPromotionId || null,
+            promotionCode: isMember ? activeVoucher?.code || null : null,
+            eventPromotionId: isMember ? activeVoucher?.eventPromotionId || null : null,
           },
         };
       });
@@ -2200,16 +2201,16 @@ export default function App() {
                 <Text style={styles.freeShipping}>Miễn phí (0đ)</Text>
               </View>
 
-              <Pressable disabled={Boolean(pendingCheckout)} style={styles.voucherRow} onPress={() => openVouchers()}>
+              {isMember && <Pressable disabled={Boolean(pendingCheckout)} style={styles.voucherRow} onPress={() => openVouchers()}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <IconStar size={16} color={BHX_ORANGE} />
-                  <Text style={styles.voucherLabel}>{isMember ? "Phiếu giảm giá (Voucher)" : "Ưu đãi sự kiện"}</Text>
+                  <Text style={styles.voucherLabel}>Phiếu giảm giá (Voucher)</Text>
                 </View>
                 <Text style={styles.voucherAction}>
                   {activeVoucher ? `-${money(activeVoucher.discountAmount)} · Đổi` : "Chọn mã  ›"}
                 </Text>
-              </Pressable>
-              {activeVoucher && (
+              </Pressable>}
+              {isMember && activeVoucher && (
                 <Pressable disabled={Boolean(pendingCheckout)} onPress={() => setAppliedVoucher(null)}>
                   <Text style={styles.voucherRemove}>✕ Bỏ phiếu mua hàng</Text>
                 </Pressable>
@@ -2221,7 +2222,7 @@ export default function App() {
               </View>
 
               {orderError ? <Text style={styles.orderError}>{orderError}</Text> : null}
-              {!isMember && <Text style={styles.stateText}>Khách vãng lai chỉ được ưu đãi sự kiện. Đăng nhập để nhận ưu đãi sản phẩm, voucher và điểm thưởng.</Text>}
+              {!isMember && <Text style={styles.stateText}>Đăng nhập để sử dụng voucher và điểm thưởng.</Text>}
               <AppButton title="Tiến hành đặt hàng  →" disabled={!accountReady || (!pendingCheckout && (loading || !!loadError))}
                 onPress={() => { setGuestCheckoutSelected(Boolean(pendingCheckout?.owner === "guest")); setOrderError(""); setCompletedOrder(null); setCheckoutOpen(true); }} />
               <AppButton
@@ -2927,7 +2928,7 @@ export default function App() {
             ) : !isMember && !guestCheckoutSelected && !pendingCheckout ? (
               <View style={styles.checkoutContent}>
                 <Text style={styles.checkoutTitle}>Bạn muốn thanh toán thế nào?</Text>
-                <Text style={styles.stateText}>Đăng nhập để hưởng ưu đãi sản phẩm, sử dụng voucher, điểm thưởng và xem lịch sử đơn hàng.</Text>
+                <Text style={styles.stateText}>Đăng nhập để sử dụng voucher, điểm thưởng và xem lịch sử đơn hàng. Khách vãng lai vẫn được áp dụng giá giảm sản phẩm.</Text>
                 <AppButton title="Đăng nhập" onPress={() => { setCheckoutAfterLogin(true); setCheckoutOpen(false); requireAuthenticatedCustomer(); }} />
                 <AppButton title="Tiếp tục không đăng nhập" secondary onPress={() => setGuestCheckoutSelected(true)} />
                 <AppButton title="Quay lại giỏ hàng" secondary onPress={() => setCheckoutOpen(false)} />

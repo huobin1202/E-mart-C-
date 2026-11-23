@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using backend.Data;
 using backend.DTO;
+using backend.Helpers;
 using backend.Models;
 using backend.Services;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,13 @@ public static class GuestCheckoutRegression
         var assertions = 0;
         int productId = 0, memberId = 0, eventId = 0, productPromotionId = 0;
         string memberToken = "";
+        var legacyOrder = new Order { PromotionId = 7, Discount = 15000, PointsUsed = 5 };
+        var legacyEvent = new PromotionRedemption { PromotionId = 7, Order = legacyOrder, Promotion = new Promotion { Type = "event" } };
+        Check(PromotionRedemptionPricing.Resolve(legacyEvent) == (10000m, false), "Legacy event amounts exclude reward points");
+        legacyEvent.DiscountAmount = 8000;
+        Check(PromotionRedemptionPricing.Resolve(legacyEvent) == (8000m, false), "Stored amounts take precedence over later order changes");
+        var legacyFullDiscount = new PromotionRedemption { Order = new Order(), Promotion = new Promotion { Type = "product", DiscountType = "percent", Value = 100 } };
+        Check(PromotionRedemptionPricing.Resolve(legacyFullDiscount).Amount == null, "Unrecoverable legacy product discounts remain unknown");
         var phone = "0912345689";
         await Db(async db => {
             var member = new Customer { FullName = "Guest Test Member", Phone = phone, RewardPoints = 100, IsActive = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
@@ -34,18 +42,18 @@ public static class GuestCheckoutRegression
         });
         services.GetRequiredService<BusMemoryCache<StorefrontProductDTO>>().Clear();
         var publicProduct = await Call(HttpMethod.Get, $"/api/storefront/products/{productId}");
-        Check(publicProduct.GetProperty("price").GetDecimal() == 100000 && publicProduct.GetProperty("discountAmount").GetDecimal() == 0, "Guest catalogue shows regular price");
+        Check(publicProduct.GetProperty("price").GetDecimal() == 80000 && publicProduct.GetProperty("discountAmount").GetDecimal() == 20000, "Guest catalogue shows the product discount");
         var memberProduct = await Call(HttpMethod.Get, $"/api/storefront/products/{productId}", memberToken);
         Check(memberProduct.GetProperty("price").GetDecimal() == 80000, "Signed-in member keeps product discount");
         publicProduct = await Call(HttpMethod.Get, $"/api/storefront/products/{productId}");
-        Check(publicProduct.GetProperty("price").GetDecimal() == 100000, "Member catalogue cache never leaks discounted guest prices");
+        Check(publicProduct.GetProperty("price").GetDecimal() == 80000, "Guest and member share the same discounted catalogue");
         var guestPage = await Call(HttpMethod.Get, "/api/storefront/products/page?discountedOnly=true");
-        Check(guestPage.GetProperty("totalItems").GetInt32() == 0, "Guest flash-sale list excludes member-only product discounts");
+        Check(guestPage.GetProperty("items").EnumerateArray().Any(item => item.GetProperty("id").GetInt32() == productId), "Guest flash-sale list includes discounted products");
 
         var session = await Call(HttpMethod.Post, "/api/storefront/guest/session");
         var guestToken = session.GetProperty("token").GetString()!;
         StorefrontOrderRequest Bill() => new() { RequestId = Guid.NewGuid().ToString(), GuestToken = guestToken, FullName = "Người nhận vãng lai", Phone = phone,
-            Address = "12 Đường Mới, Phường B, Thành phố C", PaymentMethod = "cod", ExpectedTotal = 90000, EventPromotionId = eventId,
+            Address = "12 Đường Mới, Phường B, Thành phố C", PaymentMethod = "cod", ExpectedTotal = 72000, EventPromotionId = eventId,
             Items = [new StorefrontOrderLine { ProductId = productId, Quantity = 1 }] };
         var bill = Bill();
         int customerCount = 0;
@@ -53,7 +61,28 @@ public static class GuestCheckoutRegression
         var placed = await Call(HttpMethod.Post, "/api/storefront/guest/orders", data: bill);
         var orderId = placed.GetProperty("id").GetInt32();
         var receipt = placed.GetProperty("guestAccessToken").GetString()!;
-        Check(placed.GetProperty("subtotal").GetDecimal() == 100000 && placed.GetProperty("totalAmount").GetDecimal() == 90000, "Only the event discount applies to a guest order");
+        Check(placed.GetProperty("subtotal").GetDecimal() == 80000 && placed.GetProperty("totalAmount").GetDecimal() == 72000, "Guest product discounts also work with an event promotion");
+        var history = await Call(HttpMethod.Get, $"/api/promotions/{productPromotionId}/redemptions", adminToken);
+        var redemption = history.EnumerateArray().Single(row => row.GetProperty("orderId").GetInt32() == orderId);
+        Check(redemption.GetProperty("discountAmount").GetDecimal() == 20000 && !redemption.GetProperty("isDiscountEstimated").GetBoolean(), "History returns the recorded product discount, separate from event discount");
+        var eventHistory = await Call(HttpMethod.Get, $"/api/promotions/{eventId}/redemptions", adminToken);
+        Check(eventHistory.EnumerateArray().Single().GetProperty("discountAmount").GetDecimal() == 8000, "Event history returns only its own discount");
+        await Db(async db => {
+            var row = await db.PromotionRedemptions.SingleAsync(r => r.OrderId == orderId && r.PromotionId == productPromotionId);
+            row.DiscountAmount = null;
+            await db.SaveChangesAsync();
+        });
+        history = await Call(HttpMethod.Get, $"/api/promotions/{productPromotionId}/redemptions", adminToken);
+        redemption = history.EnumerateArray().Single();
+        Check(redemption.GetProperty("discountAmount").GetDecimal() == 20000 && redemption.GetProperty("isDiscountEstimated").GetBoolean(), "Legacy discounted order lines produce a clearly marked estimate");
+        await Db(async db => {
+            (await db.PromotionRedemptions.SingleAsync(r => r.OrderId == orderId && r.PromotionId == productPromotionId)).DiscountAmount = 20000;
+            (await db.Promotions.FindAsync(productPromotionId))!.Value = 40;
+            await db.SaveChangesAsync();
+        });
+        history = await Call(HttpMethod.Get, $"/api/promotions/{productPromotionId}/redemptions", adminToken);
+        Check(history.EnumerateArray().Single().GetProperty("discountAmount").GetDecimal() == 20000, "Recorded discounts survive later campaign edits");
+        await Db(async db => { (await db.Promotions.FindAsync(productPromotionId))!.Value = 20; await db.SaveChangesAsync(); });
         Check(placed.GetProperty("recipientPhone").GetString() == phone, "Guest receipt includes submitted recipient");
         await Db(async db => {
             var order = (await db.Orders.FindAsync(orderId))!;
@@ -61,7 +90,7 @@ public static class GuestCheckoutRegression
             Check(await db.Customers.CountAsync() == customerCount, "No guest customer profile is created");
             Check((await db.Customers.FindAsync(memberId))!.RewardPoints == 100, "Matching account points are untouched");
             Check((await db.Products.FindAsync(productId))!.StockQuantity == 29, "Guest order reduces stock exactly once");
-            Check(!await db.PromotionRedemptions.AnyAsync(row => row.OrderId == orderId && row.PromotionId == productPromotionId), "Guest cannot consume a product promotion");
+            Check(await db.PromotionRedemptions.AnyAsync(row => row.OrderId == orderId && row.PromotionId == productPromotionId && row.CustomerId == null), "Guest product discount is tracked without an account");
             Check(await db.PromotionRedemptions.AnyAsync(row => row.OrderId == orderId && row.PromotionId == eventId && row.CustomerId == null), "Event redemption is tracked without an account");
         });
         var replay = await Call(HttpMethod.Post, "/api/storefront/guest/orders", data: bill);
@@ -95,13 +124,13 @@ public static class GuestCheckoutRegression
         await Call(HttpMethod.Post, "/api/storefront/guest/orders", data: overStock, expected: HttpStatusCode.Conflict);
 
         await Call(HttpMethod.Get, "/api/storefront/orders", expected: HttpStatusCode.Unauthorized);
-        var history = await Call(HttpMethod.Get, "/api/storefront/orders", memberToken);
-        Check(!history.EnumerateArray().Any(order => order.GetProperty("id").GetInt32() == orderId), "Matching phone never exposes the guest order in member history");
+        var accountHistory = await Call(HttpMethod.Get, "/api/storefront/orders", memberToken);
+        Check(!accountHistory.EnumerateArray().Any(order => order.GetProperty("id").GetInt32() == orderId), "Matching phone never exposes the guest order in member history");
         await Call(HttpMethod.Get, $"/api/storefront/orders/{orderId}/payment-status", memberToken, expected: HttpStatusCode.NotFound);
         await Call(HttpMethod.Get, $"/api/storefront/guest/orders/{orderId}/payment-status", expected: HttpStatusCode.NotFound);
         await Call(HttpMethod.Get, $"/api/storefront/guest/orders/{orderId}/payment-status", guestReceipt: receipt + "tampered", expected: HttpStatusCode.NotFound);
         var status = await Call(HttpMethod.Get, $"/api/storefront/guest/orders/{orderId}/payment-status", guestReceipt: receipt);
-        Check(status.GetProperty("totalAmount").GetDecimal() == 90000, "Only the private receipt grants access to guest payment status");
+        Check(status.GetProperty("totalAmount").GetDecimal() == 72000, "Only the private receipt grants access to guest payment status");
         var adminOrder = await Call(HttpMethod.Get, $"/api/orders/{orderId}", adminToken);
         Check(adminOrder.GetProperty("recipientName").GetString() == "Người nhận vãng lai", "Guest order is visible in normal admin handling");
         await Call(HttpMethod.Post, $"/api/orders/{orderId}/confirm", adminToken, new { });
@@ -118,6 +147,15 @@ public static class GuestCheckoutRegression
         await Call(HttpMethod.Get, $"/api/storefront/guest/orders/{canceledId}/payment-status", guestReceipt: receipt, expected: HttpStatusCode.NotFound);
         await Call(HttpMethod.Post, $"/api/orders/{canceledId}/reject", adminToken, new { reason = "Guest test cancel" });
         await Db(async db => Check((await db.Products.FindAsync(productId))!.StockQuantity == 29, "Rejecting guest order restores its stock"));
+
+        var automaticBill = Bill();
+        automaticBill.EventPromotionId = null;
+        automaticBill.Items[0].Quantity = 2;
+        automaticBill.ExpectedTotal = 160000;
+        var automaticOrder = await Call(HttpMethod.Post, "/api/storefront/guest/orders", data: automaticBill);
+        Check(automaticOrder.GetProperty("totalAmount").GetDecimal() == 160000, "Guest receives the product discount without selecting a code");
+        history = await Call(HttpMethod.Get, $"/api/promotions/{productPromotionId}/redemptions", adminToken);
+        Check(history.EnumerateArray().Single(row => row.GetProperty("orderId").GetInt32() == automaticOrder.GetProperty("id").GetInt32()).GetProperty("discountAmount").GetDecimal() == 40000, "Product discount history multiplies the savings by quantity");
 
         // All online-payment assertions use the local simulator, never a real gateway.
         var configuration = services.GetRequiredService<IConfiguration>();

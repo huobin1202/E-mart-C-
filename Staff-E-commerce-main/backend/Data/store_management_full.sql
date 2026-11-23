@@ -508,6 +508,7 @@ CREATE TABLE dbo.promotion_redemptions (
   customer_id INT DEFAULT NULL,
   order_id INT DEFAULT NULL,
   redeemed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  discount_amount DECIMAL(12,2) NULL,
   CONSTRAINT fk_pr_promotion FOREIGN KEY (promotion_id) REFERENCES promotions(id) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT fk_pr_customer FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT fk_pr_order FOREIGN KEY (order_id) REFERENCES [orders](id) ON DELETE NO ACTION ON UPDATE NO ACTION
@@ -581,6 +582,8 @@ IF COL_LENGTH(N'dbo.users', N'session_version') IS NULL
     ALTER TABLE dbo.users ADD session_version INT NOT NULL CONSTRAINT df_users_session_version DEFAULT (0);
 IF COL_LENGTH(N'dbo.orders', N'checkout_key') IS NULL
     ALTER TABLE dbo.orders ADD checkout_key VARCHAR(36) NULL;
+IF COL_LENGTH(N'dbo.promotion_redemptions', N'discount_amount') IS NULL
+    ALTER TABLE dbo.promotion_redemptions ADD discount_amount DECIMAL(12,2) NULL;
 IF COL_LENGTH(N'dbo.orders', N'checkout_hash') IS NULL
     ALTER TABLE dbo.orders ADD checkout_hash VARCHAR(64) NULL;
 IF COL_LENGTH(N'dbo.orders', N'points_used') IS NULL

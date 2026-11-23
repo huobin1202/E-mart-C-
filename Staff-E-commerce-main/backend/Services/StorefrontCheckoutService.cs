@@ -37,7 +37,7 @@ public sealed class StorefrontCheckoutService(
     {
         var guestSecret = customerId.HasValue ? null : guestAccess.ReadSession(request.GuestToken);
         if (!customerId.HasValue && (!string.IsNullOrWhiteSpace(request.PromotionCode) || request.PointsUsed != 0))
-            throw new BusinessRuleException("Đăng nhập để sử dụng voucher và điểm thưởng. Khách vãng lai chỉ được ưu đãi sự kiện.", 400, true);
+            throw new BusinessRuleException("Đăng nhập để sử dụng voucher và điểm thưởng.", 400, true);
         if (request.FullName.Trim().Length < 2 || request.Address.Trim().Length < 5 ||
             !System.Text.RegularExpressions.Regex.IsMatch(request.Phone.Trim(), "^(0|\\+84)[35789]\\d{8}$"))
             throw new BusinessRuleException("Nhập đầy đủ tên, số điện thoại hợp lệ và địa chỉ người nhận.", 400, true);
@@ -92,9 +92,10 @@ public sealed class StorefrontCheckoutService(
                 var products = await repository.GetTrackedActiveProductsByIdsAsync(productIds);
                 if (products.Count != productIds.Count)
                     throw new BusinessRuleException("Có sản phẩm đã ngừng bán. Vui lòng cập nhật giỏ hàng.", 400, true);
-                var productPromotions = customerId.HasValue ? await repository.GetTrackedProductPromotionsAsync(productIds) : [];
+                var productPromotions = await repository.GetTrackedProductPromotionsAsync(productIds);
 
                 var usedPromotions = new Dictionary<int, Promotion>();
+                var promotionDiscounts = new Dictionary<int, decimal>();
                 var now = DateTime.UtcNow;
                 var orderItems = lines.Select(line =>
                 {
@@ -110,7 +111,9 @@ public sealed class StorefrontCheckoutService(
                     if (bestPromotion?.Promotion != null)
                     {
                         usedPromotions[bestPromotion.PromotionId] = bestPromotion.Promotion;
-                        unitPrice -= SalePricing.Discount(bestPromotion.Promotion, unitPrice);
+                        var productDiscount = SalePricing.Discount(bestPromotion.Promotion, unitPrice);
+                        promotionDiscounts[bestPromotion.PromotionId] = promotionDiscounts.GetValueOrDefault(bestPromotion.PromotionId) + productDiscount * line.Quantity;
+                        unitPrice -= productDiscount;
                     }
 
                     return new OrderItem
@@ -140,6 +143,7 @@ public sealed class StorefrontCheckoutService(
                     usedPromotions[promotion.Id] = promotion;
                     orderPromotionId = promotion.Id;
                     discount = SalePricing.Discount(promotion, subtotal);
+                    promotionDiscounts[promotion.Id] = discount;
                 }
 
                 var maximumPoints = decimal.Floor((subtotal - discount) / 1000m);
@@ -208,6 +212,7 @@ public sealed class StorefrontCheckoutService(
                         PromotionId = promotion.Id,
                         CustomerId = customerId,
                         OrderId = order.Id,
+                        DiscountAmount = promotionDiscounts[promotion.Id],
                         RedeemedAt = now
                     });
                 }

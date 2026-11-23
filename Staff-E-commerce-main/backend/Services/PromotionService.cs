@@ -436,6 +436,8 @@ namespace backend.Services
                 OrderId = r.OrderId,
                 OrderNumber = r.Order?.OrderNumber ?? "N/A",
                 OrderAmount = r.Order?.TotalAmount ?? 0,
+                DiscountAmount = PromotionRedemptionPricing.Resolve(r).Amount,
+                IsDiscountEstimated = PromotionRedemptionPricing.Resolve(r).Estimated,
                 RedeemedAt = r.RedeemedAt
             }).ToList();
         }
@@ -451,6 +453,8 @@ namespace backend.Services
                 OrderId = r.OrderId,
                 OrderNumber = r.Order?.OrderNumber,
                 OrderAmount = r.Order?.TotalAmount ?? 0,
+                DiscountAmount = PromotionRedemptionPricing.Resolve(r).Amount,
+                IsDiscountEstimated = PromotionRedemptionPricing.Resolve(r).Estimated,
                 RedeemedAt = r.RedeemedAt,
                 PromotionName = r.Promotion?.Name ?? "Mã giảm giá",
                 PromotionType = r.Promotion?.Type ?? string.Empty,
@@ -499,7 +503,9 @@ namespace backend.Services
                 Id = promotion.Id,
                 Code = promotion.Code,
                 TotalRedemptions = redemptions.Count,
-                TotalDiscountAmount = redemptions.Sum(r => r.Order?.Discount ?? 0),
+                TotalDiscountAmount = redemptions.Sum(r => PromotionRedemptionPricing.Resolve(r).Amount ?? 0),
+                HasEstimatedDiscounts = redemptions.Any(r => PromotionRedemptionPricing.Resolve(r).Estimated),
+                MissingDiscountCount = redemptions.Count(r => !PromotionRedemptionPricing.Resolve(r).Amount.HasValue),
                 UniqueCustomers = redemptions.Where(r => r.CustomerId.HasValue)
                                              .Select(r => r.CustomerId)
                                              .Distinct()
@@ -597,6 +603,7 @@ namespace backend.Services
                 PromotionId = promotionId,
                 OrderId = orderId,
                 CustomerId = order.CustomerId,
+                DiscountAmount = Math.Max(0, order.Discount - order.PointsUsed * 1000m),
                 RedeemedAt = DateTimeHelper.UtcNow
             });
             await _promotionRepository.SaveChangesAsync();

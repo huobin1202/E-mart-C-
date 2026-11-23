@@ -92,7 +92,7 @@ public sealed class StorefrontController(
         if (!request.EventPromotionId.HasValue && string.IsNullOrWhiteSpace(request.Code))
             return BadRequest(new { message = "Nhập mã voucher hoặc chọn ưu đãi sự kiện." });
         if (!request.EventPromotionId.HasValue && !HasMemberPricing)
-            return Unauthorized(new { message = "Đăng nhập để sử dụng voucher. Khách vãng lai chỉ được ưu đãi sự kiện." });
+            return Unauthorized(new { message = "Đăng nhập để sử dụng voucher." });
         var result = request.EventPromotionId.HasValue
             ? await promotions.ValidateEventPromotionAsync(request.EventPromotionId.Value, request.OrderAmount)
             : await promotions.ValidatePromotionAsync(request.Code, request.OrderAmount);
@@ -195,7 +195,7 @@ public sealed class StorefrontController(
     [HttpGet("products")]
     [AllowAnonymous]
     public async Task<ActionResult<List<StorefrontProductDTO>>> GetProducts() =>
-        Ok(await storefront.GetAvailableProductsAsync(HasMemberPricing));
+        Ok(await storefront.GetAvailableProductsAsync());
 
     [HttpGet("products/page")]
     [AllowAnonymous]
@@ -203,13 +203,13 @@ public sealed class StorefrontController(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 40,
         [FromQuery] bool discountedOnly = false) =>
-        Ok(await storefront.GetAvailableProductsPageAsync(page, pageSize, discountedOnly, HasMemberPricing));
+        Ok(await storefront.GetAvailableProductsPageAsync(page, pageSize, discountedOnly));
 
     [HttpGet("products/{id:int}")]
     [AllowAnonymous]
     public async Task<ActionResult<StorefrontProductDTO>> GetProduct(int id)
     {
-        var product = await storefront.GetAvailableProductAsync(id, HasMemberPricing);
+        var product = await storefront.GetAvailableProductAsync(id);
         return product == null ? NotFound(new { message = "Sản phẩm hiện không còn khả dụng." }) : Ok(product);
     }
 

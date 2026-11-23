@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import vm from "node:vm";
 import { createCustomerSession, deliveryRecipient, loadCustomerProfile, normalizeVietnamesePhone } from "../src/utils/customerSession.js";
 import { resolveApiUrl } from "../src/utils/apiConfig.js";
-import { catalogForAudience, repriceVoucher } from "../src/utils/checkoutPricing.js";
+import { repriceVoucher } from "../src/utils/checkoutPricing.js";
 import { parseDeliveryAddress, formatSelectedDeliveryAddress } from "../src/utils/addressSelection.js";
 import * as checkout from "../src/utils/storefrontCheckoutSession.js";
 
@@ -248,18 +248,19 @@ test("API config honors explicit endpoints on web and keeps HTTPS without config
   assert.equal(resolveApiUrl("", undefined), "http://10.0.2.2:5099/api");
 });
 
-test("guest checkout submits event-only pricing without creating account history", async () => {
+test("guest checkout keeps product discounts without selecting codes or creating account history", async () => {
   const calls = [];
   const event = { eventPromotionId: 7, promotion: { id: 7, type: "event", discountType: "percent", value: 10, minOrderAmount: 0 } };
   const context = harness({ isMember: false, checkoutOwner: "guest", guestCheckoutSelected: true, customer: null, customerToken: "",
     customerOrders: [], appliedVoucher: event, useRewardPoints: true,
+    cart: [{ id: 11, name: "Discounted product", price: 100000, originalPrice: 125000, discountAmount: 25000, quantity: 1 }],
     fetch: async (url, options) => {
       calls.push({ url, options });
       if (url.endsWith("/guest/session")) return { ok: true, json: async () => ({ token: "guest-private-secret" }) };
-      return { ok: true, json: async () => ({ id: 88, orderNumber: "DH88", totalAmount: 90000, guestAccessToken: "private-receipt" }) };
+      return { ok: true, json: async () => ({ id: 88, orderNumber: "DH88", totalAmount: 100000, guestAccessToken: "private-receipt" }) };
     } });
   refreshTotals(context);
-  assert.equal(context.payable, 90000);
+  assert.equal(context.payable, 100000);
   assert.equal(context.maxPointsUsable, 0);
   await action("submitOrder", context);
   assert.equal(calls.length, 2);
@@ -267,10 +268,10 @@ test("guest checkout submits event-only pricing without creating account history
   assert.equal(calls[1].options.headers.Authorization, undefined);
   const payload = JSON.parse(calls[1].options.body);
   assert.equal(payload.guestToken, "guest-private-secret");
-  assert.equal(payload.eventPromotionId, 7);
+  assert.equal(payload.eventPromotionId, null);
   assert.equal(payload.promotionCode, null);
   assert.equal(payload.pointsUsed, 0);
-  assert.equal(payload.expectedTotal, 90000);
+  assert.equal(payload.expectedTotal, 100000);
   assert.equal(context.completedOrder.isGuest, true);
   assert.equal(context.customerOrders.length, 0);
   assert.equal(context.cart.length, 0);
@@ -323,12 +324,11 @@ test("guest checkout requires recipient details and an explicit guest choice", a
   assert.match(context.orderError, /số điện thoại/);
 });
 
-test("guest display immediately removes cached member prices without mutating the member catalogue", () => {
-  const memberCatalog = [{ id: 1, price: 80000, originalPrice: 100000, discountAmount: 20000, discountPercent: 20, promotionName: "Member sale" }];
-  const guest = catalogForAudience(memberCatalog, false);
-  assert.equal(guest[0].price, 100000);
-  assert.equal(guest[0].discountAmount, 0);
-  assert.equal(guest[0].promotionName, null);
-  assert.equal(memberCatalog[0].price, 80000);
-  assert.equal(catalogForAudience(memberCatalog, true), memberCatalog);
+test("guest cannot open the voucher picker", async () => {
+  let calls = 0;
+  const context = harness({ isMember: false, voucherOpen: false,
+    fetch: async () => { calls++; } });
+  await action("openVouchers", context);
+  assert.equal(calls, 0);
+  assert.equal(context.voucherOpen, false);
 });

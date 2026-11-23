@@ -269,6 +269,8 @@ namespace backend.Repository
                 .Where(pr => pr.PromotionId == promotionId)
                 .Include(pr => pr.Customer)
                 .Include(pr => pr.Order)
+                    .ThenInclude(order => order!.OrderItems)
+                .Include(pr => pr.Promotion).ThenInclude(promotion => promotion!.ProductDetails)
                 .OrderByDescending(pr => pr.RedeemedAt)
                 .ToListAsync();
         }
@@ -278,6 +280,8 @@ namespace backend.Repository
                 .Where(redemption => redemption.CustomerId == customerId)
                 .Include(redemption => redemption.Promotion).ThenInclude(promotion => promotion!.VoucherDetails)
                 .Include(redemption => redemption.Order)
+                    .ThenInclude(order => order!.OrderItems)
+                .Include(redemption => redemption.Promotion).ThenInclude(promotion => promotion!.ProductDetails)
                 .OrderByDescending(redemption => redemption.RedeemedAt)
                 .ToListAsync();
 
