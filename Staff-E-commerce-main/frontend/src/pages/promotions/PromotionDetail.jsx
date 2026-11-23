@@ -272,7 +272,7 @@ export default function PromotionDetail({ promotionId, onClose, onEdit }) {
                       </div>
                       <div className="text-right">
                         <p className="font-semibold text-emerald-600">{item.discountAmount == null ? "Chưa có dữ liệu tiền giảm" : `${item.isDiscountEstimated ? "≈ " : ""}-${formatCurrency(item.discountAmount)}`}</p>
-                        {item.isDiscountEstimated && <p className="text-xs text-gray-500">Ước tính từ đơn giá và khuyến mãi hiện tại</p>}
+                        {item.isDiscountEstimated && <p className="text-xs text-gray-500"></p>}
                         <p className="text-sm text-gray-500">Từ {formatCurrency(item.orderAmount)}</p>
                       </div>
                     </div>
