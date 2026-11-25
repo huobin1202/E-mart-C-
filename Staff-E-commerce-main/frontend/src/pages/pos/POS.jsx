@@ -287,6 +287,7 @@ export default function POS() {
         .build();
 
       connection.on("NewOrderPlaced", (data) => {
+        if (data?.orderType === "pos") return;
         playNewOrderChime();
         setRealtimeAlert({
           id: Date.now(),

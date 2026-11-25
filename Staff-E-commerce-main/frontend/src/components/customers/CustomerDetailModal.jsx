@@ -103,14 +103,27 @@ export default function CustomerDetailModal({ onClose, customerId, embedded = fa
                 </div>
               </div>
 
-              {/* Address */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-600 mb-1">
-                  Địa Chỉ
-                </label>
-                <p className="text-lg text-gray-800 break-words">
-                  {customer.address || "-"}
-                </p>
+              {/* Address & Reward Points */}
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 [&>div]:min-w-0">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-600 mb-1">
+                    Địa Chỉ
+                  </label>
+                  <p className="text-lg text-gray-800 break-words">
+                    {customer.address || "-"}
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-600 mb-1">
+                    Điểm Thưởng
+                  </label>
+                  <p className="text-lg font-semibold text-amber-700 tabular-nums">
+                    {(customer.rewardPoints ?? 0).toLocaleString("vi-VN")} điểm{" "}
+                    <span className="text-sm font-normal text-gray-500">
+                      (≈ {((customer.rewardPoints ?? 0) * 1000).toLocaleString("vi-VN")} ₫)
+                    </span>
+                  </p>
+                </div>
               </div>
 
               {/* Created Date */}

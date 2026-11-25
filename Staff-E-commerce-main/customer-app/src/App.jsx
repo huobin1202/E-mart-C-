@@ -1888,10 +1888,39 @@ export default function App() {
         pointsDiscount: (result.pointsUsed ?? pending.payload.pointsUsed) * 1000,
         vietQrUrl: result.vietQrUrl || null,
       });
-      if (isMember) fetch(`${API_URL}/storefront/account`, { headers: { Authorization: `Bearer ${customerToken}` } })
-        .then((accountResponse) => accountResponse.ok ? accountResponse.json() : null)
-        .then((profile) => { if (profile && customerSession.current.isCurrent(session)) setCustomer(profile); })
-        .catch(() => {});
+      if (isMember) {
+        const submittedAddress = (pending.payload.address || "").trim();
+        const currentSavedAddress = (customer?.address || "").trim();
+        const shouldSaveAddress = Boolean(submittedAddress) && submittedAddress !== currentSavedAddress;
+        const parsedSubmittedAddress = parseDeliveryAddress(submittedAddress);
+        const accountPromise = shouldSaveAddress
+          ? fetch(`${API_URL}/storefront/account/address`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${customerToken}` },
+            body: JSON.stringify({ address: submittedAddress }),
+          }).then(async (addrResponse) => {
+            if (addrResponse.ok) return { profile: await addrResponse.json(), addressSaved: true };
+            const fallback = await fetch(`${API_URL}/storefront/account`, { headers: { Authorization: `Bearer ${customerToken}` } });
+            return { profile: fallback.ok ? await fallback.json() : null, addressSaved: false };
+          })
+          : fetch(`${API_URL}/storefront/account`, { headers: { Authorization: `Bearer ${customerToken}` } })
+            .then(async (accountResponse) => ({ profile: accountResponse.ok ? await accountResponse.json() : null, addressSaved: false }));
+
+        void accountPromise
+          .then(async ({ profile, addressSaved }) => {
+            if (!profile || !customerSession.current.isCurrent(session)) return;
+            setCustomer(profile);
+            if (addressSaved) {
+              setAccountAddress(profile.address || submittedAddress);
+              setDeliveryAddress(parsedSubmittedAddress);
+              await customerSession.current.write(session, () => AsyncStorage.multiSet([
+                [`${ADDRESS_KEY}:${customer.id}`, JSON.stringify(parsedSubmittedAddress)],
+                [CUSTOMER_KEY, JSON.stringify(profile)],
+              ]));
+            }
+          })
+          .catch(() => {});
+      }
       const placedOrder = {
         ...result,
         paymentMethod: result.paymentMethod || pending.payload.paymentMethod,
@@ -2841,7 +2870,11 @@ export default function App() {
                 <View style={styles.successBadgeCircle}>
                   <IconCheck size={26} color="#ffffff" />
                 </View>
-                <Text style={styles.eyebrow}>ĐẶT HÀNG THÀNH CÔNG</Text>
+                <Text style={styles.eyebrow}>
+                  {completedOrder.paymentMethod !== "cod" && completedOrder.paymentStatus !== "paid"
+                    ? "ĐƠN HÀNG ĐANG CHỜ THANH TOÁN"
+                    : "ĐẶT HÀNG THÀNH CÔNG"}
+                </Text>
                 <Text style={styles.successTitle}>Cảm ơn bạn đã mua sắm tại Bách Hóa Xanh!</Text>
 
                 <Text style={styles.inputLabel}>MÃ ĐƠN HÀNG</Text>
@@ -2923,7 +2956,15 @@ export default function App() {
                   <Text style={styles.summaryTotalValue}>{money(completedOrder.totalAmount)}</Text>
                 </View>
 
-                <AppButton title={completedOrder.isGuest ? "Hoàn tất & Tiếp tục mua sắm" : "Hoàn tất & Xem đơn hàng"} onPress={() => { setCheckoutOpen(false); navigateToTab(completedOrder.isGuest ? "home" : "orders"); }} />
+                <AppButton
+                  secondary={completedOrder.paymentMethod !== "cod" && completedOrder.paymentStatus !== "paid"}
+                  title={
+                    completedOrder.paymentMethod !== "cod" && completedOrder.paymentStatus !== "paid"
+                      ? (completedOrder.isGuest ? "Thanh toán sau & Quay lại" : "Thanh toán sau & Xem đơn hàng")
+                      : (completedOrder.isGuest ? "Hoàn tất & Tiếp tục mua sắm" : "Hoàn tất & Xem đơn hàng")
+                  }
+                  onPress={() => { setCheckoutOpen(false); navigateToTab(completedOrder.isGuest ? "home" : "orders"); }}
+                />
               </ScrollView>
             ) : !isMember && !guestCheckoutSelected && !pendingCheckout ? (
               <View style={styles.checkoutContent}>
@@ -2960,7 +3001,9 @@ export default function App() {
                   maxLength={13}
                 />
 
-                <Text style={styles.inputLabel}>ĐỊA CHỈ NHẬN HÀNG (CHỈ CHO ĐƠN NÀY)</Text>
+                <Text style={styles.inputLabel}>
+                  {isMember ? "ĐỊA CHỈ NHẬN HÀNG" : "ĐỊA CHỈ NHẬN HÀNG"}
+                </Text>
                 <DeliveryAddressSelect
                   singleField
                   value={activeCheckoutAddress}

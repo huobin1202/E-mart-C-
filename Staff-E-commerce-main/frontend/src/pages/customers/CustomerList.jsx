@@ -357,6 +357,9 @@ const CustomerList = () => {
                 <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">
                   Địa Chỉ
                 </th>
+                <th className="px-6 py-3 text-right text-sm font-semibold text-gray-700">
+                  Điểm Thưởng
+                </th>
                 <th className="px-6 py-3 text-center text-sm font-semibold text-gray-700">
                   Trạng Thái
                 </th>
@@ -369,7 +372,7 @@ const CustomerList = () => {
               {loading && customers.length === 0 ? (
                 <tr>
                   <td
-                    colSpan="6"
+                    colSpan="7"
                     className="px-6 py-8 text-center text-gray-500"
                   >
                     Đang tải...
@@ -378,7 +381,7 @@ const CustomerList = () => {
               ) : customers.length === 0 ? (
                 <tr>
                   <td
-                    colSpan="6"
+                    colSpan="7"
                     className="px-6 py-8 text-center text-gray-500"
                   >
                     Không có khách hàng nào
@@ -417,6 +420,11 @@ const CustomerList = () => {
                     </td>
                     <td className="px-6 py-3 text-sm text-gray-600">
                       {customer.address || "-"}
+                    </td>
+                    <td className="px-6 py-3 text-right text-sm whitespace-nowrap tabular-nums">
+                      <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 font-medium text-amber-800">
+                        {(customer.rewardPoints ?? 0).toLocaleString("vi-VN")} điểm
+                      </span>
                     </td>
                     <td className="px-6 py-3 text-center">
                       <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${customer.isActive ? "bg-emerald-100 text-emerald-700" : "bg-gray-100 text-gray-600"}`}>{customer.isActive ? "Đang hoạt động" : "Không hoạt động"}</span>
