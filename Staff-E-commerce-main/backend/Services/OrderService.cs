@@ -95,9 +95,9 @@ namespace backend.Services
                 CreatedAt, UpdatedAt: thời gian hiện tại
 
         */
-         public async Task<OrderDTO> CreateTemporaryOrderAsync()
+        public async Task<OrderDTO> CreateTemporaryOrderAsync()
         {
-            
+
             const string orderCode = "DH-000";
 
             // Lấy user_id thực tế
@@ -105,11 +105,11 @@ namespace backend.Services
             var user = await _userRepo.GetByIdAsync(userId);
             string userName = user?.FullName ?? $"Nhân viên #{userId}";
 
-           
+
 
             var tempOrder = new OrderDTO
             {
-            
+
                 OrderNumber = orderCode,
                 CustomerId = null,
                 UserId = userId,
@@ -245,22 +245,36 @@ namespace backend.Services
                     var delivery = OrderDeliveryDetails.FromOrder(o);
                     return new OnlineOrderDTO
                     {
-                        Id = o.Id, OrderNumber = o.OrderNumber, CustomerId = o.CustomerId,
+                        Id = o.Id,
+                        OrderNumber = o.OrderNumber,
+                        CustomerId = o.CustomerId,
                         CustomerName = delivery.Name ?? o.Customer?.FullName,
                         CustomerPhone = delivery.Phone ?? o.Customer?.Phone,
                         CustomerAddress = delivery.Address ?? o.Customer?.Address,
-                        RecipientName = delivery.Name, RecipientPhone = delivery.Phone,
-                        ShippingAddress = delivery.Address, Status = o.Status, OrderType = o.OrderType,
-                        Subtotal = o.Subtotal, Discount = o.Discount, TotalAmount = o.TotalAmount,
-                        PaymentMethod = o.PaymentMethod, PaymentStatus = o.PaymentStatus,
-                        Note = delivery.Note, PromotionCode = o.Promotion?.Code,
-                        CreatedAt = o.CreatedAt, UpdatedAt = o.UpdatedAt,
+                        RecipientName = delivery.Name,
+                        RecipientPhone = delivery.Phone,
+                        ShippingAddress = delivery.Address,
+                        Status = o.Status,
+                        OrderType = o.OrderType,
+                        Subtotal = o.Subtotal,
+                        Discount = o.Discount,
+                        TotalAmount = o.TotalAmount,
+                        PaymentMethod = o.PaymentMethod,
+                        PaymentStatus = o.PaymentStatus,
+                        Note = delivery.Note,
+                        PromotionCode = o.Promotion?.Code,
+                        CreatedAt = o.CreatedAt,
+                        UpdatedAt = o.UpdatedAt,
                         Items = o.OrderItems.Select(oi => new OnlineOrderItemDTO
                         {
-                            Id = oi.Id, ProductId = oi.ProductId,
-                            ProductName = oi.Product?.ProductName ?? "", Sku = oi.Product?.Sku,
-                            ImageUrl = oi.Product?.ImageUrl, Quantity = oi.Quantity,
-                            UnitPrice = oi.UnitPrice, TotalPrice = oi.TotalPrice
+                            Id = oi.Id,
+                            ProductId = oi.ProductId,
+                            ProductName = oi.Product?.ProductName ?? "",
+                            Sku = oi.Product?.Sku,
+                            ImageUrl = oi.Product?.ImageUrl,
+                            Quantity = oi.Quantity,
+                            UnitPrice = oi.UnitPrice,
+                            TotalPrice = oi.TotalPrice
                         }).ToList()
                     };
                 }).ToList();

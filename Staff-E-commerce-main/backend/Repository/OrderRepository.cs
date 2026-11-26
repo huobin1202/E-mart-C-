@@ -146,9 +146,14 @@ namespace backend.Repository
             return await _context.OrderItems.Include(oi => oi.Product).Where(oi => oi.OrderId == orderId)
                 .Select(oi => new OnlineOrderItemDTO
                 {
-                    Id = oi.Id, ProductId = oi.ProductId, ProductName = oi.Product != null ? oi.Product.ProductName : "",
-                    Sku = oi.Product != null ? oi.Product.Sku : null, ImageUrl = oi.Product != null ? oi.Product.ImageUrl : null,
-                    Quantity = oi.Quantity, UnitPrice = oi.UnitPrice, TotalPrice = oi.TotalPrice
+                    Id = oi.Id,
+                    ProductId = oi.ProductId,
+                    ProductName = oi.Product != null ? oi.Product.ProductName : "",
+                    Sku = oi.Product != null ? oi.Product.Sku : null,
+                    ImageUrl = oi.Product != null ? oi.Product.ImageUrl : null,
+                    Quantity = oi.Quantity,
+                    UnitPrice = oi.UnitPrice,
+                    TotalPrice = oi.TotalPrice
                 }).ToListAsync();
         }
 
@@ -201,13 +206,26 @@ namespace backend.Repository
                 .OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id)
                 .Select(o => new OrderDTO
                 {
-                    Id = o.Id, OrderNumber = o.OrderNumber, CustomerId = o.CustomerId, UserId = o.UserId,
-                    Status = o.Status, OrderType = o.OrderType, IsPosCheckout = o.CheckoutKey != null,
-                    PaymentStatus = o.PaymentStatus, PaymentMethod = o.PaymentMethod, Subtotal = o.Subtotal,
-                    Discount = o.Discount, TotalAmount = o.TotalAmount, PromotionId = o.PromotionId,
+                    Id = o.Id,
+                    OrderNumber = o.OrderNumber,
+                    CustomerId = o.CustomerId,
+                    UserId = o.UserId,
+                    Status = o.Status,
+                    OrderType = o.OrderType,
+                    IsPosCheckout = o.CheckoutKey != null,
+                    PaymentStatus = o.PaymentStatus,
+                    PaymentMethod = o.PaymentMethod,
+                    Subtotal = o.Subtotal,
+                    Discount = o.Discount,
+                    TotalAmount = o.TotalAmount,
+                    PromotionId = o.PromotionId,
                     TotalQuantity = o.OrderItems.Sum(item => (int?)item.Quantity) ?? 0,
-                    Note = o.Note, RecipientName = o.RecipientName, RecipientPhone = o.RecipientPhone,
-                    ShippingAddress = o.ShippingAddress, CreatedAt = o.CreatedAt, UpdatedAt = o.UpdatedAt,
+                    Note = o.Note,
+                    RecipientName = o.RecipientName,
+                    RecipientPhone = o.RecipientPhone,
+                    ShippingAddress = o.ShippingAddress,
+                    CreatedAt = o.CreatedAt,
+                    UpdatedAt = o.UpdatedAt,
                     CustomerName = o.Customer != null ? o.Customer.FullName : null,
                     UserName = o.User != null ? o.User.FullName : null,
                     PromotionCode = o.Promotion != null ? o.Promotion.Code : null
