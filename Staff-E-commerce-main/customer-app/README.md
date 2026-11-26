@@ -4,7 +4,7 @@ This is the native React Native customer app. It is a separate Expo project; the
 
 ## Run on Android
 
-On Windows, double-click `Start-Customer.cmd` at the repository root (or run `.\Start-Customer.cmd` in PowerShell there). It selects this project and starts Expo Go with an ngrok tunnel without requiring Expo login. Keep the terminal open and scan its QR code. From this directory, the equivalent command is `npm.cmd run start:tunnel`.
+On Windows, double-click `Start-Customer.cmd` at the repository root (or run `.\Start-Customer.cmd` in PowerShell there). It selects this project and starts Expo Go over LAN. Keep the terminal open and scan its QR code. Connect the phone and computer to the same Wi-Fi. From this directory, the equivalent command is `npm.cmd run start:lan`.
 
 Start the backend in one PowerShell terminal:
 
@@ -25,15 +25,15 @@ This opens the app in the running Android emulator using Expo Go. If the emulato
 
 If your network blocks the QR connection, run `npm.cmd run start:tunnel`. The tunnel exposes the Expo development server; your phone still needs network access to the backend URL below.
 
-The Expo Go app connects to the backend using the computer's LAN address; create a local `.env` file with:
+In LAN development, the app automatically uses the Expo computer's current address with backend port 5099. Expo and the backend must run on the same computer. Leave the local `.env` value empty (or omit it):
 
 ```text
-EXPO_PUBLIC_API_URL=http://YOUR_COMPUTER_LAN_IP:5099/api
+EXPO_PUBLIC_API_URL=
 ```
 
-For the Android emulator, use `http://10.0.2.2:5099/api` instead. Restart Expo after changing `.env`. The backend listens on `0.0.0.0:5099` for development, so Windows Firewall may ask whether to allow local network access.
+After switching Wi-Fi, restart Expo with `npm.cmd run start:lan` and scan the new QR code; no API address edit is needed. The backend listens on `0.0.0.0:5099` for development, so Windows Firewall may ask whether to allow local network access. If no Expo host is available, the Android emulator fallback is `http://10.0.2.2:5099/api`.
 
-`EXPO_PUBLIC_API_URL` takes precedence on Android and web. For a hosted web build, set it to the public HTTPS API URL before exporting (for example, `https://api.example.com/api`). Without an explicit URL, an HTTPS website uses its own origin plus `/api`; local HTTP web development uses port 5099 on the browser's host.
+`EXPO_PUBLIC_API_URL` takes precedence on Android and web. Set it explicitly when using Expo tunnel, a backend on another computer, or a standalone APK without Metro. Expo tunnel only exposes Metro and does not forward backend port 5099. For a hosted web build, set it to the public HTTPS API URL before exporting (for example, `https://api.example.com/api`). Without an explicit URL, an HTTPS website uses its own origin plus `/api`; local HTTP web development uses port 5099 on the browser's host.
 
 To build and install a native debug APK with `npm.cmd run build:android`, install Android Studio and its Android SDK first. Expo Go is the quickest way to preview the app on a phone.
 

@@ -10,8 +10,8 @@ import './invoiceReports.css';
 const money = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(value);
 
 function PivotTable({ table, start = 0, end = table.columns.length, interactive = false }) {
-  const showChart = interactive && /^(Sản phẩm|Nhân viên|Khách hàng)/.test(table.title);
-  const sideChart = showChart && !table.title.startsWith('Sản phẩm');
+  const showChart = interactive && /^(Nhân viên|Khách hàng)/.test(table.title);
+  const sideChart = showChart;
   return <div className={sideChart ? 'pivot-report-side-layout' : undefined}><div className={interactive ? 'report-scroll' : undefined}><table>
     <thead><tr><th>Chỉ tiêu / Đối tượng</th>{table.columns.slice(start, end).map(c => <th key={c}>{c}</th>)}<th>TC toàn kỳ</th></tr></thead>
     <tbody>{table.rows.map((row, index) => <tr key={index}>
@@ -213,6 +213,7 @@ export default function InvoiceReports() {
       {report.invoiceCount === 0 && <p>Không có hóa đơn đủ điều kiện trong khoảng thời gian đã chọn.</p>}
       {report.tables.map(table => <section key={table.title} className="report-table-section">
         <div className="report-screen-only">
+          {table.title.startsWith('Sản phẩm') && <PivotBarChart table={table} />}
           <h2>{table.title}</h2>
           {table.title.startsWith('Sản phẩm') && <>
             <p>Chỉ áp dụng cho bảng sản phẩm. Sắp xếp theo giá bán hiện tại (₫). Nhấn Áp dụng hoặc Enter để cập nhật.</p>

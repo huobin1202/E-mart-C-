@@ -1746,6 +1746,11 @@ export default function App() {
     });
   }, [pendingCheckout, loading, loadError, products, flyProductToCart]);
 
+  const removeFromCart = useCallback((id) => {
+    if (pendingCheckout) return;
+    setCart((current) => current.filter((item) => item.id !== id));
+  }, [pendingCheckout]);
+
   const changeQuantity = useCallback((id, amount) => {
     if (pendingCheckout) return;
     if (amount > 0 && (loading || loadError)) return;
@@ -2215,6 +2220,16 @@ export default function App() {
                       </Pressable>
                     </View>
                   </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Xóa ${item.name} khỏi giỏ hàng`}
+                    onPress={() => removeFromCart(item.id)}
+                    disabled={!!pendingCheckout}
+                    hitSlop={10}
+                    style={({ pressed }) => [styles.cartRemoveButton, pressed && styles.cartRemoveButtonPressed, !!pendingCheckout && styles.buttonDisabled]}
+                  >
+                    <IconClose size={12} color={BHX_RED} />
+                  </Pressable>
                 </View>
                 );
               })}
@@ -3540,7 +3555,9 @@ const styles = StyleSheet.create({
   cartRow: { flexDirection: "row", gap: 12, backgroundColor: "#fff", borderRadius: 12, padding: 10, marginBottom: 9, borderWidth: 1, borderColor: "#edf0ec" },
   cartThumb: { width: 67, height: 67, backgroundColor: "#f5f7f3", borderRadius: 9, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   cartImage: { width: "90%", height: "90%" },
-  cartInfo: { flex: 1, justifyContent: "center" },
+  cartInfo: { flex: 1, minWidth: 0, justifyContent: "center" },
+  cartRemoveButton: { position: "absolute", top: 2, left: 2, zIndex: 1, width: 20, height: 20, alignItems: "center", justifyContent: "center", borderRadius: 10, borderWidth: 1, borderColor: BHX_RED, backgroundColor: "#fff" },
+  cartRemoveButtonPressed: { backgroundColor: "#fef2f2" },
   cartDesktopLayout: { flexDirection: "row", alignItems: "flex-start", gap: 20 },
   cartItemListCol: { flex: 1, minWidth: 0 },
   cartSummaryCol: { width: 340, marginTop: 0 },

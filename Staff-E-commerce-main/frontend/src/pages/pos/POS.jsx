@@ -1,6 +1,7 @@
 // src/pages/pos/POS.jsx
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
+import { X } from "lucide-react";
 import * as signalR from "@microsoft/signalr";
 import {
   getOnlineOrders,
@@ -394,6 +395,11 @@ export default function POS() {
       ];
     });
     return true;
+  };
+
+  const removeFromPosCart = (id) => {
+    if (checkoutBusy.current || pendingCheckout || refreshingCart || sessionError || !canWriteOrders) return;
+    setPosCart((current) => current.filter((item) => item.id !== id));
   };
 
   const updateCartQuantity = (id, delta) => {
@@ -1018,8 +1024,17 @@ export default function POS() {
                 ) : (
                   <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
                     {posCart.map((item) => (
-                      <div key={item.id} className="flex justify-between items-center py-2 border-b text-xs">
-                        <div className="flex-1 pr-2">
+                      <div key={item.id} className="relative flex justify-between items-center py-2 pl-7 border-b text-xs">
+                        <button
+                          type="button"
+                          aria-label={`Xóa ${item.name} khỏi giỏ hàng`}
+                          title={`Xóa ${item.name} khỏi giỏ hàng`}
+                          onClick={() => removeFromPosCart(item.id)}
+                          className="absolute left-0 top-2 flex h-5 w-5 items-center justify-center rounded-full border border-red-500 bg-white text-red-600 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50"
+                        >
+                          <X size={12} aria-hidden="true" />
+                        </button>
+                        <div className="min-w-0 flex-1 pr-2">
                           <div className="font-bold text-gray-800 line-clamp-1">{item.name}</div>
                           <div className="text-gray-400">{formatPrice(item.price)}</div>
                           <div className={item.isActive === false || item.quantity > item.stock ? "font-semibold text-red-600" : "text-gray-500"}>{item.isActive === false ? "Đã ngừng bán" : `Còn: ${item.stock}`}{item.quantity > item.stock ? " · Không đủ tồn" : ""}</div>

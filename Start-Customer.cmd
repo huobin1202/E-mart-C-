@@ -11,7 +11,7 @@ if not exist "node_modules\expo\package.json" (
   call npm.cmd ci
   if errorlevel 1 goto failed
 )
-call npm.cmd run start:tunnel
+call npm.cmd run start:lan
 if errorlevel 1 goto failed
 exit /b 0
 :failed

@@ -248,6 +248,16 @@ test("API config honors explicit endpoints on web and keeps HTTPS without config
   assert.equal(resolveApiUrl("", undefined), "http://10.0.2.2:5099/api");
 });
 
+test("native development follows the Expo LAN host while preserving overrides and web origins", () => {
+  assert.equal(resolveApiUrl("", undefined, "192.168.1.5:8081"), "http://192.168.1.5:5099/api");
+  assert.equal(resolveApiUrl("", undefined, "192.168.0.12:8081"), "http://192.168.0.12:5099/api");
+  assert.equal(resolveApiUrl("", undefined, "exp://192.168.0.12:8081/"), "http://192.168.0.12:5099/api");
+  assert.equal(resolveApiUrl("", undefined, "[fe80::1234]:8081"), "http://[fe80::1234]:5099/api");
+  assert.equal(resolveApiUrl("https://api.example/api/", undefined, "192.168.1.5:8081"), "https://api.example/api");
+  assert.equal(resolveApiUrl("", { hostname: "shop.example", protocol: "https:", origin: "https://shop.example" }, "192.168.1.5:8081"), "https://shop.example/api");
+  assert.equal(resolveApiUrl("", undefined, ""), "http://10.0.2.2:5099/api");
+});
+
 test("guest checkout keeps product discounts without selecting codes or creating account history", async () => {
   const calls = [];
   const event = { eventPromotionId: 7, promotion: { id: 7, type: "event", discountType: "percent", value: 10, minOrderAmount: 0 } };
