@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import PanelCloseButton from "../../components/ui/PanelCloseButton";
 import { getAllSuppliers } from "../../api/supplierApi";
-import { getProductsPaginated } from "../../api/apiClient";
+import PurchaseOrderProductPicker from "../../components/purchaseOrders/PurchaseOrderProductPicker";
 import {
   cancelPurchaseOrder,
   completePurchaseOrder,
@@ -16,7 +16,6 @@ import Pagination from "../../components/ui/Pagination";
 import TableDisplayControls from "../../components/ui/TableDisplayControls";
 import { SUPPLIER_REGIONS, UNCLASSIFIED_REGION, matchesSupplierRegion } from "../../utils/supplierRegion";
 
-const emptyLine = () => ({ productId: "", quantity: 1, importPrice: "" });
 const formatMoney = (value) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(value || 0);
 const formatDate = (value) => value ? new Date(value).toLocaleString("vi-VN") : "-";
 
@@ -32,7 +31,7 @@ export default function PurchaseOrderList() {
   const [orders, setOrders] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [filterSuppliers, setFilterSuppliers] = useState([]);
-  const [products, setProducts] = useState([]);
+  const [showProductPicker, setShowProductPicker] = useState(false);
   const [meta, setMeta] = useState({ currentPage: 1, totalPages: 1 });
   const [filters, setFilters] = useState({ search: "", status: "", supplierId: "", region: "" });
   const [searchInput, setSearchInput] = useState("");
@@ -47,7 +46,7 @@ export default function PurchaseOrderList() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [processingMenuId, setProcessingMenuId] = useState(null);
   const [processingMenuPosition, setProcessingMenuPosition] = useState(null);
-  const [form, setForm] = useState({ supplierId: "", note: "", items: [emptyLine()] });
+  const [form, setForm] = useState({ supplierId: "", note: "", items: [] });
   const [saving, setSaving] = useState(false);
 
   useDebouncedSearch(searchInput, filters.search, (keyword) => {
@@ -78,11 +77,10 @@ export default function PurchaseOrderList() {
     return () => { requests.current++; };
   }, [loadOrders]);
   useEffect(() => {
-    Promise.all([getAllSuppliers(), getProductsPaginated(1, 100, "", null, null, null, null, "name_asc", 1)])
-      .then(([supplierData, productData]) => {
+    getAllSuppliers()
+      .then((supplierData) => {
         setFilterSuppliers(supplierData || []);
         setSuppliers((supplierData || []).filter((supplier) => supplier.isActive));
-        setProducts(productData.items || []);
       })
       .catch((err) => setError(err.message || "Không thể tải dữ liệu tạo phiếu nhập."));
   }, []);
@@ -92,7 +90,7 @@ export default function PurchaseOrderList() {
     setForm({
       supplierId: String(prefill.supplierId ?? prefill.supplier?.id ?? prefill.supplier_id ?? ""),
       note: `Nhập hàng bổ sung: ${prefill.productName ?? prefill.name ?? ""}`,
-      items: [{ productId: String(prefill.id), quantity: 1, importPrice: "" }],
+      items: [{ productId: String(prefill.id), productName: prefill.productName ?? prefill.name ?? `Sản phẩm #${prefill.id}`, sku: prefill.sku, quantity: 1, importPrice: "" }],
     });
     setShowCreate(true);
     navigate(location.pathname, { replace: true, state: null });
@@ -124,7 +122,7 @@ export default function PurchaseOrderList() {
 
   const submitCreate = async (event) => {
     event.preventDefault();
-    if (!form.supplierId || form.items.some((item) => !item.productId || Number(item.quantity) <= 0 || Number(item.importPrice) < 0)) {
+    if (!form.supplierId || !form.items.length || form.items.some((item) => !item.productId || Number(item.quantity) <= 0 || Number(item.importPrice) < 0)) {
       setError("Chọn nhà cung cấp, sản phẩm và nhập số lượng/giá hợp lệ.");
       return;
     }
@@ -135,7 +133,7 @@ export default function PurchaseOrderList() {
         items: form.items.map((item) => ({ productId: Number(item.productId), quantity: Number(item.quantity), importPrice: Number(item.importPrice) })),
       });
       setShowCreate(false);
-      setForm({ supplierId: "", note: "", items: [emptyLine()] });
+      setForm({ supplierId: "", note: "", items: [] });
       await loadOrders();
       setDetail(created);
     } catch (err) {
@@ -222,9 +220,23 @@ export default function PurchaseOrderList() {
 
       {showCreate && <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center overflow-y-auto p-4"><form onSubmit={submitCreate} className="w-full max-w-4xl bg-white rounded-md shadow-xl my-6"><div className="flex items-center justify-between px-5 py-4 border-b"><h2 className="font-semibold text-lg">Tạo phiếu nhập</h2><button type="button" onClick={() => setShowCreate(false)} className="text-gray-500 hover:text-gray-800">Đóng</button></div><div className="p-5 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4"><label className="text-sm font-medium text-gray-700">Nhà cung cấp<select required value={form.supplierId} onChange={(event) => setForm((current) => ({ ...current, supplierId: event.target.value }))} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"><option value="">Chọn nhà cung cấp</option>{suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</select></label><label className="text-sm font-medium text-gray-700">Ghi chú<textarea value={form.note} onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md" rows="2" /></label></div>
-        <div className="overflow-x-auto border border-gray-200 rounded-md"><table className="min-w-full text-sm"><thead className="bg-gray-50"><tr><th className="px-3 py-2 text-left">Sản phẩm</th><th className="px-3 py-2 text-right">Số lượng</th><th className="px-3 py-2 text-right">Giá nhập</th><th className="px-3 py-2 text-right">Thành tiền</th><th className="px-3 py-2" /></tr></thead><tbody>{form.items.map((item, index) => <tr key={index} className="border-t"><td className="px-3 py-2 min-w-64"><select required value={item.productId} onChange={(event) => updateLine(index, "productId", event.target.value)} className="w-full px-2 py-1.5 border border-gray-300 rounded"><option value="">Chọn sản phẩm</option>{products.map((product) => <option key={product.id} value={product.id}>{product.productName}{product.sku ? ` (${product.sku})` : ""}</option>)}</select></td><td className="px-3 py-2"><input required min="1" type="number" value={item.quantity} onChange={(event) => updateLine(index, "quantity", event.target.value)} className="w-24 text-right px-2 py-1.5 border border-gray-300 rounded" /></td><td className="px-3 py-2"><input required min="0" type="number" value={item.importPrice} onChange={(event) => updateLine(index, "importPrice", event.target.value)} className="w-32 text-right px-2 py-1.5 border border-gray-300 rounded" /></td><td className="px-3 py-2 text-right whitespace-nowrap">{formatMoney(Number(item.quantity || 0) * Number(item.importPrice || 0))}</td><td className="px-3 py-2 text-right"><button type="button" disabled={form.items.length === 1} onClick={() => setForm((current) => ({ ...current, items: current.items.filter((_, itemIndex) => itemIndex !== index) }))} className="text-red-700 disabled:text-gray-300">Xóa</button></td></tr>)}</tbody></table></div>
-        <div className="flex items-center justify-between"><button type="button" onClick={() => setForm((current) => ({ ...current, items: [...current.items, emptyLine()] }))} className="text-primary-700 font-medium">Thêm dòng hàng</button><span className="font-semibold">Tổng dự kiến: {formatMoney(total)}</span></div>
+        <div className="overflow-x-auto border border-gray-200 rounded-md"><table className="min-w-full text-sm"><thead className="bg-gray-50"><tr><th className="px-3 py-2 text-left">Sản phẩm</th><th className="px-3 py-2 text-right">Số lượng</th><th className="px-3 py-2 text-right">Giá nhập</th><th className="px-3 py-2 text-right">Thành tiền</th><th className="px-3 py-2" /></tr></thead><tbody>{!form.items.length && <tr><td colSpan="5" className="px-3 py-6 text-center text-gray-500">Chưa có sản phẩm. Bấm “Thêm sản phẩm” để chọn.</td></tr>}{form.items.map((item, index) => <tr key={index} className="border-t"><td className="px-3 py-2 min-w-64"><span className="font-medium">{item.productName}</span>{item.sku && <span className="block text-xs text-gray-500">{item.sku}</span>}</td><td className="px-3 py-2"><input required min="1" type="number" value={item.quantity} onChange={(event) => updateLine(index, "quantity", event.target.value)} className="w-24 text-right px-2 py-1.5 border border-gray-300 rounded" /></td><td className="px-3 py-2"><input required min="0" type="number" value={item.importPrice} onChange={(event) => updateLine(index, "importPrice", event.target.value)} className="w-32 text-right px-2 py-1.5 border border-gray-300 rounded" /></td><td className="px-3 py-2 text-right whitespace-nowrap">{formatMoney(Number(item.quantity || 0) * Number(item.importPrice || 0))}</td><td className="px-3 py-2 text-right"><button type="button" onClick={() => setForm((current) => ({ ...current, items: current.items.filter((_, itemIndex) => itemIndex !== index) }))} className="text-red-700 disabled:text-gray-300">Xóa</button></td></tr>)}</tbody></table></div>
+        <div className="flex items-center justify-between"><button type="button" onClick={() => setShowProductPicker(true)} className="text-primary-700 font-medium">Thêm sản phẩm</button><span className="font-semibold">Tổng dự kiến: {formatMoney(total)}</span></div>
       </div><div className="flex justify-end gap-3 px-5 py-4 border-t"><button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 border border-gray-300 rounded-md">Hủy</button><button disabled={saving} className="px-4 py-2 bg-primary-600 text-white rounded-md disabled:opacity-50 hover:bg-primary-700">{saving ? "Đang lưu..." : "Lưu phiếu chờ xử lý"}</button></div></form></div>}
+
+      {showCreate && showProductPicker && <PurchaseOrderProductPicker
+        existingIds={form.items.map((item) => Number(item.productId))}
+        onClose={() => setShowProductPicker(false)}
+        onConfirm={(selectedProducts) => {
+          setForm((current) => ({
+            ...current,
+            items: [...current.items, ...selectedProducts
+              .filter((product) => !current.items.some((item) => Number(item.productId) === Number(product.id)))
+              .map((product) => ({ productId: String(product.id), productName: product.productName || product.name, sku: product.sku, quantity: 1, importPrice: "" }))],
+          }));
+          setShowProductPicker(false);
+        }}
+      />}
 
       {processingMenuId && processingMenuPosition && createPortal(
         <div role="menu" style={{ position: "fixed", top: processingMenuPosition.top, left: processingMenuPosition.left }} className="z-[100] w-44 rounded-md border bg-white p-1 shadow-xl">
