@@ -1,0 +1,83 @@
+@startuml
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC09 - Receive Goods from a Supplier
+actor "Authorized Staff / Admin" as U
+boundary "Purchase Order Page" as UI
+control "PurchaseOrdersController" as C
+control "PurchaseOrderService" as S
+entity "PurchaseOrderRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Select supplier, products, quantities and costs; Save
+UI -> C: POST /api/purchase-orders
+C -> S: CreateAsync(request)
+S -> R: Validate supplier and active products
+R -> DB: SELECT Suppliers, Products
+DB --> R: Reference data
+R --> S: Validation data
+S -> S: Validate positive quantities and valid unit costs
+alt Invalid purchase-order data
+  S --> C: Validation error
+  C --> UI: 400 + reason
+else Valid data
+  S -> R: Create order and details with status = pending
+  R -> DB: INSERT PurchaseOrders, PurchaseOrderDetails
+  R --> S: Saved purchase order
+  S --> C: PurchaseOrderDTO
+  C --> UI: 201 + pending order; stock unchanged
+end
+== Goods arrive, or purchase order is cancelled ==
+U -> UI: Open purchase order; choose Complete / Cancel
+UI -> C: POST /api/purchase-orders/{id}/complete or cancel
+C -> S: CompleteAsync(id) / CancelAsync(id)
+S -> R: BeginSerializableTransactionAsync(); lock purchase order
+R -> DB: BEGIN TRAN; SELECT order and details with update lock
+DB --> R: Purchase order or null
+R --> S: Current purchase order
+alt Not found / status is not pending
+  S -> R: RollbackAsync()
+  R -> DB: ROLLBACK
+  S --> C: 404 / 409; do not add stock twice
+else Cancel pending purchase order
+  S -> R: Set cancelled; write audit log; commit
+  R -> DB: UPDATE PurchaseOrders; INSERT audit log; COMMIT
+  S --> C: Cancelled purchase order; stock unchanged
+else Complete pending purchase order
+  S -> R: Read and lock all referenced products
+  R -> DB: SELECT Products with update locks
+  DB --> R: Product records
+  R --> S: Current products
+  alt A referenced product no longer exists
+    S -> R: RollbackAsync()
+    R -> DB: ROLLBACK
+    S --> C: Missing-product error
+  else All products exist
+    loop Each purchase-order detail
+      S -> R: Increase stock; add inventory adjustment\nReason: goods receipt + purchase-order number
+      R -> DB: UPDATE stock = stock + qty;\nINSERT InventoryAdjustments
+    end
+    S -> S: Set purchaseOrder.Status = completed\nRecord completion time and responsible staff
+    S -> R: Save purchase order and audit log; commit
+    R -> DB: UPDATE PurchaseOrders; INSERT audit log; COMMIT
+    S -> S: Invalidate product / report caches\nNotify StockUpdated
+    S --> C: Completed purchase order
+  end
+end
+C --> UI: Result / error
+UI --> U: Display corresponding purchase-order status
+
+@enduml

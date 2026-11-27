@@ -1,0 +1,68 @@
+@startuml
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC11 - Manage Role Permissions
+actor "Authorized Admin" as U
+boundary "Role Page" as UI
+control "RolesController" as C
+control "RoleService" as S
+entity "RoleRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Select a role
+UI -> C: GET all permissions and role permissions
+C -> S: GetRolePermissionsAsync(roleId)
+S -> R: Read role and permissions
+R -> DB: SELECT Roles, Permissions, RolePermissions
+DB --> R: Role and permission data
+R --> S: Role permission data
+S --> C: RolePermissionsDTO
+C --> UI: Current permissions
+UI --> U: Display preselected permission checkboxes
+U -> UI: Grant / revoke permissions; click Save
+UI -> C: PUT /api/roles/{id} (permission IDs)
+C -> C: Authenticate and authorize permission management
+C -> S: UpdateAsync(id, request, caller)
+S -> R: Begin transaction; lock role; read valid permissions
+R -> DB: BEGIN TRAN; SELECT Roles, Permissions with update lock
+DB --> R: Current role and valid permission IDs
+R --> S: Validation context
+S -> S: Validate role and permission IDs\nProtect customer role, system role codes and required admin rights\nApply caller grant / self-edit restrictions where applicable
+alt Role missing / rule violated
+  S -> R: RollbackAsync()
+  R -> DB: ROLLBACK
+  S --> C: 404 / 403 / 409 + reason
+  C --> UI: Error; original permissions preserved
+else Valid change
+  S -> R: ReplacePermissionsAsync(role, permissions)
+  R -> DB: DELETE old RolePermissions; INSERT new RolePermissions\nWithin the same transaction
+  S -> R: SaveChangesAsync(); CommitAsync()
+  R -> DB: COMMIT
+  S -> S: Update / invalidate related role caches
+  S --> C: RoleDTO
+  C --> UI: 200 + updated role
+  UI --> U: Permissions updated successfully
+end
+== Next request from an account assigned to the role ==
+UI -> C: Send business request with JWT
+C -> R: Authorization layer reads current role permissions via DAO
+R -> DB: SELECT current RolePermissions
+DB --> R: Current permission set
+R --> C: Granted permissions
+C -> C: Allow / deny operation using updated permissions
+note over S,DB: Permission replacement is atomic.\nAuthorization reads current permissions rather than stale JWT grants.
+
+@enduml

@@ -1,0 +1,60 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #DDF4EC
+  ActorBorderColor #334155
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC02 — Tìm kiếm và lọc sản phẩm
+actor "Khách hàng / Khách vãng lai" as U
+boundary "Customer App" as UI
+control "StorefrontController" as C
+control "StorefrontService" as S
+entity "StorefrontRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Mở Trang chủ
+UI -> C: GET /api/storefront/products
+alt Mất mạng / máy chủ không phản hồi
+  UI --> U: Báo lỗi kết nối; cho phép tải lại
+else Nhận được yêu cầu
+  C -> S: GetAvailableProductsAsync(memberPricing)
+  S -> S: Kiểm tra product cache (TTL 15 phút)
+  alt Cache còn hạn
+    S -> S: Lấy danh sách đã lưu
+  else Cache trống / hết hạn
+    S -> R: GetCatalogAsync()
+    R -> DB: SELECT Products, Categories, Promotions\nBao gồm sản phẩm hết hàng nhưng chưa ngừng bán
+    DB --> R: Danh sách sản phẩm / ưu đãi
+    R --> S: Catalog
+    S -> S: Tạo DTO; lưu product cache 15 phút
+  end
+  S --> C: List<StorefrontProductDTO>
+  C --> UI: 200 + danh sách sản phẩm
+  UI -> UI: Giữ danh sách trên thiết bị
+  UI --> U: Hiển thị sản phẩm
+  loop Khi thay đổi từ khóa / điều kiện lọc
+    U -> UI: Nhập từ khóa, chọn bộ lọc / Loại trừ
+    UI -> UI: Lọc danh sách trên thiết bị\nGiữa nhóm: AND; trong nhóm: OR; loại trừ: NOT
+    alt Có kết quả
+      UI --> U: Danh sách phù hợp + số kết quả
+    else Không có kết quả
+      UI --> U: Không tìm thấy; cho phép Thiết lập lại
+    end
+  end
+end
+note over UI,S: Lọc trên thiết bị không gọi API mới.\nKhi dữ liệu thay đổi, cache server được làm mới;\napp cần tải lại danh sách để nhận dữ liệu mới.
+
+@enduml

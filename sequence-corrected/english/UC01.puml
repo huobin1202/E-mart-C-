@@ -1,0 +1,72 @@
+@startuml
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC01 - Admin / Staff Login
+actor "Staff / Admin" as U
+boundary "Login Page" as UI
+control "AuthController" as C
+control "AuthService" as S
+entity "UserRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Enter username and password; click Sign in
+break Required fields are missing
+  UI --> U: Request username and password
+end
+UI -> C: POST /api/auth/login
+C -> C: Check login throttle (account / IP)
+break Temporary lockout is active
+  C --> UI: 429 + retry-after information
+  UI --> U: Show temporary lockout message
+end
+C -> S: LoginAsync(request)
+S -> R: GetForLoginAsync(username)
+R -> DB: SELECT Users JOIN Roles
+DB --> R: User or null
+R --> S: User or null
+alt User does not exist
+  S --> C: Invalid credentials
+else User exists
+  S -> S: BCrypt.Verify(password, PasswordHash)
+  alt Password is incorrect
+    S --> C: Invalid credentials
+  else Account is inactive / locked, or role is customer
+    S --> C: Account / role is not allowed to sign in here
+  else Credentials, account and role are valid
+    S -> R: UpdateLastLoginAsync(user)
+    R -> DB: UPDATE Users.LastLogin
+    DB --> R: Saved
+    R --> S: Saved
+    S -> S: Generate JWT
+    S --> C: AuthResponse(token, role)
+  end
+end
+alt Invalid credentials
+  C -> C: Register failed attempt
+  C -> C: Lock for 5 minutes after 5 consecutive failures
+  C --> UI: 401 + generic credentials message
+  UI --> U: Show error; remain on Login Page
+else Account / role is not allowed
+  C --> UI: Account / role error message
+  UI --> U: Show error; remain on Login Page
+else Login succeeded
+  C -> C: Reset failed-attempt counter
+  C --> UI: 200 + AuthResponse
+  UI -> UI: Store token; load granted permissions
+  UI --> U: Open Dashboard; show permitted menu items
+end
+
+@enduml

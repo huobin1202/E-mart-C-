@@ -1,0 +1,10 @@
+<map id="UC01_map" name="UC01_map">
+<area shape="rect" id="id1" href="Hợp" title="Hợp" alt="" coords="917,1166,935,1191"/>
+<area shape="rect" id="id2" href="Có" title="Có" alt="" coords="900,955,946,979"/>
+<area shape="rect" id="id3" href="Đăng" title="Đăng" alt="" coords="141,1542,276,1567"/>
+<area shape="rect" id="id4" href="Không" title="Không" alt="" coords="1017,880,1152,905"/>
+<area shape="rect" id="id5" href="Đăng" title="Đăng" alt="" coords="25,1760,199,1785"/>
+<area shape="rect" id="id6" href="Thiếu" title="Thiếu" alt="" coords="174,272,435,297"/>
+<area shape="rect" id="id7" href="Đang" title="Đang" alt="" coords="174,490,522,515"/>
+<area shape="rect" id="id8" href="Sai" title="Sai" alt="" coords="1033,1091,1460,1116"/>
+</map>

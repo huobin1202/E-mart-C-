@@ -1,0 +1,71 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #DDF4EC
+  ActorBorderColor #334155
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC11 — Phân quyền theo vai trò
+actor "Admin có quyền phân quyền" as U
+boundary "Role Page" as UI
+control "RolesController" as C
+control "RoleService" as S
+entity "RoleRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Chọn vai trò
+UI -> C: GET danh sách quyền và quyền của vai trò
+C -> S: GetRolePermissionsAsync(roleId)
+S -> R: Đọc role và permissions
+R -> DB: SELECT Roles, Permissions, RolePermissions
+DB --> R: Vai trò và quyền
+R --> S: Dữ liệu
+S --> C: RolePermissionsDTO
+C --> UI: Quyền hiện tại
+UI --> U: Danh sách quyền đã đánh dấu
+U -> UI: Tích / bỏ quyền; bấm Lưu
+UI -> C: PUT /api/roles/{id} (danh sách quyền)
+C -> C: Xác thực; đọc quyền hiện tại của người thao tác
+C -> S: UpdateAsync(id, request, caller)
+S -> R: BeginTransactionAsync(); khóa role; đọc quyền hợp lệ
+R -> DB: BEGIN TRAN; SELECT Roles, Permissions với khóa
+DB --> R: Vai trò, quyền hợp lệ
+R --> S: Dữ liệu kiểm tra
+S -> S: Kiểm tra role tồn tại; không sửa customer / mã hệ thống\nKhông cấp quyền không hợp lệ; admin giữ quyền quản trị\nKiểm tra giới hạn của người cấp quyền
+alt Vai trò không tồn tại / vi phạm quy tắc
+  S -> R: RollbackAsync()
+  R -> DB: ROLLBACK
+  S --> C: 404 / 403 / 409 + lý do
+  C --> UI: Lỗi; quyền cũ giữ nguyên
+else Hợp lệ
+  S -> R: ReplacePermissionsAsync(role, permissions)
+  R -> DB: DELETE quyền cũ; INSERT quyền mới\nTrong cùng transaction
+  S -> R: SaveChangesAsync(); CommitAsync()
+  R -> DB: COMMIT
+  S -> S: Cập nhật / vô hiệu hóa cache role liên quan
+  S --> C: RoleDTO
+  C --> UI: 200 + vai trò đã cập nhật
+  UI --> U: Cập nhật thành công
+end
+== Yêu cầu tiếp theo của tài khoản thuộc vai trò ==
+UI -> C: Gửi thao tác nghiệp vụ kèm JWT
+C -> R: Bộ phận phân quyền đọc quyền hiện tại theo role\nQua tầng DAO; không chỉ dựa vào quyền cũ trong JWT
+R -> DB: SELECT RolePermissions hiện tại
+DB --> R: Quyền hiện tại
+R --> C: Quyền được cấp
+C -> C: Cho phép / từ chối thao tác theo quyền mới
+note over S,DB: Thay toàn bộ quyền phải nguyên tử.\nKhông để DELETE thành công nhưng INSERT thất bại mất quyền.
+
+@enduml

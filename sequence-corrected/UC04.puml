@@ -1,0 +1,111 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #DDF4EC
+  ActorBorderColor #334155
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC04 — Thanh toán qua MoMo
+actor "Khách hàng" as U
+boundary "Customer App / POS" as UI
+control "PaymentController" as C
+control "PaymentService" as S
+entity "PaymentRepository\n(DAO)" as R
+database "SQL Server" as DB
+participant "MoMo Gateway\n(hoặc bộ giả lập)" as M
+
+ref over UI,S: UC03 / UC06 đã COMMIT đơn chờ thanh toán\nBên gọi yêu cầu tạo liên kết cho orderId
+UI -> C: Yêu cầu tạo / thử lại liên kết MoMo
+C -> S: CreatePaymentAsync(orderId, caller)
+S -> R: Đọc đơn và kiểm tra quyền truy cập, phương thức, số tiền
+R -> DB: SELECT Orders, Payments
+DB --> R: Order + Payments
+R --> S: Dữ liệu đơn
+break Đơn bị hủy / đã trả đủ / không được phép thanh toán
+  S --> C: Từ chối tạo liên kết
+  C --> UI: Lỗi nghiệp vụ
+end
+S -> R: Tạo payment pending với mã giao dịch riêng
+R -> DB: INSERT Payments; lưu giao dịch
+S -> M: Tạo thanh toán (transactionRef, amount, signature)
+alt Không tạo được liên kết / lỗi kết nối
+  M --> S: Lỗi / timeout
+  S -> S: Ghi nhận lỗi; giữ đơn và trạng thái thanh toán chưa xác nhận
+  S --> C: Chưa tạo được liên kết; có thể kiểm tra / thử lại
+  C --> UI: Hiển thị thông báo
+else Tạo liên kết thành công
+  M --> S: payUrl
+  S --> C: PaymentDTO(payUrl)
+  C --> UI: 200 + payUrl
+  UI -> M: Mở liên kết thanh toán
+  U -> M: Xác nhận / hủy thanh toán
+end
+== Nhận kết quả bất đồng bộ ==
+M -> C: IPN(callback)
+C -> S: HandleMomoCallbackAsync(callback)
+S -> S: Xác minh chữ ký và mã đối tác
+break Chữ ký / đối tác không hợp lệ
+  S --> C: Từ chối callback
+  C --> M: Phản hồi lỗi; không thay đổi đơn
+end
+S -> R: BEGIN TRAN; khóa payment và order\nĐọc theo transactionRef
+R -> DB: BEGIN TRAN; SELECT Payments, Orders với khóa
+DB --> R: payment, order hoặc không tìm thấy
+R --> S: Dữ liệu thanh toán
+alt Không tìm thấy / sai tham chiếu / số tiền không khớp
+  S -> R: RollbackAsync()
+  R -> DB: ROLLBACK
+  S --> C: Từ chối callback
+else Callback lặp của giao dịch đã xử lý
+  S -> R: Kết thúc transaction; không chạy lại nghiệp vụ
+  R -> DB: COMMIT
+  S --> C: Đã ghi nhận trước đó
+else Giao dịch mới thành công cho đơn đã hủy / đã trả đủ
+  S -> R: Đánh dấu cần hoàn tiền; ghi nhật ký; COMMIT
+  R -> DB: UPDATE Payments; INSERT log; COMMIT
+  S -> S: Báo quản trị viên xử lý hoàn tiền
+  S --> C: Đã ghi nhận để xử lý hoàn tiền
+else Kết quả thất bại / hủy hợp lệ
+  S -> R: payment = failed; COMMIT; giữ đơn chờ
+  R -> DB: UPDATE Payments; COMMIT
+  S --> C: Đã ghi nhận thất bại
+else Thanh toán thành công, đơn còn hợp lệ
+  S -> S: payment = completed; paymentStatus = paid
+  alt Đơn online
+    S -> S: Giữ trạng thái nghiệp vụ hiện tại\nĐơn Chờ xác nhận vẫn cần nhân viên nhận đơn (UC07)
+  else Đơn POS
+    S -> S: Hoàn tất đơn; cộng điểm; đánh dấu voucher đã dùng
+  end
+  S -> R: Lưu payment, order, điểm / voucher nếu có\nĐồng bộ hóa đơn; nhật ký; COMMIT
+  R -> DB: UPDATE / INSERT dữ liệu liên quan; COMMIT
+  S -> S: Làm mới cache; thông báo OrderStatusChanged
+  S --> C: Đã xử lý
+end
+C --> M: Phản hồi tương ứng kết quả xử lý
+== App kiểm tra kết quả ==
+loop Khi còn chờ thanh toán và màn hình đang mở
+  UI -> C: GET payment-status (kèm quyền truy cập đơn)
+  C -> S: GetPaymentStatusAsync(orderId)
+  S -> R: Đọc trạng thái đơn / thanh toán
+  R -> DB: SELECT trạng thái hiện tại
+  DB --> R: Trạng thái
+  R --> S: Trạng thái
+  S --> C: PaymentStatusDTO
+  C --> UI: Trạng thái thanh toán
+end
+UI --> U: Đã thanh toán / Thất bại / Đang chờ theo kết quả
+note over S,M: Không xác nhận đã trả tiền từ màn hình chuyển hướng.\nChỉ ghi nhận sau kết quả server đã kiểm tra hợp lệ.
+
+@enduml

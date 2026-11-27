@@ -1,0 +1,85 @@
+@startuml
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC03 - Place an Online Order
+actor "Member / Guest" as U
+boundary "Customer App" as UI
+control "StorefrontController" as C
+control "StorefrontCheckoutService" as S
+entity "StorefrontRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Enter recipient and payment method\nMember may select a voucher and reward points
+UI -> UI: Create and persist requestId + exact checkout payload\nReuse both when retrying the same checkout
+UI -> C: POST order (requestId, items, recipient, payment)
+C -> S: CreateAsync(memberId or guestSession, request)
+S -> S: Validate recipient, quantities (1..1000), payment method\nReject guest voucher / reward-point redemption
+break Invalid input / guest attempts member-only benefits
+  S --> C: Validation / membership error
+  C --> UI: 400 / 403 + message
+  UI --> U: Show error; no order created
+end
+S -> R: BeginSerializableTransactionAsync()\nFind order by checkout key and owner
+R -> DB: BEGIN TRAN; SELECT Orders by checkout key
+DB --> R: Existing order or null
+R --> S: Lookup result
+alt Same requestId, owner and payload already processed
+  S -> R: End read transaction; release locks
+  R -> DB: COMMIT
+  S --> C: Existing order; do not repeat stock / points changes
+else Existing key has different owner / payload
+  S -> R: RollbackAsync()
+  R -> DB: ROLLBACK
+  S --> C: 403 / 409; reject checkout-key reuse
+else New request
+  S -> R: Read products and promotions\nLock member points / voucher records if applicable
+  R -> DB: SELECT Products, Promotions, Customers, CustomerVouchers
+  DB --> R: Current prices, benefits and balances
+  R --> S: Checkout data
+  S -> S: Recalculate total on server\nValidate benefits, point balance and customer-approved total
+  alt Inactive product / invalid benefit / insufficient points / total changed
+    S -> R: RollbackAsync()
+    R -> DB: ROLLBACK
+    S --> C: Business error; request cart review
+  else Valid checkout
+    S -> R: Create pending order and details\nReserve voucher; deduct redeemed points if applicable
+    R -> DB: INSERT Orders, OrderDetails;\nUPDATE CustomerVouchers, Customers if applicable
+    loop Each cart line; stop at first stock failure
+      S -> R: TryReduceStockAsync(productId, qty)\nRecord inventory adjustment on success
+      R -> DB: UPDATE Products SET stock = stock - qty\nWHERE id = @id AND stock >= @qty
+      DB --> R: Affected-row count
+      R --> S: Success / insufficient stock
+    end
+    alt Any stock reduction fails / persistence error
+      S -> R: RollbackAsync()
+      R -> DB: ROLLBACK order, stock, points and voucher changes
+      S --> C: Stock conflict / persistence error
+    else All changes succeed
+      S -> R: SaveChangesAsync(); CommitAsync()
+      R -> DB: Persist inventory history; COMMIT
+      S -> S: Invalidate relevant caches\nNotify admin web: NewOrderPlaced
+      opt Payment method is MoMo
+        ref over S,DB: UC04: create payment link after COMMIT\nLink failure keeps the existing order available for retry
+      end
+      S --> C: CheckoutDTO(orderId, status, paymentUrl if available)
+    end
+  end
+end
+C --> UI: Existing order / new order / corresponding error
+UI --> U: Show order number or error\nOpen MoMo when a payment link is available
+note over S,DB: Order, stock, points and voucher updates are atomic.\nEnforce a unique checkout key; reject reuse with a different payload.
+
+@enduml

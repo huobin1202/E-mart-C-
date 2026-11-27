@@ -1,0 +1,69 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #DDF4EC
+  ActorBorderColor #334155
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC01 — Đăng nhập trang quản trị
+actor "Nhân viên / Admin" as U
+boundary "Login Page" as UI
+control "AuthController" as C
+control "AuthService" as S
+entity "UserRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Nhập tên đăng nhập, mật khẩu; bấm Đăng nhập
+break Thiếu tên đăng nhập / mật khẩu
+  UI --> U: Yêu cầu nhập đủ thông tin
+end
+UI -> C: POST /api/auth/login
+C -> C: Kiểm tra giới hạn đăng nhập theo tài khoản / IP
+break Đang bị khóa tạm do nhập sai nhiều lần
+  C --> UI: 429 + thời gian được thử lại
+  UI --> U: Hiển thị thông báo khóa tạm
+end
+C -> S: LoginAsync(request)
+S -> R: GetForLoginAsync(username)
+R -> DB: SELECT Users JOIN Roles
+DB --> R: user hoặc null
+R --> S: user hoặc null
+alt Không tìm thấy user
+  S --> C: Lỗi thông tin đăng nhập
+else Có user
+  S -> S: BCrypt.Verify(password, PasswordHash)\nKiểm tra IsActive, IsLocked, role
+  alt Sai mật khẩu / tài khoản khóa / role customer
+    S --> C: Lỗi xác thực hoặc loại tài khoản
+  else Hợp lệ
+    S -> R: UpdateLastLoginAsync(user)
+    R -> DB: UPDATE Users.LastLogin
+    DB --> R: Thành công
+    R --> S: Thành công
+    S -> S: Tạo JWT
+    S --> C: AuthResponse(token, role)
+  end
+end
+alt Đăng nhập thất bại
+  C -> C: Ghi nhận lần sai nếu sai thông tin đăng nhập\nKhóa tạm 5 phút khi đủ 5 lần sai
+  C --> UI: Mã lỗi + thông báo phù hợp
+  UI --> U: Hiển thị lỗi; ở lại trang đăng nhập
+else Đăng nhập thành công
+  C -> C: Xóa bộ đếm đăng nhập sai
+  C --> UI: 200 + AuthResponse
+  UI -> UI: Lưu token; tải quyền được cấp
+  UI --> U: Vào Dashboard; hiển thị menu theo quyền
+end
+
+@enduml

@@ -1,0 +1,87 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #DDF4EC
+  ActorBorderColor #334155
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC07 — Xử lý đơn hàng online
+actor "Nhân viên có quyền xử lý đơn" as U
+boundary "POS / Orders Page" as UI
+control "OrdersController" as C
+control "OrderService" as S
+entity "OrderRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Mở đơn online; chọn Xác nhận hoặc Từ chối
+UI -> C: POST thao tác xác nhận / từ chối (orderId, reason)
+C -> S: Xử lý yêu cầu sau xác thực / phân quyền
+S -> R: BEGIN TRAN; khóa đơn; đọc dữ liệu vòng đời
+R -> DB: BEGIN TRAN; SELECT Orders với khóa
+DB --> R: Order, payment, voucher, điểm đã dùng
+R --> S: Dữ liệu đơn
+alt Không tìm thấy / không còn Chờ xác nhận
+  S -> R: RollbackAsync()
+  R -> DB: ROLLBACK
+  S --> C: 404 / 409; không thay đổi đơn
+else Nhân viên từ chối, có lý do
+  S -> R: Hủy đơn; trả kho, hoàn điểm đã dùng,\ngiải phóng voucher; ghi lịch sử và lý do
+  opt Đơn đã thu tiền
+    S -> R: Ghi nhận cần hoàn tiền; báo quản trị viên
+  end
+  S -> R: SaveChangesAsync(); CommitAsync()
+  R -> DB: UPDATE / INSERT dữ liệu liên quan; COMMIT
+  S -> S: Làm mới cache; phát thông báo trạng thái / tồn kho
+  S --> C: Đơn đã hủy
+else Nhân viên xác nhận
+  S -> R: pending -> processing; gán nhân viên; ghi nhật ký
+  R -> DB: UPDATE Orders; INSERT log; COMMIT
+  S -> S: Thông báo OrderStatusChanged
+  S --> C: Đơn đang xử lý
+end
+C --> UI: Kết quả / lỗi
+UI --> U: Cập nhật màn hình
+== Giao hàng và hoàn tất: yêu cầu riêng, transaction mới ==
+opt Đơn đang xử lý, đã giao hàng
+  U -> UI: Bấm Đã giao / Hoàn tất
+  UI -> C: POST /api/orders/{id}/deliver
+  C -> S: DeliverOnlineOrderAsync(orderId, staffId)
+  S -> R: BEGIN TRAN; khóa và đọc lại đơn
+  R -> DB: BEGIN TRAN; SELECT Orders, Payments với khóa
+  DB --> R: Trạng thái mới nhất
+  R --> S: Order + trạng thái thanh toán
+  alt Đơn không ở trạng thái processing
+    S -> R: RollbackAsync()
+    R -> DB: ROLLBACK
+    S --> C: 409; không hoàn tất / cộng điểm lần hai
+  else MoMo / chuyển khoản chưa thanh toán
+    S -> R: RollbackAsync()
+    R -> DB: ROLLBACK
+    S --> C: Chờ xác nhận thanh toán
+  else COD hoặc đơn trả trước đã thanh toán
+    opt COD
+      S -> R: Ghi payment tiền mặt đã thu khi giao
+    end
+    S -> R: completed; cộng điểm; voucher = used;\nđồng bộ hóa đơn; nhật ký; COMMIT
+    R -> DB: UPDATE Orders, Customers, CustomerVouchers;\nINSERT payment / invoice / log; COMMIT
+    S -> S: Làm mới cache; thông báo trạng thái
+    S --> C: Đơn hoàn tất
+  end
+  C --> UI: Kết quả / lỗi
+  UI --> U: Hiển thị trạng thái tương ứng
+end
+note over UI,S: Với chuyển khoản: nhân viên có quyền xác nhận đã nhận tiền\nqua thao tác riêng sau khi kiểm tra tài khoản ngân hàng.\nMoMo thành công không thay bước nhân viên nhận đơn online.
+
+@enduml

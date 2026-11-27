@@ -1,0 +1,88 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #DDF4EC
+  ActorBorderColor #334155
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC03 — Đặt hàng trên ứng dụng
+actor "Thành viên / Khách vãng lai" as U
+boundary "Customer App" as UI
+control "StorefrontController" as C
+control "StorefrontCheckoutService" as S
+entity "StorefrontRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Nhập người nhận, giỏ hàng, phương thức thanh toán\nThành viên chọn voucher / điểm nếu có
+UI -> UI: Tạo requestId cho lần đặt hàng\nGiữ nguyên requestId và payload khi gửi lại
+UI -> C: POST tạo đơn (requestId, items, recipient, payment)
+C -> S: CreateAsync(customerId hoặc guestSession, request)
+S -> S: Kiểm tra người nhận, số lượng 1..1000, phương thức
+break Dữ liệu sai / khách vãng lai dùng voucher hoặc điểm
+  S --> C: Lỗi dữ liệu / yêu cầu đăng nhập
+  C --> UI: 400 / 403 + thông báo
+  UI --> U: Hiển thị lỗi; chưa tạo đơn
+end
+S -> R: BeginSerializableTransactionAsync()\nTìm đơn theo checkout key, kiểm tra chủ yêu cầu
+R -> DB: BEGIN TRAN; SELECT Orders theo requestId
+DB --> R: Đơn đã có hoặc null
+R --> S: Kết quả tra cứu
+alt requestId đã tạo đơn với cùng payload và chủ yêu cầu
+  S -> R: Kết thúc transaction đọc, giải phóng khóa
+  R -> DB: COMMIT
+  S --> C: Trả lại đơn cũ, không trừ kho / điểm lần hai
+else requestId đã có nhưng khác payload / chủ yêu cầu
+  S -> R: RollbackAsync()
+  R -> DB: ROLLBACK
+  S --> C: 409 / 403; không cho dùng lại mã yêu cầu
+else requestId mới
+  S -> R: Đọc sản phẩm, giá, ưu đãi;\nđọc và khóa điểm / voucher của thành viên nếu có
+  R -> DB: SELECT Products, Promotions, Customers, CustomerVouchers
+  DB --> R: Dữ liệu hiện tại
+  R --> S: Dữ liệu tính đơn
+  S -> S: Tính lại tiền trên server; kiểm tra ưu đãi,\nsố dư điểm và tổng tiền khách đã xác nhận
+  alt Ngừng bán / ưu đãi sai / thiếu điểm / tổng tiền thay đổi
+    S -> R: RollbackAsync()
+    R -> DB: ROLLBACK
+    S --> C: Lỗi nghiệp vụ + thông tin cần cập nhật
+  else Dữ liệu hợp lệ
+    S -> R: Thêm đơn Chờ xác nhận và chi tiết\nGiữ voucher; trừ điểm đã dùng nếu là thành viên
+    R -> DB: INSERT Orders, OrderDetails;\nUPDATE CustomerVouchers, Customers nếu có
+    loop Từng mặt hàng; dừng ngay khi trừ kho thất bại
+      S -> R: TryReduceStockAsync(id, qty); ghi lịch sử kho
+      R -> DB: UPDATE Products SET stock = stock - qty\nWHERE id = @id AND stock >= @qty
+      DB --> R: Số dòng bị cập nhật
+      R --> S: Thành công / không đủ hàng
+    end
+    alt Có mặt hàng không đủ tồn kho / lỗi ghi dữ liệu
+      S -> R: RollbackAsync()
+      R -> DB: ROLLBACK toàn bộ đơn, điểm, voucher, kho
+      S --> C: 409 + sản phẩm thiếu hàng / lỗi
+    else Tất cả thay đổi thành công
+      S -> R: SaveChangesAsync(); CommitAsync()
+      R -> DB: Lưu lịch sử kho; COMMIT
+      S -> S: Làm mới cache; thông báo NewOrderPlaced
+      opt Phương thức MoMo
+        ref over S,DB: UC04 — tạo giao dịch / liên kết MoMo sau COMMIT\nLỗi tạo liên kết: giữ đơn đã tạo, cho phép thử lại
+      end
+      S --> C: CheckoutDTO(orderId, status, paymentUrl nếu có)
+    end
+  end
+end
+C --> UI: Đơn cũ / đơn mới / lỗi tương ứng
+UI --> U: Hiển thị mã đơn hoặc lỗi; mở MoMo nếu có liên kết
+note over S,DB: Mọi thay đổi đơn, kho, điểm, voucher cùng một transaction.\nrequestId có ràng buộc duy nhất; không dùng lại cho payload khác.
+
+@enduml

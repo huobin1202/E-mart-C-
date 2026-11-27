@@ -1,0 +1,57 @@
+@startuml
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC05 - Claim a Voucher
+actor "Member" as U
+boundary "Customer App" as UI
+control "StorefrontController" as C
+control "VoucherWalletService" as S
+entity "VoucherRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Save a public voucher / enter a voucher code
+UI -> C: POST /api/storefront/vouchers/claim + token
+C -> C: Authenticate member; check code-entry rate limit
+break Unauthenticated / temporarily rate-limited
+  C --> UI: 401 / 429 + message
+  UI --> U: Request sign-in / retry later
+end
+C -> S: ClaimAsync(customerId, promotionId, code)
+S -> R: BeginSerializableTransactionAsync(); lock promotion
+R -> DB: BEGIN TRAN; lock voucher issuance record
+S -> R: Read customer, promotion and previous claim
+R -> DB: SELECT Customers, Promotions, CustomerVouchers
+DB --> R: Validation data
+R --> S: Customer, promotion, existing claim
+S -> S: Validate active customer, code, claim window,\nremaining capacity and no previous claim
+alt Invalid / already claimed / capacity exhausted / expired
+  S -> R: RollbackAsync(); release locks
+  R -> DB: ROLLBACK
+  S --> C: 404 / 409 / account error + reason
+  C --> UI: Error message
+else Valid claim
+  S -> R: Add CustomerVoucher; increment ClaimedCount
+  R -> DB: INSERT CustomerVouchers;\nUPDATE Promotions SET ClaimedCount = ClaimedCount + 1
+  S -> R: SaveChangesAsync(); CommitAsync()
+  R -> DB: COMMIT; release locks
+  S -> S: Invalidate voucher / promotion caches
+  S --> C: VoucherDTO
+  C --> UI: 200 + voucher
+  UI --> U: Voucher saved to wallet
+end
+note over R,DB: Unique constraint: (customerId, promotionId).\nCapacity check and claim increment share one transaction.
+
+@enduml

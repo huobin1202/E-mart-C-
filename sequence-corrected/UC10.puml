@@ -1,0 +1,74 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #DDF4EC
+  ActorBorderColor #334155
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC10 — Xem thống kê và xuất báo cáo
+actor "Admin có quyền xem báo cáo" as U
+boundary "Report Page" as UI
+control "ReportsController" as C
+control "InvoiceStatisticsService" as S
+entity "ReportRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Chọn từ ngày, đến ngày, tháng / quý / năm; Xem
+UI -> C: GET /api/reports/invoice-statistics (bộ lọc)
+C -> S: GetAsync(from, to, period)
+S -> S: Kiểm tra khoảng ngày, kiểu kỳ; tối đa 21 năm
+break Khoảng ngày / kiểu kỳ không hợp lệ
+  S --> C: Lỗi dữ liệu
+  C --> UI: 400 + thông báo
+  UI --> U: Yêu cầu chọn lại
+end
+S -> S: Kiểm tra ReportSnapshot cache (TTL 10 phút)
+alt Cache còn hạn
+  S -> S: Lấy snapshot hiện tại
+else Cache trống / hết hạn / đã bị vô hiệu hóa
+  S -> R: GetReportDataAsync()
+  R -> DB: SELECT hóa đơn đã thanh toán, phiếu nhập completed,\nsản phẩm và nhân viên liên quan
+  DB --> R: Dữ liệu báo cáo
+  R --> S: ReportData
+  S -> S: Tạo snapshotId mới; lưu snapshot 10 phút
+end
+S -> S: Lọc theo giờ Việt Nam; tính tổng thu / chi / chênh lệch\nDựng bảng Pivot và dòng / cột Tổng cộng
+S --> C: ReportDTO + snapshotId
+C --> UI: 200 + báo cáo
+UI --> U: Bảng, biểu đồ, bộ lọc đã áp dụng
+opt Xuất Excel
+  U -> UI: Bấm Xuất Excel
+  UI -> C: GET báo cáo dạng xlsx\nCùng bộ lọc + snapshotId đang hiển thị
+  C -> S: ExportAsync(filters, snapshotId)
+  S -> S: Kiểm tra snapshot còn hợp lệ và đúng phiên bản
+  alt Snapshot hết hạn / dữ liệu đã thay đổi
+    S --> C: SnapshotConflict
+    C --> UI: 409: Dữ liệu đã thay đổi, vui lòng xem lại báo cáo
+    UI --> U: Yêu cầu tải lại trước khi xuất
+  else Snapshot còn hợp lệ
+    S -> S: Dựng báo cáo từ đúng snapshot / bộ lọc\nTạo workbook Excel
+    S --> C: File .xlsx
+    C --> UI: File Excel
+    UI --> U: Tải thong-ke-hoa-don.xlsx
+  end
+end
+opt In / Lưu PDF
+  U -> UI: Bấm In / Lưu PDF
+  UI -> UI: Mở giao diện in từ báo cáo đang hiển thị
+  UI --> U: In / lưu file PDF
+end
+note over S,DB: Bán hàng / nhập hàng làm mới cache báo cáo.\nTTL sản phẩm 15 phút và TTL báo cáo 10 phút là hai cấu hình riêng.
+
+@enduml

@@ -1,0 +1,14 @@
+<map id="UC04_map" name="UC04_map">
+<area shape="rect" id="id1" href="Đơn" title="Đơn" alt="" coords="1594,3039,1640,3064"/>
+<area shape="rect" id="id2" href="Đơn" title="Đơn" alt="" coords="1711,2918,1775,2943"/>
+<area shape="rect" id="id3" href="Tạo" title="Tạo" alt="" coords="25,1147,222,1172"/>
+<area shape="rect" id="id4" href="Kết" title="Kết" alt="" coords="1057,2633,1308,2658"/>
+<area shape="rect" id="id5" href="Chữ" title="Chữ" alt="" coords="1207,1680,1462,1705"/>
+<area shape="rect" id="id6" href="Callback" title="Callback" alt="" coords="1057,2217,1322,2242"/>
+<area shape="rect" id="id7" href="Không" title="Không" alt="" coords="141,906,436,931"/>
+<area shape="rect" id="id8" href="Thanh" title="Thanh" alt="" coords="1057,2806,1396,2831"/>
+<area shape="rect" id="id9" href="Khi" title="Khi" alt="" coords="660,3533,1093,3558"/>
+<area shape="rect" id="id10" href="Không" title="Không" alt="" coords="1174,2046,1645,2071"/>
+<area shape="rect" id="id11" href="Giao" title="Giao" alt="" coords="1057,2390,1549,2415"/>
+<area shape="rect" id="id12" href="Đơn" title="Đơn" alt="" coords="672,613,1165,638"/>
+</map>

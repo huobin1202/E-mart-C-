@@ -1,0 +1,14 @@
+11 SO DO SEQUENCE DA CHINH SUA
+
+Các sơ đồ là bản thiết kế đã chỉnh theo tài liệu Bao-Cao-SE(3).docx và các vấn đề đã rà soát; chưa xác nhận rằng mã nguồn hiện thực đầy đủ các luồng này.
+
+Quyết định thống nhất nghiệp vụ:
+1. Đơn online thanh toán MoMo thành công chỉ cập nhật đã thanh toán; vẫn cần nhân viên xác nhận nhận đơn theo UC07. Nếu đã được nhân viên nhận thì giữ Đang xử lý.
+2. Đơn POS thanh toán MoMo thành công được hoàn tất, cộng điểm, đánh dấu voucher đã dùng và đồng bộ hóa đơn đúng một lần.
+3. Cache danh sách sản phẩm: 15 phút. Cache báo cáo: 10 phút. Cần chỉnh các mô tả tổng quan tương ứng trong báo cáo.
+4. DAO/Repository là tầng truy cập CSDL; các service không gọi trực tiếp AppDbContext trong bản thiết kế này.
+5. Đơn online trừ kho để giữ hàng, trừ điểm sử dụng và giữ voucher ngay khi tạo; hủy đơn phải hoàn các tài nguyên tương ứng.
+6. Callback MoMo trùng được xử lý idempotent. Khoản thu mới cho đơn đã hủy/đã trả đủ được ghi nhận cần hoàn tiền.
+7. Các đường dẫn API có mô tả chung ở một số bước, cần khớp lại tên endpoint cụ thể khi đối chiếu mã nguồn.
+
+PNG: ảnh để chèn vào Word. SVG: ảnh vector để phóng to. PUML: mã nguồn PlantUML để sửa tiếp.

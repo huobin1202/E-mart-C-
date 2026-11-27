@@ -1,0 +1,98 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #DDF4EC
+  ActorBorderColor #334155
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC06 — Bán hàng tại quầy (POS)
+actor "Nhân viên có quyền bán hàng" as U
+boundary "POS Page" as UI
+control "OrdersController" as C
+control "PosCheckoutService" as S
+entity "PosCheckoutRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Chọn sản phẩm, số lượng, khách hàng / ưu đãi\nChọn tiền mặt hoặc MoMo; bấm Thanh toán
+UI -> UI: Tạo và lưu requestId + payload\nGửi lại giữ nguyên mã và nội dung
+UI -> C: POST /api/orders/checkout
+C -> C: Xác thực nhân viên; kiểm tra quyền bán hàng
+C -> S: CheckoutAsync(request, staffId)
+S -> R: BeginSerializableTransactionAsync();\nđọc đơn theo checkout key
+R -> DB: BEGIN TRAN; SELECT Orders theo requestId
+DB --> R: Đơn cũ hoặc null
+R --> S: Kết quả tra cứu
+alt Yêu cầu đã xử lý, cùng chủ và payload
+  S -> R: Kết thúc transaction đọc
+  R -> DB: COMMIT
+  S --> C: Đơn cũ; không chạy lại nghiệp vụ
+else requestId đã có nhưng khác payload / chủ yêu cầu
+  S -> R: RollbackAsync()
+  R -> DB: ROLLBACK
+  S --> C: 409 / 403; không cho dùng lại mã yêu cầu
+else Yêu cầu mới
+  S -> R: Đọc sản phẩm, ưu đãi; khóa điểm / voucher nếu có
+  R -> DB: SELECT Products, Promotions, Customers, CustomerVouchers
+  DB --> R: Giá, tồn kho, ưu đãi, số dư điểm
+  R --> S: Dữ liệu hiện tại
+  S -> S: Kiểm tra dữ liệu; tính tổng tiền trên server\nKiểm tra điểm, ưu đãi, số tiền đã xác nhận
+  opt Phương thức tiền mặt
+    S -> S: Kiểm tra cashReceived >= total
+  end
+  alt Dữ liệu sai / giá đổi / thiếu điểm / tiền mặt không đủ
+    S -> R: RollbackAsync()
+    R -> DB: ROLLBACK
+    S --> C: Lỗi + số tiền mới / lý do
+  else Hợp lệ
+    S -> R: Lưu đơn, chi tiết; giữ voucher; trừ điểm đã dùng
+    R -> DB: INSERT Orders, OrderDetails; UPDATE điểm / voucher
+    loop Từng dòng giỏ hàng; dừng khi thiếu tồn
+      S -> R: Trừ kho có điều kiện; ghi lịch sử kho
+      R -> DB: UPDATE stock WHERE stock >= qty;\nINSERT InventoryAdjustments
+      DB --> R: Kết quả cập nhật
+      R --> S: Thành công / thiếu tồn
+    end
+    alt Thiếu tồn / lỗi lưu
+      S -> R: RollbackAsync()
+      R -> DB: ROLLBACK toàn bộ
+      S --> C: 409 + sản phẩm thiếu hàng / lỗi
+    else Đủ tồn
+      alt Tiền mặt
+        S -> S: Đơn = completed; thanh toán = paid\nCộng điểm; voucher = used
+        S -> R: Ghi payment tiền mặt; tạo hóa đơn; nhật ký
+      else MoMo
+        S -> S: Đơn chờ thanh toán; chưa cộng điểm\nChưa hiển thị đã thu tiền
+        S -> R: Ghi nhật ký tạo đơn
+      end
+      S -> R: SaveChangesAsync(); CommitAsync()
+      R -> DB: Lưu thay đổi; COMMIT
+      S -> S: Làm mới cache liên quan
+      opt MoMo
+        ref over S,DB: UC04 — tạo liên kết MoMo sau COMMIT\nCallback hợp lệ hoàn tất đơn POS đúng một lần
+      end
+      S --> C: PosCheckoutResponse
+    end
+  end
+end
+C --> UI: Kết quả / lỗi
+alt Tiền mặt đã hoàn tất
+  UI --> U: Hóa đơn + tiền thừa; cho phép in
+else MoMo đang chờ
+  UI --> U: Liên kết / QR MoMo; chờ kết quả UC04
+else Lỗi
+  UI --> U: Hiển thị lý do; giữ giỏ để kiểm tra
+end
+
+@enduml

@@ -1,0 +1,71 @@
+@startuml
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC10 - View and Export Reports
+actor "Authorized Admin" as U
+boundary "Report Page" as UI
+control "ReportsController" as C
+control "InvoiceStatisticsService" as S
+entity "ReportRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Select date range and month / quarter / year; View
+UI -> C: GET /api/reports/invoice-statistics (filters)
+C -> S: GetAsync(from, to, period)
+S -> S: Validate dates and grouping; maximum span: 21 years
+break Invalid date range / grouping
+  S --> C: Validation error
+  C --> UI: 400 + reason
+  UI --> U: Request corrected filters
+end
+S -> S: Check report snapshot cache (TTL: 10 minutes)
+alt Cache hit, not expired
+  S -> S: Use current snapshot
+else Cache miss / expired / invalidated
+  S -> R: GetReportDataAsync()
+  R -> DB: SELECT paid invoices, completed purchase orders,\nrelated products and employees
+  DB --> R: Report source data
+  R --> S: ReportData
+  S -> S: Create new snapshotId; cache snapshot for 10 minutes
+end
+S -> S: Filter by Vietnam time; calculate income, expenses and balance\nBuild pivot tables with row / column totals
+S --> C: ReportDTO + snapshotId
+C --> UI: 200 + report
+UI --> U: Display tables, charts and applied filters
+opt Export Excel
+  U -> UI: Click Export Excel
+  UI -> C: GET report as xlsx\nSame filters + displayed snapshotId
+  C -> S: ExportAsync(filters, snapshotId)
+  S -> S: Verify snapshot is still valid and matches the version
+  alt Snapshot expired / underlying data changed
+    S --> C: SnapshotConflict
+    C --> UI: 409: Data changed; reload the report before exporting
+    UI --> U: Request report refresh
+  else Snapshot is valid
+    S -> S: Build from the same snapshot and filters\nGenerate Excel workbook
+    S --> C: .xlsx file
+    C --> UI: Excel download response
+    UI --> U: Download invoice-statistics.xlsx
+  end
+end
+opt Print / Save PDF
+  U -> UI: Click Print / Save PDF
+  UI -> UI: Open print view using the displayed report
+  UI --> U: Print / save PDF
+end
+note over S,DB: Sales / goods receipts invalidate relevant report snapshots.\nProduct cache TTL is 15 minutes; report cache TTL is 10 minutes.
+
+@enduml

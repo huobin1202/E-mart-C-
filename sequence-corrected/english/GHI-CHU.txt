@@ -1,0 +1,13 @@
+BỘ SEQUENCE TIẾNG ANH VÀ ĐẶC TẢ TIẾNG VIỆT
+
+Sơ đồ: toàn bộ nhãn bằng tiếng Anh. Bảng đặc tả trong bản Word giữ tiếng Việt và đã chỉnh cho khớp luồng.
+
+Quyết định thiết kế đã thống nhất:
+- Online: MoMo thành công cập nhật Đã thanh toán, không tự thay bước nhân viên xác nhận nhận đơn.
+- POS: MoMo thành công hoàn tất đơn, cộng điểm và chuyển voucher sang Đã dùng đúng một lần.
+- Cache sản phẩm: 15 phút; cache báo cáo: 10 phút.
+- Mọi truy cập CSDL qua DAO/Repository.
+- requestId chống tạo đơn trùng; các cập nhật kho, điểm, voucher và đơn phải cùng transaction.
+- Phân biệt callback trùng và khoản thu mới cần hoàn tiền.
+
+Bản này là thiết kế sửa từ tài liệu, chưa xác nhận toàn bộ luồng đã được hiện thực trong mã nguồn. Một số thông điệp API được ghi theo nghiệp vụ thay vì tên endpoint cụ thể.

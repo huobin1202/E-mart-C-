@@ -1,0 +1,108 @@
+@startuml
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC04 - Pay with MoMo
+actor "Customer" as U
+boundary "Customer App / POS" as UI
+control "PaymentController" as C
+control "PaymentService" as S
+entity "PaymentRepository\n(DAO)" as R
+database "SQL Server" as DB
+participant "MoMo Gateway\n(or simulator)" as M
+
+ref over UI,S: UC03 / UC06: order committed and awaiting payment\nThe checkout caller requests a payment link for orderId
+UI -> C: Request / retry MoMo payment link
+C -> S: CreatePaymentAsync(orderId, caller)
+S -> R: Read order and payments\nCheck caller access, payment method and payable amount
+R -> DB: SELECT Orders, Payments
+DB --> R: Order + payment records
+R --> S: Payment context
+break Order cancelled / already fully paid / payment not allowed
+  S --> C: Reject payment-link creation
+  C --> UI: Business error
+end
+S -> R: Create pending payment with unique transaction reference
+R -> DB: INSERT Payments; persist payment attempt
+S -> M: Create payment (transactionRef, amount, signature)
+alt Link creation fails / request times out
+  M --> S: Error / no confirmed response
+  S -> S: Record error; keep order unpaid\nReconcile uncertain attempts before creating another payment
+  S --> C: Link unavailable; allow status check / safe retry
+  C --> UI: Show payment-link error
+else Payment link created
+  M --> S: payUrl
+  S --> C: PaymentDTO(payUrl)
+  C --> UI: 200 + payUrl
+  UI -> M: Open payment URL
+  U -> M: Confirm / cancel payment
+end
+== Independent asynchronous payment notification ==
+M -> C: IPN(callback)
+C -> S: HandleMomoCallbackAsync(callback)
+S -> S: Verify callback signature and partner identity
+break Invalid signature / partner
+  S --> C: Reject callback
+  C --> M: Error response; do not change order
+end
+S -> R: Begin transaction; lock payment and order\nLoad by transaction reference
+R -> DB: BEGIN TRAN; SELECT Payments, Orders with update locks
+DB --> R: Payment and order, or not found
+R --> S: Current payment context
+alt Not found / wrong reference / amount mismatch
+  S -> R: RollbackAsync()
+  R -> DB: ROLLBACK
+  S --> C: Reject callback
+else Duplicate notification of an already applied outcome
+  S -> R: End transaction without repeating side effects
+  R -> DB: COMMIT
+  S --> C: Outcome already recorded
+else New successful charge for a cancelled / fully paid order
+  S -> R: Mark payment as refund-required; log event; commit
+  R -> DB: UPDATE Payments; INSERT audit log; COMMIT
+  S -> S: Notify admin to handle refund
+  S --> C: Recorded for refund handling
+else Verified failure / cancellation
+  S -> R: Mark payment failed; keep order awaiting payment
+  R -> DB: UPDATE Payments; COMMIT
+  S --> C: Failure recorded
+else Successful payment for an eligible order
+  S -> S: Payment = completed; order paymentStatus = paid
+  alt Online order
+    S -> S: Preserve fulfillment status\nPending order still requires staff acceptance (UC07)
+  else POS order
+    S -> S: Complete order; award points; mark voucher used
+  end
+  S -> R: Save payment, order and applicable benefits\nSynchronize invoice; write audit log; commit
+  R -> DB: UPDATE / INSERT related records; COMMIT
+  S -> S: Invalidate caches; notify OrderStatusChanged
+  S --> C: Callback handled
+end
+C --> M: Response matching callback processing result
+== Check payment status ==
+loop While payment is pending and payment screen is active
+  UI -> C: GET payment-status (authorized order access)
+  C -> S: GetPaymentStatusAsync(orderId)
+  S -> R: Read current payment status
+  R -> DB: SELECT order and payment status
+  DB --> R: Current status
+  R --> S: Current status
+  S --> C: PaymentStatusDTO
+  C --> UI: Payment status
+end
+UI --> U: Show Paid / Failed / Pending as returned by server
+note over S,M: A browser redirect never proves payment success.\nOnly a verified server-side payment result changes paid status.
+
+@enduml

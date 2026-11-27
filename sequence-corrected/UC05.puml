@@ -1,0 +1,60 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #DDF4EC
+  ActorBorderColor #334155
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC05 — Nhận voucher vào ví
+actor "Khách hàng thành viên" as U
+boundary "Customer App" as UI
+control "StorefrontController" as C
+control "VoucherWalletService" as S
+entity "VoucherRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Bấm Lưu voucher / nhập mã
+UI -> C: POST /api/storefront/vouchers/claim + token
+C -> C: Xác thực tài khoản; kiểm tra giới hạn nhập mã
+break Chưa đăng nhập / đang bị giới hạn nhập mã
+  C --> UI: 401 / 429 + thông báo
+  UI --> U: Yêu cầu đăng nhập / thử lại sau
+end
+C -> S: ClaimAsync(customerId, promotionId, code)
+S -> R: BeginSerializableTransactionAsync(); khóa voucher
+R -> DB: BEGIN TRAN; khóa dòng chương trình phát voucher
+S -> R: Đọc khách hàng, voucher, lượt nhận trước đó
+R -> DB: SELECT Customers, Promotions, CustomerVouchers
+DB --> R: Dữ liệu kiểm tra
+R --> S: customer, promotion, existingClaim
+S -> S: Kiểm tra khách hoạt động, mã, thời gian nhận,\nlượt còn lại, khách chưa nhận voucher
+alt Không hợp lệ / đã nhận / hết lượt / hết hạn
+  S -> R: RollbackAsync(); giải phóng khóa
+  R -> DB: ROLLBACK
+  S --> C: 404 / 409 / lỗi tài khoản + lý do
+  C --> UI: Thông báo lỗi
+else Hợp lệ
+  S -> R: Thêm CustomerVoucher; tăng ClaimedCount
+  R -> DB: INSERT CustomerVouchers;\nUPDATE Promotions SET ClaimedCount = ClaimedCount + 1
+  S -> R: SaveChangesAsync(); CommitAsync()
+  R -> DB: COMMIT; giải phóng khóa
+  S -> S: Xóa cache voucher / chương trình liên quan
+  S --> C: VoucherDTO
+  C --> UI: 200 + voucher
+  UI --> U: Đã lưu vào ví
+end
+note over R,DB: Ràng buộc duy nhất (customerId, promotionId).\nKiểm tra hạn mức và tăng lượt trong cùng transaction.
+
+@enduml

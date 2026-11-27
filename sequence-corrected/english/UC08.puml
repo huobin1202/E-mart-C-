@@ -1,0 +1,69 @@
+@startuml
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC08 - Create a Product
+actor "Authorized Admin / Staff" as U
+boundary "Product Page" as UI
+control "ProductsController" as C
+control "ProductService" as S
+entity "ProductRepository\n(DAO)" as R
+database "SQL Server" as DB
+participant "Image Storage" as F
+
+U -> UI: Enter product, SKU, price, initial stock and image\nClick Save
+UI -> C: POST /api/products (productDto, image)
+C -> C: Authenticate; authorize product creation
+C -> S: CreateProductAsync(product, image, userId)
+S -> S: Validate name, price > 0, SKU format, stock >= 0 and image
+S -> R: Check SKU, category, unit and supplier references
+R -> DB: SELECT references and existing SKU
+DB --> R: Validation data
+R --> S: Validation result
+alt Invalid product data
+  S --> C: Field-level validation errors
+  C --> UI: 400 + errors
+  UI --> U: Show errors below affected inputs
+else Valid product data
+  opt Image supplied
+    S -> F: Store validated image
+    F --> S: imagePath / storage error
+  end
+  alt Image storage fails
+    S --> C: Reject creation; return image error
+    C --> UI: Image storage error
+  else Image stored / no image supplied
+    S -> R: CreateAsync(product with imagePath, userId)
+    R -> DB: INSERT Products\nEnforce unique SKU constraint
+    alt Concurrent duplicate SKU / persistence error
+      DB --> R: Insert failed
+      R --> S: Persistence error
+      opt A new image was stored
+        S -> F: Remove unreferenced uploaded image
+      end
+      S --> C: SKU conflict / persistence error
+      C --> UI: 409 / corresponding error
+    else Product saved
+      DB --> R: Created product
+      R --> S: Product
+      S -> S: Invalidate product catalog cache
+      S --> C: ProductDTO
+      C --> UI: 201 Created + ProductDTO
+      UI --> U: Show success; reload product list
+    end
+  end
+end
+
+@enduml

@@ -1,0 +1,84 @@
+@startuml
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC07 - Process an Online Order
+actor "Authorized Staff" as U
+boundary "POS / Orders Page" as UI
+control "OrdersController" as C
+control "OrderService" as S
+entity "OrderRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Open online order; choose Accept / Reject
+UI -> C: POST accept / reject action (orderId, reason)
+C -> S: Authorize staff; handle order action
+S -> R: Begin transaction; lock order; read lifecycle data
+R -> DB: BEGIN TRAN; SELECT Orders with update lock
+DB --> R: Order, payment and reserved benefits
+R --> S: Current order context
+alt Order not found / fulfillment status is not pending
+  S -> R: RollbackAsync()
+  R -> DB: ROLLBACK
+  S --> C: 404 / 409; no order changes
+else Reject pending order with a reason
+  S -> R: Cancel order; restore stock and redeemed points\nRelease voucher; record inventory history and rejection reason
+  opt Order was already paid
+    S -> R: Record refund-required state
+  end
+  S -> R: SaveChangesAsync(); CommitAsync()
+  R -> DB: Persist cancellation and compensation; COMMIT
+  S -> S: Invalidate caches; notify status / stock changes\nNotify admin if refund handling is required
+  S --> C: Cancelled order
+else Accept pending order
+  S -> R: Set processing; assign staff; write audit log
+  R -> DB: UPDATE Orders; INSERT audit log; COMMIT
+  S -> S: Notify OrderStatusChanged
+  S --> C: Processing order
+end
+C --> UI: Result / error
+UI --> U: Refresh order display
+== Deliver and complete: separate request, new transaction ==
+opt Processing order has been delivered
+  U -> UI: Click Delivered / Complete
+  UI -> C: POST /api/orders/{id}/deliver
+  C -> S: DeliverOnlineOrderAsync(orderId, staffId)
+  S -> R: Begin transaction; lock and reload order
+  R -> DB: BEGIN TRAN; SELECT Orders, Payments with update lock
+  DB --> R: Latest order and payment status
+  R --> S: Order context
+  alt Order status is not processing
+    S -> R: RollbackAsync()
+    R -> DB: ROLLBACK
+    S --> C: 409; do not repeat completion / points award
+  else MoMo / bank transfer is not paid
+    S -> R: RollbackAsync()
+    R -> DB: ROLLBACK
+    S --> C: Payment confirmation is required
+  else COD or prepaid order already paid
+    opt COD
+      S -> R: Record cash collected on delivery
+    end
+    S -> R: Complete order; award points; mark voucher used\nSynchronize invoice; write audit log; commit
+    R -> DB: UPDATE Orders, Customers, CustomerVouchers;\nINSERT applicable payment, invoice and log; COMMIT
+    S -> S: Invalidate caches; notify order status
+    S --> C: Completed order
+  end
+  C --> UI: Result / error
+  UI --> U: Display returned status
+end
+note over UI,S: Bank-transfer receipt is a separate authorized action\nafter staff verifies the incoming bank transfer.\nMoMo payment does not replace online-order acceptance.
+
+@enduml

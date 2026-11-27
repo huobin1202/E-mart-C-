@@ -1,0 +1,86 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #DDF4EC
+  ActorBorderColor #334155
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC09 — Nhập hàng từ nhà cung cấp
+actor "Nhân viên / Admin có quyền" as U
+boundary "Purchase Order Page" as UI
+control "PurchaseOrdersController" as C
+control "PurchaseOrderService" as S
+entity "PurchaseOrderRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Chọn nhà cung cấp, sản phẩm, số lượng, giá nhập; Lưu
+UI -> C: POST /api/purchase-orders
+C -> S: CreateAsync(request)
+S -> R: Kiểm tra nhà cung cấp / sản phẩm tồn tại và hoạt động
+R -> DB: SELECT Suppliers, Products
+DB --> R: Dữ liệu tham chiếu
+R --> S: Kết quả
+S -> S: Kiểm tra số lượng > 0, giá nhập hợp lệ
+alt Dữ liệu sai
+  S --> C: Lỗi dữ liệu
+  C --> UI: 400 + lý do
+else Hợp lệ
+  S -> R: Lưu phiếu + chi tiết với status = pending
+  R -> DB: INSERT PurchaseOrders, PurchaseOrderDetails
+  R --> S: Phiếu đã lưu
+  S --> C: PurchaseOrderDTO
+  C --> UI: 201 + phiếu chờ xử lý; kho chưa thay đổi
+end
+== Khi nhận hàng hoặc hủy nhập ==
+U -> UI: Mở phiếu; chọn Hoàn tất hoặc Hủy
+UI -> C: POST /api/purchase-orders/{id}/complete hoặc cancel
+C -> S: CompleteAsync(id) / CancelAsync(id)
+S -> R: BeginSerializableTransactionAsync(); khóa phiếu
+R -> DB: BEGIN TRAN; SELECT phiếu + chi tiết với khóa
+DB --> R: Phiếu hoặc null
+R --> S: Phiếu hiện tại
+alt Không tồn tại / trạng thái không phải pending
+  S -> R: RollbackAsync()
+  R -> DB: ROLLBACK
+  S --> C: 404 / 409; không cộng kho lần hai
+else Hủy phiếu pending
+  S -> R: status = cancelled; ghi nhật ký; COMMIT
+  R -> DB: UPDATE PurchaseOrders; INSERT log; COMMIT
+  S --> C: Phiếu đã hủy; kho giữ nguyên
+else Hoàn tất phiếu pending
+  S -> R: Đọc và khóa các sản phẩm trong phiếu
+  R -> DB: SELECT Products với khóa cập nhật
+  DB --> R: Danh sách sản phẩm
+  R --> S: Sản phẩm hiện tại
+  alt Có sản phẩm không còn tồn tại
+    S -> R: RollbackAsync()
+    R -> DB: ROLLBACK
+    S --> C: Báo sản phẩm không tồn tại
+  else Đủ sản phẩm
+    loop Từng chi tiết phiếu
+      S -> R: Cộng tồn kho; ghi InventoryAdjustment\nLý do: Nhập hàng + mã phiếu
+      R -> DB: UPDATE stock = stock + qty;\nINSERT InventoryAdjustments
+    end
+    S -> S: purchaseOrder.Status = completed\nGhi nhận ngày hoàn tất và người thực hiện
+    S -> R: Lưu phiếu và nhật ký; CommitAsync()
+    R -> DB: UPDATE PurchaseOrders; INSERT log; COMMIT
+    S -> S: Làm mới cache sản phẩm / báo cáo\nThông báo StockUpdated
+    S --> C: Phiếu Hoàn tất
+  end
+end
+C --> UI: Kết quả / lỗi
+UI --> U: Hiển thị trạng thái tương ứng
+
+@enduml

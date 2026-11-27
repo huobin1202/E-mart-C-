@@ -1,0 +1,95 @@
+@startuml
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC06 - POS Checkout
+actor "Authorized Staff" as U
+boundary "POS Page" as UI
+control "OrdersController" as C
+control "PosCheckoutService" as S
+entity "PosCheckoutRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Select products, quantities, customer and benefits\nChoose Cash / MoMo; click Pay
+UI -> UI: Create and persist requestId + payload\nReuse both for a retry of the same checkout
+UI -> C: POST /api/orders/checkout
+C -> C: Authenticate staff; authorize checkout
+C -> S: CheckoutAsync(request, staffId)
+S -> R: BeginSerializableTransactionAsync()\nFind order by checkout key and owner
+R -> DB: BEGIN TRAN; SELECT Orders by checkout key
+DB --> R: Existing order or null
+R --> S: Lookup result
+alt Same requestId, owner and payload already processed
+  S -> R: End read transaction
+  R -> DB: COMMIT
+  S --> C: Existing order; do not repeat checkout
+else Existing key has different owner / payload
+  S -> R: RollbackAsync()
+  R -> DB: ROLLBACK
+  S --> C: 403 / 409; reject checkout-key reuse
+else New request
+  S -> R: Read products / benefits; lock member balances if applicable
+  R -> DB: SELECT Products, Promotions, Customers, CustomerVouchers
+  DB --> R: Current prices, stock, benefits and balances
+  R --> S: Checkout data
+  S -> S: Validate input; recalculate server total\nValidate points, benefits and staff-approved total
+  opt Cash payment
+    S -> S: Validate cashReceived >= total
+  end
+  alt Invalid data / price changed / insufficient points / insufficient cash
+    S -> R: RollbackAsync()
+    R -> DB: ROLLBACK
+    S --> C: Business error + reason / updated total
+  else Valid checkout
+    S -> R: Create order and details\nReserve voucher; deduct redeemed points
+    R -> DB: INSERT Orders, OrderDetails; UPDATE member benefits
+    loop Each cart line; stop at first stock failure
+      S -> R: Conditionally reduce stock; record inventory adjustment
+      R -> DB: UPDATE stock WHERE stock >= qty;\nINSERT InventoryAdjustments on success
+      DB --> R: Update result
+      R --> S: Success / insufficient stock
+    end
+    alt Insufficient stock / persistence error
+      S -> R: RollbackAsync()
+      R -> DB: ROLLBACK all checkout changes
+      S --> C: Stock conflict / persistence error
+    else All stock reductions succeed
+      alt Cash payment
+        S -> S: Complete order; mark paid\nAward points; mark voucher used
+        S -> R: Record cash payment; create invoice; write audit log
+      else MoMo payment
+        S -> S: Keep order awaiting payment\nDo not award points or display Paid yet
+        S -> R: Write order-created audit log
+      end
+      S -> R: SaveChangesAsync(); CommitAsync()
+      R -> DB: Persist changes; COMMIT
+      S -> S: Invalidate relevant caches
+      opt MoMo payment
+        ref over S,DB: UC04: create payment link after COMMIT\nVerified callback completes POS order exactly once
+      end
+      S --> C: PosCheckoutResponse
+    end
+  end
+end
+C --> UI: Checkout result / error
+alt Cash checkout completed
+  UI --> U: Invoice and change due; allow printing
+else MoMo payment pending
+  UI --> U: Payment URL / QR; wait for UC04 result
+else Checkout failed
+  UI --> U: Show reason; keep cart for review
+end
+
+@enduml

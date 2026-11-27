@@ -1,0 +1,57 @@
+@startuml
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC02 - Search and Filter Products
+actor "Member / Guest" as U
+boundary "Customer App" as UI
+control "StorefrontController" as C
+control "StorefrontService" as S
+entity "StorefrontRepository\n(DAO)" as R
+database "SQL Server" as DB
+
+U -> UI: Open Home tab
+UI -> C: GET /api/storefront/products
+alt Connection fails
+  UI --> U: Show connection error and Retry action
+else Request reaches the server
+  C -> S: GetAvailableProductsAsync(memberPricing)
+  S -> S: Check product cache (TTL: 15 minutes)
+  alt Cache hit, not expired
+    S -> S: Use cached catalog
+  else Cache miss / expired / invalidated
+    S -> R: GetCatalogAsync()
+    R -> DB: SELECT Products, Categories, Promotions\nInclude out-of-stock products that are still active
+    DB --> R: Current catalog
+    R --> S: Catalog data
+    S -> S: Map product DTOs; cache for 15 minutes
+  end
+  S --> C: List<StorefrontProductDTO>
+  C --> UI: 200 + products
+  UI -> UI: Keep product list in device memory
+  UI --> U: Display products
+  loop User changes keyword or filters
+    U -> UI: Enter keyword; select filters / exclusions
+    UI -> UI: Filter locally\nAcross groups: AND; within a group: OR; exclusions: NOT
+    alt Matches exist
+      UI --> U: Display matching products and result count
+    else No matches
+      UI --> U: Show no-results message and Reset filters
+    end
+  end
+end
+note over UI,S: Local filtering does not call the API again.\nServer writes invalidate relevant caches.\nThe app must reload its catalog to receive updated data.
+
+@enduml

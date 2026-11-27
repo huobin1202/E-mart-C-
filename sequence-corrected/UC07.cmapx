@@ -1,0 +1,11 @@
+<map id="UC07_map" name="UC07_map">
+<area shape="rect" id="id1" href="COD" title="COD" alt="" coords="1735,2349,1783,2374"/>
+<area shape="rect" id="id2" href="Đơn" title="Đơn" alt="" coords="1735,848,1844,873"/>
+<area shape="rect" id="id3" href="Nhân" title="Nhân" alt="" coords="1124,1149,1267,1174"/>
+<area shape="rect" id="id4" href="Nhân" title="Nhân" alt="" coords="1124,733,1340,758"/>
+<area shape="rect" id="id5" href="Đơn" title="Đơn" alt="" coords="150,1585,405,1610"/>
+<area shape="rect" id="id6" href="Đơn" title="Đơn" alt="" coords="1241,1963,1553,1988"/>
+<area shape="rect" id="id7" href="MoMo" title="MoMo" alt="" coords="1124,2134,1457,2159"/>
+<area shape="rect" id="id8" href="COD" title="COD" alt="" coords="1124,2307,1469,2332"/>
+<area shape="rect" id="id9" href="Không" title="Không" alt="" coords="1241,562,1602,587"/>
+</map>

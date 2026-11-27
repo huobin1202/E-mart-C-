@@ -1,0 +1,72 @@
+@startuml
+skinparam dpi 160
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam sequence {
+  ArrowColor #243B53
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #DDF4EC
+  ActorBorderColor #334155
+  GroupBorderColor #64748B
+  GroupBackgroundColor #F8FAFC
+  GroupHeaderBackgroundColor #E2E8F0
+}
+hide footbox
+autonumber
+title UC08 — Thêm sản phẩm mới
+actor "Admin / Nhân viên có quyền" as U
+boundary "Product Page" as UI
+control "ProductsController" as C
+control "ProductService" as S
+entity "ProductRepository\n(DAO)" as R
+database "SQL Server" as DB
+participant "Lưu trữ hình ảnh" as F
+
+U -> UI: Nhập thông tin, SKU, giá, tồn ban đầu; chọn ảnh; Lưu
+UI -> C: POST /api/products (productDto, image)
+C -> C: Xác thực và kiểm tra quyền thêm sản phẩm
+C -> S: CreateProductAsync(product, image, userId)
+S -> S: Kiểm tra tên, giá > 0, SKU, tồn >= 0, ảnh
+S -> R: Kiểm tra SKU, danh mục, đơn vị tính, nhà cung cấp
+R -> DB: SELECT dữ liệu tham chiếu / SKU
+DB --> R: Kết quả kiểm tra
+R --> S: Kết quả
+alt Không hợp lệ
+  S --> C: ValidationErrors theo từng trường
+  C --> UI: 400 + errors
+  UI --> U: Hiển thị lỗi dưới ô nhập
+else Hợp lệ
+  opt Có ảnh
+    S -> F: Lưu ảnh đã kiểm tra
+    F --> S: imagePath hoặc lỗi
+  end
+  alt Lưu ảnh thất bại
+    S --> C: Không tạo sản phẩm; báo lỗi ảnh
+    C --> UI: Thông báo lỗi
+  else Ảnh đã lưu / không có ảnh
+    S -> R: CreateAsync(product có imagePath, userId)
+    R -> DB: INSERT Products\nSKU có ràng buộc duy nhất
+    alt Trùng SKU khi có yêu cầu đồng thời / lỗi lưu
+      DB --> R: Lỗi; không lưu sản phẩm
+      R --> S: Lỗi dữ liệu
+      opt Ảnh mới đã được lưu
+        S -> F: Xóa ảnh mới không còn được sử dụng
+      end
+      S --> C: Lỗi SKU / lỗi lưu
+      C --> UI: 409 / lỗi tương ứng
+    else Thành công
+      DB --> R: Sản phẩm đã lưu
+      R --> S: Product
+      S -> S: Làm mới cache danh sách sản phẩm
+      S --> C: ProductDTO
+      C --> UI: 201 Created + ProductDTO
+      UI --> U: Thêm thành công; cập nhật danh sách
+    end
+  end
+end
+
+@enduml
