@@ -51,12 +51,14 @@ namespace backend.Repository
             return await q.AnyAsync();
         }
 
+        /* Unused:
         // Lấy category theo slug
         public async Task<Category?> GetBySlugAsync(string slug)
         {
             return await _context.Categories
                 .FirstOrDefaultAsync(c => c.Slug == slug);
         }
+        */
 
         // Kiểm tra tồn tại theo Id
         public async Task<bool> ExistsAsync(int id)

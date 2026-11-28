@@ -55,6 +55,7 @@ export function IconChevronRight({ size = 18, color = "#8898aa" }) {
   );
 }
 
+/* Unused:
 export function IconChevronDown({ size = 16, color = "#ffffff" }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -62,6 +63,7 @@ export function IconChevronDown({ size = 16, color = "#ffffff" }) {
     </Svg>
   );
 }
+*/
 
 export function IconClose({ size = 18, color = "#666666" }) {
   return (
@@ -96,6 +98,7 @@ export function IconHome({ size = 22, color = "#008848", active = false }) {
   );
 }
 
+/* Unused:
 export function IconCategoryGrid({ size = 22, color = "#64748b", active = false }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -106,6 +109,7 @@ export function IconCategoryGrid({ size = 22, color = "#64748b", active = false 
     </Svg>
   );
 }
+*/
 
 export function IconReceipt({ size = 22, color = "#64748b", active = false }) {
   return (
@@ -181,6 +185,7 @@ export function IconStar({ size = 16, color = "#ffb300" }) {
   );
 }
 
+/* Unused:
 export function IconFilter({ size = 18, color = "#008848" }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -188,6 +193,7 @@ export function IconFilter({ size = 18, color = "#008848" }) {
     </Svg>
   );
 }
+*/
 
 export function IconSort({ size = 16, color = "#475569" }) {
   return (
@@ -336,6 +342,7 @@ export function CategoryStationery({ size = 32 }) {
   );
 }
 
+/* Unused:
 // Category chung: Tất cả
 export function CategoryAll({ size = 32 }) {
   return (
@@ -348,7 +355,9 @@ export function CategoryAll({ size = 32 }) {
     </Svg>
   );
 }
+*/
 
+/* Unused:
 // Helper lấy icon cho nhóm con Sub-Category trong Menu Bách Hóa Xanh
 export function getSubCategoryIcon(iconType, size = 32) {
   switch (iconType) {
@@ -503,6 +512,7 @@ export function getSubCategoryIcon(iconType, size = 32) {
       );
   }
 }
+*/
 
 // Map helper lấy icon cho từng ngành hàng
 export function getCategoryIcon(categoryName, size = 36) {

@@ -8,9 +8,11 @@ export async function getAllUnits(isActive = null) {
   return request(`/units${query}`);
 }
 
+/* Unused:
 export async function getUnitById(id) {
   return request(`/units/${id}`);
 }
+*/
 
 export async function createUnit(data) {
   return request("/units", {

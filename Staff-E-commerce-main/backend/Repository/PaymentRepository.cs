@@ -31,6 +31,7 @@ namespace backend.Repository
                 .FirstOrDefaultAsync(p => p.OrderId == orderId);
         }
 
+        /* Unused:
         // 3. Cập nhật trạng thái thanh toán
         public async Task UpdatePaymentStatusAsync(int paymentId, string status)
         {
@@ -67,6 +68,7 @@ namespace backend.Repository
             await _context.SaveChangesAsync();
             return existingPayment;
         }
+        */
 
         public async Task<Payment?> GetByOrderIdAsyncVer2(int orderId)
         {

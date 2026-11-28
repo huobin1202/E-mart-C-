@@ -91,6 +91,7 @@ namespace backend.Services
             };
         }
 
+        /* Unused:
         public async Task<PaginationResult<UserDTO>> GetStaffPaginatedAsync(int page, int pageSize)
         {
             var all = await GetAllUsersAsync();
@@ -110,6 +111,7 @@ namespace backend.Services
                 HasNext = page < totalPages
             };
         }
+        */
 
         public async Task<UserDTO?> GetUserByIdAsync(int id)
         {

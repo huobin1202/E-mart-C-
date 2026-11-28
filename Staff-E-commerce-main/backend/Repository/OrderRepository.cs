@@ -33,6 +33,7 @@ namespace backend.Repository
         public Task<bool> IsPosOrderAsync(int orderId) => _context.Orders
             .AnyAsync(o => o.Id == orderId && o.OrderType == "pos");
 
+        /* Unused:
         public Task<Order?> GetStatusSnapshotAsync(int orderId) => _context.Orders
             .AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId);
 
@@ -45,6 +46,7 @@ namespace backend.Repository
                 .OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id)
                 .ToListAsync();
         }
+        */
 
         /// <summary>Filters and pages online orders in SQL so the list stays fast as the order history grows.</summary>
         public async Task<(List<Order> Items, int TotalItems)> GetOnlineOrdersPageAsync(
@@ -157,6 +159,7 @@ namespace backend.Repository
                 }).ToListAsync();
         }
 
+        /* Unused:
         // 2. Cập nhật trạng thái đơn hàng (VD: pending → paid → completed)
         public async Task UpdateOrderStatusAsync(int orderId, string newStatus)
         {
@@ -187,17 +190,20 @@ namespace backend.Repository
         {
             return await _context.Orders.AnyAsync() ? await _context.Orders.MaxAsync(o => o.Id) : 0;
         }
+        */
 
         /*
             4. Tạo đơn hàng mới 
 
         */
+        /* Unused:
         public async Task<Order> CreateOrderAsync(Order order)
         {
             _context.Orders.Add(order);
             await _context.SaveChangesAsync();
             return order;
         }
+        */
 
         public Task<List<OrderDTO>> GetAllForCacheAsync()
         {

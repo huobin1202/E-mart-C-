@@ -19,9 +19,11 @@ export async function getPromotionById(id) {
   return request(`/promotions/${id}`);
 }
 
+/* Unused:
 export async function getPromotionByCode(code) {
   return request(`/promotions/code/${encodeURIComponent(code)}`);
 }
+*/
 
 export async function createPromotion(data) {
   return request("/promotions", {
@@ -49,6 +51,7 @@ export async function togglePromotionActive(id) {
   });
 }
 
+/* Unused:
 export async function validatePromotion(code, orderAmount) {
   return request("/promotions/validate", {
     method: "POST",
@@ -59,6 +62,7 @@ export async function validatePromotion(code, orderAmount) {
 export async function getActivePromotions() {
   return request("/promotions/active");
 }
+*/
 
 export async function getPromotionOverviewStats() {
   return request("/promotions/overview-stats");

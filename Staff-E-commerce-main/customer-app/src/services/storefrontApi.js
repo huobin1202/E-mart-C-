@@ -9,6 +9,7 @@ export const money = (value) => new Intl.NumberFormat("vi-VN", {
   maximumFractionDigits: 0,
 }).format(value || 0);
 
+/* Unused:
 async function readError(response) {
   const body = await response.json().catch(() => ({}));
   return body.message || body.title || "Không kết nối được cửa hàng. Hãy kiểm tra backend và địa chỉ API.";
@@ -42,3 +43,4 @@ export function createStorefrontOrder(checkoutForm, cart) {
     }),
   });
 }
+*/

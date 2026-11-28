@@ -185,6 +185,7 @@ namespace backend.Repository
             return Math.Clamp(discount, 0, price);
         }
 
+        /* Unused:
         public async Task<List<Product>> GetByIdsAsync(IEnumerable<int> ids)
         {
             if (!ids.Any()) return new List<Product>();
@@ -228,5 +229,6 @@ namespace backend.Repository
                 .Include(p => p.Unit)
                 .FirstOrDefaultAsync(p => p.Barcode == clean || p.Sku == clean);
         }
+        */
     }
 }

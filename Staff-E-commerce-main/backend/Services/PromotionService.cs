@@ -378,6 +378,7 @@ namespace backend.Services
             };
         }
 
+        /* Unused:
         // Calculate discount
         public async Task<decimal> CalculateDiscountAsync(string code, decimal orderAmount)
         {
@@ -386,6 +387,7 @@ namespace backend.Services
 
             return CalculateDiscount(promotion, orderAmount);
         }
+        */
 
         private decimal CalculateDiscount(Promotion promotion, decimal orderAmount)
         {
@@ -442,6 +444,7 @@ namespace backend.Services
             }).ToList();
         }
 
+        /* Unused:
         public async Task<List<PromotionRedemptionDTO>> GetCustomerRedemptionHistoryAsync(int customerId)
         {
             var redemptions = await _promotionRepository.GetCustomerRedemptionsAsync(customerId);
@@ -462,6 +465,7 @@ namespace backend.Services
                 PromotionEndDate = r.Promotion?.EndDate
             }).ToList();
         }
+        */
 
         // Get overview stats
         public async Task<object> GetOverviewStatsAsync()

@@ -8,9 +8,11 @@ export async function getAllSuppliers(isActive = null) {
   return request(`/suppliers${query}`);
 }
 
+/* Unused:
 export async function getSupplierById(id) {
   return request(`/suppliers/${id}`);
 }
+*/
 
 export async function createSupplier(data) {
   return request("/suppliers", {
@@ -26,6 +28,7 @@ export async function updateSupplier(id, data) {
   });
 }
 
+/* Unused:
 export async function deleteSupplier(id) {
   return request(`/suppliers/${id}`, {
     method: "DELETE",
@@ -37,3 +40,4 @@ export async function toggleSupplierActive(id) {
     method: "PATCH",
   });
 }
+*/

@@ -108,12 +108,14 @@ function onUnauthorized(cb) {
 }
 
 /** optional helper to get refresh token (if implemented) */
+/* Unused:
 export function getRefreshToken() {
   if (typeof window !== "undefined") {
     return window.localStorage.getItem(AUTH_REFRESH_KEY);
   }
   return null;
 }
+*/
 
 export function setRefreshToken(token) {
   if (typeof window !== "undefined") {
@@ -334,12 +336,14 @@ export async function getProductsPaginated(
   return request(`/products/paginated?${params}`);
 }
 
+/* Unused:
 export async function advancedSearchProducts(payload) {
   return request("/products/advanced-search", {
     method: "POST",
     body: payload,
   });
 }
+*/
 
 export async function getProductByBarcode(barcode) {
   return request(`/products/barcode/${encodeURIComponent(barcode)}`);
