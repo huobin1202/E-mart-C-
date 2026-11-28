@@ -33,20 +33,6 @@ namespace backend.Repository
         public Task<bool> IsPosOrderAsync(int orderId) => _context.Orders
             .AnyAsync(o => o.Id == orderId && o.OrderType == "pos");
 
-        /* Unused:
-        public Task<Order?> GetStatusSnapshotAsync(int orderId) => _context.Orders
-            .AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId);
-
-        public Task<List<Order>> GetAllOnlineOrdersAsync()
-        {
-            return _context.Orders.AsNoTracking()
-                .Include(o => o.Customer).Include(o => o.Promotion)
-                .Include(o => o.OrderItems).ThenInclude(oi => oi.Product)
-                .Where(o => o.OrderType == "mobile")
-                .OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id)
-                .ToListAsync();
-        }
-        */
 
         /// <summary>Filters and pages online orders in SQL so the list stays fast as the order history grows.</summary>
         public async Task<(List<Order> Items, int TotalItems)> GetOnlineOrdersPageAsync(
@@ -159,51 +145,6 @@ namespace backend.Repository
                 }).ToListAsync();
         }
 
-        /* Unused:
-        // 2. Cập nhật trạng thái đơn hàng (VD: pending → paid → completed)
-        public async Task UpdateOrderStatusAsync(int orderId, string newStatus)
-        {
-            var order = await _context.Orders.FindAsync(orderId);
-            if (order != null)
-            {
-                order.Status = newStatus;
-                order.UpdatedAt = DateTime.UtcNow;
-                await _context.SaveChangesAsync();
-            }
-        }
-
-        public async Task UpdateOrderPaymentAsync(int orderId, string paymentStatus, string? newOrderStatus = null)
-        {
-            var order = await _context.Orders.FindAsync(orderId);
-            if (order != null)
-            {
-                order.PaymentStatus = paymentStatus;
-                if (!string.IsNullOrEmpty(newOrderStatus))
-                    order.Status = newOrderStatus;
-                order.UpdatedAt = DateTime.UtcNow;
-                await _context.SaveChangesAsync();
-            }
-        }
-
-        //3. Lấy max Id hiện tại trong bảng Orders => nếu chưa có đơn hàng nào thì trả về 0
-        public async Task<int> GetMaxIdAsync()
-        {
-            return await _context.Orders.AnyAsync() ? await _context.Orders.MaxAsync(o => o.Id) : 0;
-        }
-        */
-
-        /*
-            4. Tạo đơn hàng mới 
-
-        */
-        /* Unused:
-        public async Task<Order> CreateOrderAsync(Order order)
-        {
-            _context.Orders.Add(order);
-            await _context.SaveChangesAsync();
-            return order;
-        }
-        */
 
         public Task<List<OrderDTO>> GetAllForCacheAsync()
         {

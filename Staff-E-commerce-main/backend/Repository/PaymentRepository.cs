@@ -31,44 +31,6 @@ namespace backend.Repository
                 .FirstOrDefaultAsync(p => p.OrderId == orderId);
         }
 
-        /* Unused:
-        // 3. Cập nhật trạng thái thanh toán
-        public async Task UpdatePaymentStatusAsync(int paymentId, string status)
-        {
-            var payment = await _context.Payments.FindAsync(paymentId);
-            if (payment != null)
-            {
-                payment.Status = status;
-                await _context.SaveChangesAsync();
-            }
-        }
-
-        //Lấy max Id
-        public int GetMaxId()
-        {
-            return _context.Payments.Any() 
-                ? _context.Payments.Max(p => p.Id) 
-                : 0;
-        }
-        
-        public async Task<Payment?> UpdatePaymentAsync(Payment payment)
-        {
-            var existingPayment = await _context.Payments.FindAsync(payment.Id);
-            if (existingPayment == null)
-                return null;
-
-            // Cập nhật các trường cần thiết
-            existingPayment.OrderId = payment.OrderId;
-            existingPayment.Amount = payment.Amount;
-            existingPayment.Method = payment.Method;
-            existingPayment.TransactionRef = payment.TransactionRef;
-            existingPayment.Status = payment.Status;
-
-
-            await _context.SaveChangesAsync();
-            return existingPayment;
-        }
-        */
 
         public async Task<Payment?> GetByOrderIdAsyncVer2(int orderId)
         {

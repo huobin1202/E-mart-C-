@@ -152,13 +152,6 @@ public sealed class StorefrontRepository
         return (items, totalItems);
     }
 
-    /* Unused:
-    public Task<Product?> GetAvailableProductByIdAsync(int productId) =>
-        _context.Products.AsNoTracking()
-            .Include(product => product.Category)
-            .Include(product => product.Unit)
-            .FirstOrDefaultAsync(product => product.Id == productId && product.IsActive && product.StockQuantity > 0);
-    */
 
     public Task<List<ProductPromotion>> GetActiveProductPromotionsAsync(List<int> productIds, DateTime today)
     {

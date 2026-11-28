@@ -185,50 +185,5 @@ namespace backend.Repository
             return Math.Clamp(discount, 0, price);
         }
 
-        /* Unused:
-        public async Task<List<Product>> GetByIdsAsync(IEnumerable<int> ids)
-        {
-            if (!ids.Any()) return new List<Product>();
-
-            return await _context.Products
-                .Include(p => p.Category)
-                .Include(p => p.Supplier)
-                .Include(p => p.Unit)
-                .Where(p => ids.Contains(p.Id))
-                .AsNoTracking()
-                .ToListAsync();
-        }
-
-        // Lấy tất cả products để reindex (batch processing)
-        public async Task<List<Product>> GetAllForIndexingAsync(int skip = 0, int take = 500)
-        {
-            return await _context.Products
-                .Include(p => p.Category)
-                .Include(p => p.Supplier)
-                .AsNoTracking()
-                .OrderBy(p => p.Id)
-                .Skip(skip)
-                .Take(take)
-                .ToListAsync();
-        }
-
-        public async Task<int> GetTotalCountAsync()
-        {
-            return await _context.Products.CountAsync();
-        }
-
-        public async Task<Product?> GetByBarcodeAsync(string barcode)
-        {
-            if (string.IsNullOrWhiteSpace(barcode))
-                return null;
-
-            var clean = barcode.Trim();
-            return await _context.Products
-                .Include(p => p.Category)
-                .Include(p => p.Supplier)
-                .Include(p => p.Unit)
-                .FirstOrDefaultAsync(p => p.Barcode == clean || p.Sku == clean);
-        }
-        */
     }
 }

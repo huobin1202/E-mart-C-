@@ -16,9 +16,6 @@ public sealed class InventoryRepository
 
     public InventoryRepository(AppDbContext context) => _context = context;
 
-    /* Unused:
-    public Task<Product?> GetByProductIdAsync(int productId) => GetByIdAsync(productId);
-    */
 
     public Task<Product?> GetByIdAsync(int id) => _context.Products
         .Include(product => product.Category)
@@ -86,13 +83,6 @@ public sealed class InventoryRepository
         return true;
     }
 
-    /* Unused:
-    public async Task AddAdjustmentAsync(InventoryAdjustment adjustment)
-    {
-        _context.InventoryAdjustments.Add(adjustment);
-        await _context.SaveChangesAsync();
-    }
-    */
 
     public Task<List<InventoryAdjustmentDTO>> GetAdjustmentHistoryAsync() => _context.InventoryAdjustments
         .AsNoTracking()

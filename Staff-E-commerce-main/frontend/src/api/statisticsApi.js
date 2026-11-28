@@ -1,10 +1,5 @@
 import { request } from './apiClient';
 
-/* Unused:
-export async function getOverviewStats() {
-  return request("/statistics/overview");
-}
-*/
 
 export async function getRevenueByPeriod(days = 7) {
   return request(`/statistics/revenue?days=${days}`);

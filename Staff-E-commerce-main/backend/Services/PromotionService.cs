@@ -378,16 +378,6 @@ namespace backend.Services
             };
         }
 
-        /* Unused:
-        // Calculate discount
-        public async Task<decimal> CalculateDiscountAsync(string code, decimal orderAmount)
-        {
-            var promotion = await _promotionRepository.GetByCodeAsync(code);
-            if (promotion == null) return 0;
-
-            return CalculateDiscount(promotion, orderAmount);
-        }
-        */
 
         private decimal CalculateDiscount(Promotion promotion, decimal orderAmount)
         {
@@ -444,28 +434,6 @@ namespace backend.Services
             }).ToList();
         }
 
-        /* Unused:
-        public async Task<List<PromotionRedemptionDTO>> GetCustomerRedemptionHistoryAsync(int customerId)
-        {
-            var redemptions = await _promotionRepository.GetCustomerRedemptionsAsync(customerId);
-            return redemptions.Select(r => new PromotionRedemptionDTO
-            {
-                Id = r.Id,
-                PromotionId = r.PromotionId,
-                CustomerId = r.CustomerId,
-                OrderId = r.OrderId,
-                OrderNumber = r.Order?.OrderNumber,
-                OrderAmount = r.Order?.TotalAmount ?? 0,
-                DiscountAmount = PromotionRedemptionPricing.Resolve(r).Amount,
-                IsDiscountEstimated = PromotionRedemptionPricing.Resolve(r).Estimated,
-                RedeemedAt = r.RedeemedAt,
-                PromotionName = r.Promotion?.Name ?? "Mã giảm giá",
-                PromotionType = r.Promotion?.Type ?? string.Empty,
-                PromotionCode = r.Promotion?.VoucherDetails?.VoucherCode,
-                PromotionEndDate = r.Promotion?.EndDate
-            }).ToList();
-        }
-        */
 
         // Get overview stats
         public async Task<object> GetOverviewStatsAsync()

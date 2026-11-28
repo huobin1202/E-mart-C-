@@ -91,27 +91,6 @@ namespace backend.Services
             };
         }
 
-        /* Unused:
-        public async Task<PaginationResult<UserDTO>> GetStaffPaginatedAsync(int page, int pageSize)
-        {
-            var all = await GetAllUsersAsync();
-            var filtered = all.Where(user => !string.Equals(user.Role, "admin", StringComparison.OrdinalIgnoreCase)).ToList();
-            var totalItems = filtered.Count;
-            var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
-            page = Math.Min(Math.Max(page, 1), totalPages);
-
-            return new PaginationResult<UserDTO>
-            {
-                Items = filtered.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
-                TotalItems = totalItems,
-                CurrentPage = page,
-                PageSize = pageSize,
-                TotalPages = totalPages,
-                HasPrevious = page > 1,
-                HasNext = page < totalPages
-            };
-        }
-        */
 
         public async Task<UserDTO?> GetUserByIdAsync(int id)
         {
