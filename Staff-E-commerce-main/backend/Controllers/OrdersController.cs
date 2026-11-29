@@ -25,6 +25,8 @@ namespace backend.Controllers
             _config = config;
         }
 
+        #region POS & Thanh toán tại quầy
+
         //1. Khởi tạo một đối tượng đơn hàng tạm thời để truyền xuống frontend
         [HttpPost("create-temp")]
         public async Task<ActionResult<OrderDTO>> CreateTemporaryOrder()
@@ -160,8 +162,9 @@ namespace backend.Controllers
             catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
         }
 
+        #endregion
 
-
+        #region Tra cứu & Vòng đời đơn hàng
 
         [HttpGet("search")]
         public async Task<IActionResult> Search(
@@ -227,6 +230,10 @@ namespace backend.Controllers
                 return StatusCode(500, new { message = "Không thể hoàn thành đơn hàng." });
             }
         }
+
+        #endregion
+
+        #region Xử lý đơn hàng Online
 
         /// <summary>
         /// Lấy danh sách đơn hàng online (order_type = 'mobile') với phân trang
@@ -355,5 +362,7 @@ namespace backend.Controllers
                 return this.ServerError(ex);
             }
         }
+
+        #endregion
     }
 }

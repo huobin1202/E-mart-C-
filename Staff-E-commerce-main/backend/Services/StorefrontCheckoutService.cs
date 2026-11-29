@@ -19,6 +19,8 @@ public sealed class StorefrontCheckoutService(
     PaymentSimulator simulator,
     GuestCheckoutAccess guestAccess)
 {
+    #region Tùy chọn thanh toán & Đặt hàng (Member / Guest)
+
     public object GetPaymentOptions() => new
     {
         cod = true,
@@ -273,6 +275,10 @@ public sealed class StorefrontCheckoutService(
         return receipt;
     }
 
+    #endregion
+
+    #region Trạng thái thanh toán & Tạo lại MoMo
+
     public async Task<StorefrontPaymentStatusDTO> GetPaymentStatusAsync(int customerId, int orderId)
     {
         var order = await GetOwnedOrderAsync(customerId, orderId);
@@ -327,6 +333,10 @@ public sealed class StorefrontCheckoutService(
             throw new BusinessRuleException(result.Message ?? "Không thể tạo liên kết thanh toán MoMo.");
         return new { payUrl = result.PayUrl, orderId = order.Id };
     }
+
+    #endregion
+
+    #region Helpers & Mapping
 
     private async Task<Order> GetOwnedOrderAsync(int customerId, int orderId)
     {
@@ -397,4 +407,6 @@ public sealed class StorefrontCheckoutService(
     }
 
     private sealed record CheckoutLine(int ProductId, int Quantity);
+
+    #endregion
 }

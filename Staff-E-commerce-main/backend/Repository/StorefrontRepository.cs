@@ -12,6 +12,8 @@ public sealed class StorefrontRepository
 
     public StorefrontRepository(AppDbContext context) => _context = context;
 
+    #region Khách hàng & Tài khoản
+
     public Task<Customer?> GetActiveCustomerAsync(int customerId)
     {
         return _context.Customers.FirstOrDefaultAsync(c => c.Id == customerId && c.IsActive);
@@ -75,6 +77,10 @@ public sealed class StorefrontRepository
 
     public Task SaveCustomerAsync(Customer customer) => _context.SaveChangesAsync();
 
+    #endregion
+
+    #region Đơn hàng của khách
+
     public Task<Order?> GetOrderForPaymentStatusAsync(int orderId)
     {
         return _context.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId);
@@ -104,6 +110,10 @@ public sealed class StorefrontRepository
             .FirstOrDefaultAsync();
         return (status != null, status);
     }
+
+    #endregion
+
+    #region Danh mục, Sản phẩm & Khuyến mãi
 
     public Task<List<Category>> GetActiveCategoriesAsync()
     {
@@ -179,6 +189,10 @@ public sealed class StorefrontRepository
             .SingleOrDefaultAsync(promotion => promotion.Id == promotionId);
     }
 
+    #endregion
+
+    #region Checkout, Transaction & Tồn kho
+
     public Task<IDbContextTransaction> BeginSerializableTransactionAsync() =>
         _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
@@ -241,4 +255,6 @@ public sealed class StorefrontRepository
                 .SetProperty(product => product.UpdatedAt, updatedAt));
         return updated == 1;
     }
+
+    #endregion
 }

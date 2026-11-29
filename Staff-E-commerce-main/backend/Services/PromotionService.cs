@@ -19,6 +19,8 @@ namespace backend.Services
             _wallet = wallet;
         }
 
+        #region CRUD & Danh sách khuyến mãi
+
         // Get all promotions
         public async Task<List<PromotionDTO>> GetAllPromotionsAsync()
         {
@@ -280,6 +282,10 @@ namespace backend.Services
             return await _promotionRepository.GetProductSelectionLocksAsync(start, end, excludePromotionId);
         }
 
+        #endregion
+
+        #region Kiểm tra hợp lệ & Tính giảm giá
+
         // Validate promotion
         public async Task<ValidatePromotionResult> ValidatePromotionAsync(string code, decimal orderAmount)
         {
@@ -414,6 +420,10 @@ namespace backend.Services
             var promotions = await _promotionRepository.GetActivePromotionsAsync();
             return promotions.Select(MapToDTO).ToList();
         }
+
+        #endregion
+
+        #region Thống kê, Lịch sử & Áp dụng vào đơn hàng
 
         // Get redemption history
         public async Task<List<PromotionRedemptionDTO>> GetRedemptionHistoryAsync(int promotionId)
@@ -583,5 +593,7 @@ namespace backend.Services
             _cache.Clear();
             return true;
         }
+
+        #endregion
     }
 }

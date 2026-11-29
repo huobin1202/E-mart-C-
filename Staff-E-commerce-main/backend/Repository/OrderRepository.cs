@@ -18,6 +18,8 @@ namespace backend.Repository
 
         // Các phương thức liên quan sẽ được triển khai ở đây.
 
+        #region Truy vấn đơn hàng & Online
+
         // 1. Lấy thông tin đơn hàng theo Id
         public async Task<Order?> GetByIdAsync(int id)
         {
@@ -61,6 +63,10 @@ namespace backend.Repository
                 .ToListAsync();
             return (items, totalItems);
         }
+
+        #endregion
+
+        #region Transaction, Lock & Vòng đời đơn hàng
 
         public Task<IDbContextTransaction> BeginSerializableTransactionAsync() =>
             _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -128,6 +134,10 @@ namespace backend.Repository
 
         public Task<bool> TransactionReferenceExistsAsync(string reference) =>
             _context.Payments.AnyAsync(payment => payment.TransactionRef == reference);
+
+        #endregion
+
+        #region Chi tiết, Cache & Lịch sử đơn hàng (Phân trang)
 
         public async Task<List<OnlineOrderItemDTO>> GetOrderItemsAsync(int orderId)
         {
@@ -243,6 +253,6 @@ namespace backend.Repository
             return (items, totalItems);
         }
 
-
+        #endregion
     }
 }

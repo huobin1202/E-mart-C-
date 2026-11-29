@@ -19,6 +19,8 @@ public sealed class StorefrontController(
     LoginThrottle throttle,
     GuestCheckoutAccess guestAccess) : ControllerBase
 {
+    #region Khuyến mãi & Voucher
+
     [HttpGet("promotions")]
     [AllowAnonymous]
     public async Task<IActionResult> GetStorefrontPromotions()
@@ -104,6 +106,10 @@ public sealed class StorefrontController(
         }
         return Ok(result);
     }
+
+    #endregion
+
+    #region Tài khoản, Đăng ký & Lịch sử đơn hàng
 
     [HttpGet("register/phone-availability")]
     [AllowAnonymous]
@@ -192,6 +198,10 @@ public sealed class StorefrontController(
             : Ok(invoice);
     }
 
+    #endregion
+
+    #region Sản phẩm & Danh mục
+
     [HttpGet("products")]
     [AllowAnonymous]
     public async Task<ActionResult<List<StorefrontProductDTO>>> GetProducts() =>
@@ -217,6 +227,10 @@ public sealed class StorefrontController(
     [AllowAnonymous]
     public async Task<ActionResult<List<StorefrontCategoryDTO>>> GetCategories() =>
         Ok(await storefront.GetActiveCategoriesAsync());
+
+    #endregion
+
+    #region Đặt hàng & Thanh toán (Member & Guest)
 
     [HttpGet("payment-options")]
     [AllowAnonymous]
@@ -293,6 +307,10 @@ public sealed class StorefrontController(
         catch (BusinessRuleException exception) { return BusinessError(exception); }
     }
 
+    #endregion
+
+    #region Helpers
+
     private bool TryGetCustomerId(out int customerId) =>
         int.TryParse(User.FindFirst("customer_id")?.Value, out customerId);
 
@@ -307,6 +325,8 @@ public sealed class StorefrontController(
             message = exception.Message,
             checkoutNotCreated = exception.CheckoutNotCreated ? true : (bool?)null
         });
+
+    #endregion
 }
 
 public sealed class VoucherClaimRequest

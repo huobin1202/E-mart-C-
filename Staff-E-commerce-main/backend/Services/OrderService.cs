@@ -41,6 +41,8 @@ namespace backend.Services
         }
 
         // Tự động lấy user_id
+        #region Helpers & Lịch sử đơn
+
         private int GetCurrentUserId()
         {
             var context = _httpContextAccessor.HttpContext;
@@ -79,7 +81,9 @@ namespace backend.Services
 
         public Task<List<OrderHistoryEntryDTO>> GetOrderHistoryAsync(int orderId) => _orderRepo.GetOrderHistoryAsync(orderId);
 
+        #endregion
 
+        #region Đơn hàng POS & Tra cứu phân trang
 
         /*
             Phương thúc Tạo đơn hàng mới 
@@ -226,7 +230,9 @@ namespace backend.Services
             return true;
         }
 
-        // ===== ONLINE ORDER MANAGEMENT =====
+        #endregion
+
+        #region Xử lý đơn hàng Online
 
         public async Task<PagedResult<OnlineOrderDTO>> GetOnlineOrdersAsync(
             int pageNumber, int pageSize, string? status, string? search, int? orderId = null,
@@ -552,6 +558,8 @@ namespace backend.Services
         {
             return await _orderRepo.GetOrderItemsAsync(orderId);
         }
+
+        #endregion
     }  // end class OrderService
 
     public class PagedResult<T>

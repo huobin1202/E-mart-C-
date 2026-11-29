@@ -58,6 +58,8 @@ namespace backend.Services
             _supplierCache = supplierCache;
         }
 
+        #region CRUD & Truy vấn sản phẩm
+
         private async Task<IReadOnlyList<ProductDTO>> GetLiveProductsAsync()
         {
             // Inventory can change from mobile orders, POS, and purchase receipts.
@@ -385,6 +387,9 @@ namespace backend.Services
             }
         }
 
+        #endregion
+
+        #region Tìm kiếm, Quét mã & Bộ lọc nâng cao
 
         public async Task<PaginationResult<ProductDTO>> GetAvailableProductsAsync(int page, int pageSize)
         {
@@ -489,6 +494,10 @@ namespace backend.Services
                 HasNext = page < totalPages
             };
         }
+
+        #endregion
+
+        #region Helpers & Bộ biên dịch biểu thức tìm kiếm
 
         private static void ValidateAdvancedRequest(ProductAdvancedSearchRequestDTO request)
         {
@@ -802,5 +811,7 @@ namespace backend.Services
                 _ => products.OrderBy(product => product.Id)
             };
         }
+
+        #endregion
     }
 }
