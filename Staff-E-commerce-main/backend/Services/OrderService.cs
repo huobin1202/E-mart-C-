@@ -85,20 +85,6 @@ namespace backend.Services
 
         #region Đơn hàng POS & Tra cứu phân trang
 
-        /*
-            Phương thúc Tạo đơn hàng mới 
-            Trả về object OrderDTO vừa tạo có 
-                Id: Lấy max Id + 1
-                OrderNumber: DH_Id_timestamp <Ví dụ: DH_5_1696543200>
-                CustomerId: 0 => Mặc định là khách vãng lai
-                UserId: Nhân viên đang tạo đơn hàng (Tạm thời để là 2 vì chưa biết ai đang làm đăng nhập . Tạm thời để đó)
-                Status: pending
-                Subtotal, Discount, TotalAmount: 0m
-                PromotionId: null
-                Note: null
-                CreatedAt, UpdatedAt: thời gian hiện tại
-
-        */
         public async Task<OrderDTO> CreateTemporaryOrderAsync()
         {
 
@@ -132,12 +118,6 @@ namespace backend.Services
 
             return tempOrder;
         }
-
-
-
-
-
-
 
         // Chuyển Order sang OrderDTO đầy đủ
         public async Task<OrderDTO> MapToDTOAsync(int orderId)

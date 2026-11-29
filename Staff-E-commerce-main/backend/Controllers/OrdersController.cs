@@ -43,24 +43,6 @@ namespace backend.Controllers
             }
         }
 
-        // POST: api/Order/create
-        // [HttpPost("create")]
-        // public async Task<IActionResult> CreateOrder([FromBody] Order order)
-        // {
-        //     if (order == null)
-        //         return BadRequest(false);
-
-        //     try
-        //     {
-        //         var savedOrder = await _orderService.SaveOrderAsync(order);
-        //         return Ok(true);
-        //     }
-        //     catch (Exception)
-        //     {
-        //         return StatusCode(500, false);
-        //     }
-        // }
-
         [HttpPost("create")]
         [HttpPost("")]
         [HttpPost("checkout")]
