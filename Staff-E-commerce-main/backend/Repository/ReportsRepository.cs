@@ -14,6 +14,7 @@ namespace backend.Repository
             _context = context;
         }
 
+        #region Báo cáo bán hàng chi tiết
         public async Task<List<SalesReportDTO>> GetSalesReportAsync(DateTime? fromDate, DateTime? toDate)
         {
             var query = _context.OrderItems
@@ -58,6 +59,9 @@ namespace backend.Repository
             return results;
         }
 
+        #endregion
+
+        #region Báo cáo tồn kho
         public async Task<List<InventoryReportDTO>> GetInventoryReportAsync()
         {
             var results = await _context.Products
@@ -79,6 +83,9 @@ namespace backend.Repository
             return results;
         }
 
+        #endregion
+
+        #region Tổng quan và xu hướng doanh thu
         public async Task<SalesSummaryDTO> GetSalesSummaryAsync(DateTime? fromDate, DateTime? toDate)
         {
             var query = _context.Orders.AsQueryable();
@@ -167,6 +174,9 @@ namespace backend.Repository
             return results;
         }
 
+        #endregion
+
+        #region Phân tích giá trị tồn kho
         public async Task<List<HighValueInventoryDTO>> GetHighValueInventoryAsync(int limit = 100)
         {
             var results = await _context.Products
@@ -186,6 +196,9 @@ namespace backend.Repository
             return results;
         }
 
+        #endregion
+
+        #region So sánh kỳ và sản phẩm bán chạy
         public async Task<PeriodComparisonDTO> GetPeriodComparisonAsync(DateTime? fromDate, DateTime? toDate)
         {
             if (!fromDate.HasValue || !toDate.HasValue)
@@ -268,6 +281,9 @@ namespace backend.Repository
             }).ToList();
         }
 
+        #endregion
+
+        #region Khách hàng và nhân viên
         public async Task<List<TopCustomerReportDTO>> GetTopCustomersAsync(DateTime? fromDate, DateTime? toDate, int limit = 10)
         {
             var query = _context.Orders
@@ -348,6 +364,7 @@ namespace backend.Repository
 
             return results;
         }
+        #endregion
     }
 }
 

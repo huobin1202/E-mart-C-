@@ -18,6 +18,7 @@ namespace backend.Repository
             _context = context;
         }
 
+        #region Giao dịch và ghi nhận sử dụng khuyến mãi
         public Task<IDbContextTransaction> BeginSerializableTransactionAsync() =>
             _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
@@ -39,7 +40,9 @@ namespace backend.Repository
             .Include(o => o.OrderItems).ThenInclude(i => i.Product)
             .Include(o => o.Customer)
             .FirstOrDefaultAsync(o => o.Id == orderId);
+        #endregion
 
+        #region Truy vấn khuyến mãi
         // Get all promotions
         public async Task<List<Promotion>> GetAllAsync()
         {
@@ -100,7 +103,9 @@ namespace backend.Repository
                 }
             ).ToListAsync();
         }
+        #endregion
 
+        #region Tạo và cập nhật khuyến mãi
         // Create promotion
         public async Task<Promotion> CreateAsync(Promotion promotion)
         {
@@ -209,7 +214,9 @@ namespace backend.Repository
             await transaction.CommitAsync();
             return existing;
         }
+        #endregion
 
+        #region Xóa và lấy khuyến mãi đang hoạt động
         // Soft delete promotion
         public async Task<bool> DeleteAsync(int id)
         {
@@ -239,7 +246,9 @@ namespace backend.Repository
 
             return PopulateDiscountFields(promotions);
         }
+        #endregion
 
+        #region Ánh xạ dữ liệu khuyến mãi
         private IQueryable<Promotion> PromotionsWithDetails()
         {
             return _context.Promotions
@@ -260,7 +269,9 @@ namespace backend.Repository
 
             return promotions;
         }
+        #endregion
 
+        #region Lịch sử sử dụng khuyến mãi
         // Get redemptions for a promotion
         public async Task<List<PromotionRedemption>> GetRedemptionsAsync(int promotionId)
         {
@@ -284,6 +295,7 @@ namespace backend.Repository
                 .Include(redemption => redemption.Promotion).ThenInclude(promotion => promotion!.ProductDetails)
                 .OrderByDescending(redemption => redemption.RedeemedAt)
                 .ToListAsync();
+        #endregion
 
     }
 }
