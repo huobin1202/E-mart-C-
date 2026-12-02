@@ -56,7 +56,7 @@ public sealed class InvoiceStatisticsService(AppDbContext db, BusMemoryCache<Rep
 
     public static InvoiceStatistics Build(ReportSnapshot snapshot, DateTime from, DateTime to, string period, string? productSearch = null, int? categoryId = null, string productSort = "name")
     {
-        if (productSort is not ("name" or "price_asc" or "price_desc"))
+        if (productSort is not ("name" or "price_asc" or "price_desc" or "total_asc" or "total_desc"))
             throw new ArgumentException("Thứ tự sản phẩm không hợp lệ.");
         if (categoryId <= 0) throw new ArgumentException("Danh mục không hợp lệ.");
         var invoices = snapshot.Invoices.Where(i => BusinessDate(i.IssuedAt) >= from && BusinessDate(i.IssuedAt) <= to).ToList();
@@ -75,39 +75,54 @@ public sealed class InvoiceStatisticsService(AppDbContext db, BusMemoryCache<Rep
         PivotReport ByParty(string title, Func<Invoice, string> id, Func<Invoice, string> name) => Pivot(title, years,
             invoices.GroupBy(id).Select(g => (name(g.First()), years.Select(y => g.Where(i => BusinessDate(i.IssuedAt).Year.ToString() == y).Sum(i => i.TotalAmount)).ToArray())));
         var quarters = Enumerable.Range(from.Year, to.Year - from.Year + 1).SelectMany(y => Enumerable.Range(1, 4).Select(q => $"{y}/Q{q}")).ToArray();
-        var allocated = new List<(string Id, string Name, string? Sku, int? CategoryId, string? Category, decimal? Price, string Quarter, decimal Amount)>();
+        var allocated = new List<(string Id, string Name, string? Sku, int? CategoryId, string? Category, decimal? Price, string Quarter, decimal Amount, int Quantity)>();
         foreach (var invoice in invoices)
         {
             var items = invoice.Items.OrderBy(i => i.Id).ToList();
             var basis = items.Sum(i => i.TotalPrice);
             decimal remainder = invoice.TotalAmount;
             var date = BusinessDate(invoice.IssuedAt);
-            if (items.Count == 0) allocated.Add(("none", "Không có chi tiết", null, null, null, null, $"{date.Year}/Q{(date.Month - 1) / 3 + 1}", remainder));
+            if (items.Count == 0) allocated.Add(("none", "Không có chi tiết", null, null, null, null, $"{date.Year}/Q{(date.Month - 1) / 3 + 1}", remainder, 0));
             for (var n = 0; n < items.Count; n++)
             {
                 var item = items[n];
                 var amount = n == items.Count - 1 ? remainder : Math.Round(invoice.TotalAmount * (basis == 0 ? 1m / items.Count : item.TotalPrice / basis), 2);
                 remainder -= amount;
                 snapshot.ProductInfo.TryGetValue(item.ProductId, out var info);
-                allocated.Add((item.ProductId.ToString(), item.ProductName, item.Sku ?? info?.Sku, info?.CategoryId, info?.Category, info?.Price ?? item.UnitPrice, $"{date.Year}/Q{(date.Month - 1) / 3 + 1}", amount));
+                allocated.Add((item.ProductId.ToString(), item.ProductName, item.Sku ?? info?.Sku, info?.CategoryId, info?.Category, info?.Price ?? item.UnitPrice, $"{date.Year}/Q{(date.Month - 1) / 3 + 1}", amount, item.Quantity));
             }
         }
         var search = NormalizeSearch(productSearch);
         var filteredAllocated = allocated.Where(x =>
             (search.Length == 0 || NormalizeSearch(x.Name).Contains(search) || NormalizeSearch(x.Sku).Contains(search)) &&
             (!categoryId.HasValue || x.CategoryId == categoryId));
-        var productRows = filteredAllocated.GroupBy(x => x.Id).Select(g => new PivotRow(
-            g.First().Name, quarters.Select(q => g.Where(x => x.Quarter == q).Sum(x => x.Amount)).ToArray(), g.Sum(x => x.Amount), g.First().Category, g.First().Price));
+        var productRows = filteredAllocated.GroupBy(x => x.Id).Select(g =>
+        {
+            var quantity = g.Sum(x => x.Quantity);
+            var realizedUnitPrice = quantity > 0 ? g.Sum(x => x.Amount) / quantity : g.First().Price;
+            return new PivotRow(
+                g.First().Name, quarters.Select(q => g.Where(x => x.Quarter == q).Sum(x => x.Amount)).ToArray(),
+                g.Sum(x => x.Amount), g.First().Category, realizedUnitPrice);
+        });
         var sortedRows = (productSort switch
         {
             "price_asc" => productRows.OrderBy(r => r.Price == null).ThenBy(r => r.Price).ThenBy(r => r.Label),
             "price_desc" => productRows.OrderBy(r => r.Price == null).ThenByDescending(r => r.Price).ThenBy(r => r.Label),
+            "total_asc" => productRows.OrderBy(r => r.Total).ThenBy(r => r.Label),
+            "total_desc" => productRows.OrderByDescending(r => r.Total).ThenBy(r => r.Label),
             _ => productRows.OrderBy(r => r.Label)
         }).ToList();
         var productTotals = quarters.Select((_, i) => sortedRows.Sum(r => r.Values[i])).ToArray();
         var products = new PivotReport("Sản phẩm × quý và năm", quarters, sortedRows, productTotals, productTotals.Sum());
         var categoryName = categoryId.HasValue ? snapshot.ProductInfo.Values.FirstOrDefault(p => p.CategoryId == categoryId)?.Category : null;
-        var sortLabel = productSort == "price_asc" ? "Giá bán tăng dần" : productSort == "price_desc" ? "Giá bán giảm dần" : "Tên sản phẩm A–Z";
+        var sortLabel = productSort switch
+        {
+            "price_asc" => "Giá thực thu bình quân tăng dần",
+            "price_desc" => "Giá thực thu bình quân giảm dần",
+            "total_asc" => "Tổng toàn kỳ tăng dần",
+            "total_desc" => "Tổng toàn kỳ giảm dần",
+            _ => "Tên sản phẩm A–Z"
+        };
         products = products with { FilterDescription = $"Tìm kiếm: {(string.IsNullOrWhiteSpace(productSearch) ? "Tất cả" : productSearch.Trim())}; Danh mục: {(categoryId.HasValue ? categoryName ?? $"#{categoryId}" : "Tất cả")}; Sắp xếp: {sortLabel}. Tổng cộng chỉ gồm sản phẩm phù hợp bộ lọc." };
         return new(snapshot.Id, from, to, income.Sum(), invoices.Count, cost.Sum(), profit.Sum(),
             "Ngày Việt Nam (UTC+7). Chỉ hóa đơn issued và paid; loại hóa đơn hủy/hoàn tiền. Tổng thu = TotalAmount đã gồm giảm giá, thuế, phí. Sản phẩm được phân bổ theo tỷ trọng thành tiền, phần dư làm tròn vào dòng cuối. Tổng chi = phiếu nhập completed theo ngày cập nhật hoàn tất; lợi nhuận = thu - chi nhập hàng, chưa gồm chi phí vận hành.",

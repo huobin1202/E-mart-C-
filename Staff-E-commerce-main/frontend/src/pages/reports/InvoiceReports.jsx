@@ -15,8 +15,7 @@ function PivotTable({ table, start = 0, end = table.columns.length, interactive 
   return <div className={sideChart ? 'pivot-report-side-layout' : undefined}><div className={interactive ? 'report-scroll' : undefined}><table>
     <thead><tr><th>Chỉ tiêu / Đối tượng</th>{table.columns.slice(start, end).map(c => <th key={c}>{c}</th>)}<th>TC toàn kỳ</th></tr></thead>
     <tbody>{table.rows.map((row, index) => <tr key={index}>
-      <th scope="row">{row.label}
-        {row.price != null && <small style={{ display: 'block', fontWeight: 400 }}>Giá bán: {money(row.price)} ₫</small>}</th>
+      <th scope="row">{row.label}</th>
       {row.values.slice(start, end).map((v, c) => <td key={c}>{money(v)}</td>)}<td><strong>{money(row.total)}</strong></td>
     </tr>)}</tbody>
     {table.totals.length > 0 && <tfoot><tr><th>Tổng cộng</th>{table.totals.slice(start, end).map((v, c) => <td key={c}>{money(v)}</td>)}<td>{money(table.grandTotal)}</td></tr></tfoot>}
@@ -216,11 +215,11 @@ export default function InvoiceReports() {
           {table.title.startsWith('Sản phẩm') && <PivotBarChart table={table} />}
           <h2>{table.title}</h2>
           {table.title.startsWith('Sản phẩm') && <>
-            <p>Chỉ áp dụng cho bảng sản phẩm. Sắp xếp theo giá bán hiện tại (₫). Nhấn Áp dụng hoặc Enter để cập nhật.</p>
+            <p>Chỉ áp dụng cho bảng sản phẩm. Có thể sắp xếp theo tổng doanh thu của từng sản phẩm trong toàn kỳ đang xem. Nhấn Áp dụng hoặc Enter để cập nhật.</p>
             <form className="product-report-filters" onSubmit={applyProducts}>
               <label>Tìm sản phẩm / SKU<input value={productSearch} onChange={e => setProductSearch(e.target.value)} placeholder="Tên có dấu, không dấu hoặc SKU" /></label>
               <label>Danh mục<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Tất cả danh mục</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-              <label>Sắp xếp<select aria-label="Sắp xếp sản phẩm" value={productSort} onChange={e => setProductSort(e.target.value)}><option value="name">Tên sản phẩm A–Z</option><option value="price_asc">Giá tăng dần</option><option value="price_desc">Giá giảm dần</option></select></label>
+              <label>Sắp xếp<select aria-label="Sắp xếp sản phẩm" value={productSort} onChange={e => setProductSort(e.target.value)}><option value="name">Tên sản phẩm A–Z</option><option value="total_asc">Tổng toàn kỳ tăng dần</option><option value="total_desc">Tổng toàn kỳ giảm dần</option></select></label>
               <button type="submit" className="report-primary" disabled={busy}>Áp dụng</button>
               <button type="button" disabled={busy} onClick={clearProducts}>Xóa lọc</button>
             </form>
