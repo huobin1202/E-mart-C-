@@ -29,7 +29,7 @@ namespace backend.Services
             ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
         }
 
-        // ========== PRODUCT IMPORT ==========
+        #region Nhập sản phẩm
 
         public async Task<ImportResultDTO> ImportProductsAsync(IFormFile file)
         {
@@ -139,7 +139,9 @@ namespace backend.Services
             return result;
         }
 
-        // ========== CUSTOMER IMPORT ==========
+        #endregion
+
+        #region Nhập khách hàng
 
         public async Task<ImportResultDTO> ImportCustomersAsync(IFormFile file)
         {
@@ -254,7 +256,9 @@ namespace backend.Services
             return result;
         }
 
-        // ========== FILE PARSING ==========
+        #endregion
+
+        #region Đọc và chuyển đổi file
 
         private List<T> ParseCsvFile<T>(Stream stream)
         {
@@ -378,6 +382,10 @@ namespace backend.Services
 
         // ========== VALIDATION ==========
 
+        #endregion
+
+        #region Kiểm tra dữ liệu nhập
+
         private List<ImportErrorDTO> ValidateProductRow(ProductImportDTO row, int rowNumber)
         {
             var errors = new List<ImportErrorDTO>();
@@ -485,6 +493,10 @@ namespace backend.Services
 
         // ========== MAPPING ==========
 
+        #endregion
+
+        #region Ánh xạ dữ liệu nhập
+
         private Product MapToProduct(ProductImportDTO dto)
         {
             return new Product
@@ -545,6 +557,10 @@ namespace backend.Services
 
         // ========== FILE VALIDATION ==========
 
+        #endregion
+
+        #region Kiểm tra file
+
         private void ValidateFile(IFormFile file, string[] allowedExtensions, long maxSizeBytes)
         {
             if (file == null || file.Length == 0)
@@ -557,6 +573,7 @@ namespace backend.Services
             if (file.Length > maxSizeBytes)
                 throw new ArgumentException($"Kích thước file vượt quá giới hạn {maxSizeBytes / 1024 / 1024}MB");
         }
+        #endregion
     }
 }
 

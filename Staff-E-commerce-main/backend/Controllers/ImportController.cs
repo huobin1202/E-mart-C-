@@ -11,6 +11,8 @@ namespace backend.Controllers
     [Route("api/[controller]")]
     public class ImportController : ControllerBase
     {
+        #region Xuất dữ liệu
+
         [HttpGet("export/products")]
         public async Task<IActionResult> ExportProducts([FromServices] ProductService service)
         {
@@ -47,6 +49,10 @@ namespace backend.Controllers
             sheet.Cells.AutoFitColumns(12, 50);
             return File(package.GetAsByteArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx");
         }
+
+        #endregion
+
+        #region Nhập dữ liệu
 
         private readonly ImportService _importService;
 
@@ -100,6 +106,10 @@ namespace backend.Controllers
             }
         }
 
+        #endregion
+
+        #region Tải mẫu nhập liệu
+
         // GET api/import/template/products?format=csv|excel
         [HttpGet("template/products")]
         public IActionResult DownloadProductTemplate([FromQuery] string format = "excel")
@@ -143,6 +153,10 @@ namespace backend.Controllers
         }
 
         // ========== TEMPLATE GENERATORS ==========
+
+        #endregion
+
+        #region Tạo file mẫu
 
         private IActionResult GenerateProductExcelTemplate()
         {
@@ -249,6 +263,7 @@ namespace backend.Controllers
 
             return File(stream, "text/csv", "customer_template.csv");
         }
+        #endregion
     }
 }
 

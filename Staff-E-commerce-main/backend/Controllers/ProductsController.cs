@@ -18,6 +18,8 @@ namespace backend.Controllers
             _productService = productService;
         }
 
+        #region Tra cứu & Tìm kiếm sản phẩm
+
         // GET api/products/paginated
         // GET api/products/paginated - ENDPOINT CHÍNH
 
@@ -104,6 +106,10 @@ namespace backend.Controllers
                 return this.ServerError(ex);
             }
         }
+
+        #endregion
+
+        #region Tạo, cập nhật & Trạng thái sản phẩm
 
         // POST api/products
         // Accept ProductDTO in body and map to Product entity before creating
@@ -218,6 +224,10 @@ namespace backend.Controllers
             }
         }
 
+        #endregion
+
+        #region Hình ảnh sản phẩm
+
         /// <summary>
         /// Uploads a new image and returns its URL. The current product image is left untouched until the product
         /// is saved with the new URL, so a failed or cancelled save never leaves the product with a broken image.
@@ -233,6 +243,10 @@ namespace backend.Controllers
 
         private int? CurrentUserId() => int.TryParse(User.FindFirst("uid")?.Value, out var id) ? id : null;
 
+
+        #endregion
+
+        #region Sản phẩm khả dụng & Tìm kiếm nhanh
 
         // ĐỪNG XÓA LÀM ƠN = lẤY DANH SÁCH SẢN PHẨM CÒN HÀNG TRONG CỬA HÀNG
 
@@ -283,6 +297,8 @@ namespace backend.Controllers
                 return this.ServerError(ex);
             }
         }
+
+        #endregion
 
 
     }

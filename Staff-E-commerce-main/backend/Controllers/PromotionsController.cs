@@ -19,6 +19,8 @@ namespace backend.Controllers
             _promotionService = promotionService;
         }
 
+        #region Tra cứu khuyến mãi
+
         // GET api/promotions
         [HttpGet]
         public async Task<ActionResult<List<PromotionDTO>>> GetPromotions()
@@ -101,6 +103,10 @@ namespace backend.Controllers
                 return this.ServerError(ex);
             }
         }
+
+        #endregion
+
+        #region Tạo, cập nhật và xóa khuyến mãi
 
         // POST api/promotions
         [HttpPost]
@@ -199,6 +205,10 @@ namespace backend.Controllers
             }
         }
 
+        #endregion
+
+        #region Kiểm tra và khuyến mãi khả dụng
+
         // POST api/promotions/validate
         [HttpPost("validate")]
         public async Task<ActionResult<ValidatePromotionResult>> ValidatePromotion([FromBody] ValidatePromotionRequest request)
@@ -269,6 +279,10 @@ namespace backend.Controllers
             }
         }
 
+        #endregion
+
+        #region Lịch sử và thống kê khuyến mãi
+
         // GET api/promotions/{id}/redemptions
         [HttpGet("{id}/redemptions")]
         public async Task<ActionResult<List<PromotionRedemptionDTO>>> GetRedemptions(int id)
@@ -305,6 +319,10 @@ namespace backend.Controllers
 
 
 
+        #endregion
+
+        #region Áp dụng khuyến mãi cho đơn hàng
+
         // POST api/promotions/{orderId}/apply (for POS)
         [HttpPost("{orderId}/apply")]
         public async Task<ActionResult> ApplyPromotionToOrder(int orderId)
@@ -337,7 +355,7 @@ namespace backend.Controllers
             }
         }
 
-
+        #endregion
 
     }
     public class ApplyPromotionRequest

@@ -12,6 +12,8 @@ public sealed class StorefrontService(
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan CatalogTtl = TimeSpan.FromSeconds(30);
 
+    #region Đơn hàng của khách
+
     public Task<(bool Exists, string? Status)> GetCustomerOrderStatusAsync(int orderId, int customerId)
         => repository.GetCustomerOrderStatusAsync(orderId, customerId);
 
@@ -45,6 +47,10 @@ public sealed class StorefrontService(
             }).ToList()
         }).ToList();
     }
+
+    #endregion
+
+    #region Danh mục & Sản phẩm cửa hàng
 
     /// <summary>
     /// The whole storefront catalogue is built once and kept in RAM. List, page, flash sale, detail and the app's
@@ -136,4 +142,6 @@ public sealed class StorefrontService(
         }, CacheTtl);
         return categories.ToList();
     }
+
+    #endregion
 }

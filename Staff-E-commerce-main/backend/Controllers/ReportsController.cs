@@ -13,6 +13,8 @@ namespace backend.Controllers
     [Route("api/[controller]")]
     public class ReportsController : ControllerBase
     {
+        #region Thống kê hóa đơn
+
         [HttpGet("invoice-statistics")]
         public async Task<IActionResult> InvoiceStatistics([FromServices] InvoiceStatisticsService service,
             [FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] string period = "quarter", [FromQuery] string format = "json", [FromQuery] Guid? snapshotId = null, [FromQuery] string? productSearch = null, [FromQuery] int? categoryId = null, [FromQuery] string productSort = "name")
@@ -60,6 +62,8 @@ namespace backend.Controllers
             catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
         }
 
+        #endregion
+
         private readonly ReportsService _reportsService;
 
         public ReportsController(ReportsService reportsService)
@@ -67,6 +71,8 @@ namespace backend.Controllers
             _reportsService = reportsService;
             ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
         }
+
+        #region Xuất báo cáo bán hàng và tồn kho
 
         // GET api/reports/sales?from=2025-11-12&to=2025-11-24&format=csv
         [HttpGet("sales")]
@@ -116,6 +122,10 @@ namespace backend.Controllers
                 return this.ServerError(ex);
             }
         }
+
+        #endregion
+
+        #region Báo cáo doanh thu và phân tích
 
         // GET api/reports/summary?from=2025-11-12&to=2025-11-24
         [HttpGet("summary")]
@@ -237,6 +247,10 @@ namespace backend.Controllers
             }
         }
 
+        #endregion
+
+        #region Tạo báo cáo CSV
+
         // ========== CSV GENERATORS ==========
 
         private IActionResult GenerateSalesCsv(List<SalesReportDTO> data)
@@ -295,6 +309,10 @@ namespace backend.Controllers
             var fileName = $"bao_cao_ton_kho_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
             return File(stream, "text/csv; charset=utf-8", fileName);
         }
+
+        #endregion
+
+        #region Tạo báo cáo Excel
 
         // ========== EXCEL GENERATORS ==========
 
@@ -438,6 +456,7 @@ namespace backend.Controllers
             var fileName = $"bao_cao_ton_kho_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
             return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
         }
+
+        #endregion
     }
 }
-

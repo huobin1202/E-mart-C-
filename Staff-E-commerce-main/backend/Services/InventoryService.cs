@@ -29,6 +29,8 @@ namespace backend.Services
             _realtime = realtime;
         }
 
+        #region Helpers
+
         private int? TryGetCurrentUserId()
         {
             try
@@ -46,6 +48,10 @@ namespace backend.Services
             catch { }
             return null;
         }
+
+        #endregion
+
+        #region Tra cứu tồn kho
 
         public async Task<bool> ReduceInventoryAsync(List<ReduceInventoryDto> items)
         {
@@ -167,6 +173,10 @@ namespace backend.Services
             };
         }
 
+        #endregion
+
+        #region Điều chỉnh tồn kho & Lịch sử
+
         public async Task<InventoryListDTO> AdjustInventoryAsync(AdjustInventoryDTO dto)
         {
             if (dto.NewQuantity < 0)
@@ -261,6 +271,10 @@ namespace backend.Services
             };
         }
 
+        #endregion
+
+        #region Thống kê tồn kho
+
         public async Task<InventoryStatsDTO> GetInventoryStatsAsync()
         {
             var items = await _inventoryRepo.GetAllForCacheAsync();
@@ -273,5 +287,6 @@ namespace backend.Services
                 InStock = items.Count(item => item.StockQuantity >= 10)
             };
         }
+        #endregion
     }
 }
