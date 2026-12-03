@@ -24,7 +24,7 @@ export async function resolvePosProduct({ query, selected, request, signal }) {
 }
 
 export function canAddPosProduct(product, cart = []) {
-  const inCart = cart.filter((item) => item.id === product.id).reduce((sum, item) => sum + item.quantity, 0);
+  const inCart = cart.filter((item) => String(item.id) === String(product.id)).reduce((sum, item) => sum + item.quantity, 0);
   return product.isActive !== false && (product.inventory?.quantity ?? 0) > inCart;
 }
 

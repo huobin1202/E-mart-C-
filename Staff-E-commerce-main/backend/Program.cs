@@ -223,6 +223,14 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Development: database trống thì nạp dữ liệu mẫu trước, để các bước nâng cấp phía sau xử lý cả dữ liệu mẫu.
+var autoSeedDemoData = DemoDataInitializer.IsEnabled(app.Environment, app.Configuration);
+if (autoSeedDemoData)
+{
+    try { await DemoDataInitializer.SeedEmptyDatabaseAsync(app.Services, app.Logger); }
+    catch (Exception ex) { app.Logger.LogError(ex, "Không nạp được dữ liệu mẫu ban đầu."); }
+}
+
 try
 {
     await AuthorizationSchemaInitializer.InitializeAsync(app.Services);
@@ -231,6 +239,13 @@ catch (Exception ex)
 {
     app.Logger.LogCritical(ex, "Database schema initialization failed.");
     throw;
+}
+
+// Development: sửa dữ liệu mẫu lệch và rải dữ liệu thống kê theo quý/năm (chạy lại an toàn).
+if (autoSeedDemoData)
+{
+    try { await DemoDataInitializer.RepairAndSeedStatisticsAsync(app.Services, app.Logger); }
+    catch (Exception ex) { app.Logger.LogError(ex, "Không chuẩn bị được dữ liệu thống kê mẫu."); }
 }
 
 // -------------------------

@@ -38,6 +38,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Data\store_management_full.sql" />
+    <EmbeddedResource Include="..\scripts\demo-data-repair.sql" LogicalName="backend.Data.demo-data-repair.sql" />
+    <EmbeddedResource Include="..\scripts\seed-statistics.sql" LogicalName="backend.Data.seed-statistics.sql" />
   </ItemGroup>
 
 </Project>

@@ -55,16 +55,31 @@ The normal startup seeds role and permission metadata, without inserting demo
 accounts or business records. Permission assignments are seeded once using the
 existing `permissions-v1` marker.
 
-## Optional demo data
+## Dữ liệu mẫu và dữ liệu thống kê (dùng chung cho cả nhóm)
 
-Only on empty business tables:
+Sau khi `git pull`, **chỉ cần chạy backend như bình thường** (`run-all.bat`, `run-backend.bat`,
+`dotnet run` hoặc F5). Ở chế độ Development, `DemoDataInitializer` tự làm các bước dưới đây khi khởi động.
+Mỗi máy vẫn dùng database `store_management` riêng trên SQL Server của mình, nên dữ liệu kiểm thử
+không đồng bộ giữa các máy; chỉ phần dữ liệu mẫu giống nhau. Tắt bằng `"DemoData": { "AutoSeed": false }`
+trong `appsettings.Development.json`. Có thể chạy tay cùng các bước bằng `setup-db.bat` ở thư mục gốc
+(tương đương `.\Staff-E-commerce-main\scripts\setup-db.ps1 -SeedDemoData`).
 
-```powershell
-.\Staff-E-commerce-main\scripts\setup-db.ps1 -Server 'localhost\SQLEXPRESS' -SeedDemoData
-```
+Các bước, chạy lại nhiều lần đều an toàn và giữ nguyên dữ liệu đang có:
 
-This imports the existing demo dataset once (including 80 products). Demo login:
-`admin` / `admin123`. In SSMS, opt in on the same connection before running the file:
+1. Cập nhật cấu trúc từ `store_management_full.sql`. Nếu database **trống**, nạp thêm bộ dữ liệu mẫu
+   (80 sản phẩm, 30 đơn, tài khoản `admin` / `admin123`). Database đã có dữ liệu thì bỏ qua bước nạp mẫu.
+2. `scripts/demo-data-repair.sql`: sửa dữ liệu mẫu cũ bị lệch trên database tạo trước đây, gồm
+   đơn giá không khớp sản phẩm, tạm tính/thành tiền/hóa đơn/thanh toán lệch, tổng phiếu nhập lệch,
+   giá vốn bằng 0, nhật ký kho mất dấu tiếng Việt hoặc ghi sai mã phiếu, và số lượt dùng khuyến mãi.
+   Đơn do ứng dụng tạo luôn khớp nên không bị đụng tới.
+3. `scripts/seed-statistics.sql`: rải đơn bán, hóa đơn, thanh toán, phiếu nhập và nhật ký kho từ
+   01/2024 đến hết hôm qua (giờ Việt Nam); không sinh đơn trong ngày nên "Hóa đơn hôm nay" chỉ có đơn thật. Dữ liệu có tăng trưởng theo năm và mùa vụ, mỗi quý có trên 10 sản phẩm để
+   xem Top 10. Bộ dữ liệu sinh theo hạt giống cố định nên mọi máy có cùng số liệu; chạy một lần cho
+   mỗi database (dấu `statistics-demo-v3`). Tồn kho hiện tại không đổi vì lượng nhập đúng bằng lượng bán.
+   Lần chạy đầu tự xóa dữ liệu của các script thống kê cũ (DEMO24/25/26, D26P, DEMO-ORD/INV).
+
+Chạy thủ công bằng SSMS: trước khi chạy `store_management_full.sql` trên database trống, bật nạp mẫu
+trên cùng kết nối, sau đó chạy hai script trên với database `store_management`.
 
 ```sql
 EXEC sys.sp_set_session_context @key=N'emart_seed_demo', @value=1;

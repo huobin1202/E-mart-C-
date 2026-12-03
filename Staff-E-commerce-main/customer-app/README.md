@@ -18,7 +18,7 @@ Start Expo in another terminal:
 ```powershell
 cd D:\E-mart-C-\Staff-E-commerce-main\customer-app
 npm.cmd install
-npm.cmd start -- --android --clear
+npm.cmd start -- --clear
 ```
 
 This opens the app in the running Android emulator using Expo Go. If the emulator does not open automatically, start it in Android Studio, run `npm.cmd start -- --go --clear`, then press `a` in the Expo terminal. This project uses Expo SDK 58, so the installed Expo Go version must support SDK 58. Stop any old Expo server before starting this command.

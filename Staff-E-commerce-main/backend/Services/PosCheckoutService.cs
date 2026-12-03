@@ -257,7 +257,9 @@ public sealed class PosCheckoutService(IHttpContextAccessor accessor, InvoiceSer
             PointsUsed = order.PointsUsed, PointsEarned = order.PointsEarned, CustomerName = order.Customer?.FullName, CreatedAt = order.CreatedAt,
             CustomerId = order.CustomerId, UserId = order.UserId, UserName = order.User?.FullName, PromotionId = order.PromotionId, Note = delivery.Note, UpdatedAt = order.UpdatedAt,
             RecipientName = delivery.Name, RecipientPhone = delivery.Phone, ShippingAddress = delivery.Address,
-            Items = order.OrderItems.Select(i => new PosCheckoutItemResponse { ProductId = i.ProductId, ProductName = i.Product?.ProductName ?? "", Quantity = i.Quantity, UnitPrice = i.UnitPrice, TotalPrice = i.TotalPrice }).ToList() };
+            InvoiceNumber = order.Invoice?.InvoiceNumber, InvoiceStatus = order.Invoice?.InvoiceStatus, InvoiceIssuedAt = order.Invoice?.IssuedAt,
+            CustomerPhone = order.Customer?.Phone,
+            Items = order.OrderItems.Select(i => new PosCheckoutItemResponse { ProductId = i.ProductId, ProductName = i.Product?.ProductName ?? "", Sku = i.Product?.Sku, Quantity = i.Quantity, UnitPrice = i.UnitPrice, TotalPrice = i.TotalPrice }).ToList() };
     }
 
     public async Task<PosCheckoutResponse?> GetByRequestAsync(Guid requestId)

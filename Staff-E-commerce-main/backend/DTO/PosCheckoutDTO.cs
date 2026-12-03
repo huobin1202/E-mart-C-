@@ -58,6 +58,11 @@ public class PosCheckoutResponse
     public string? RecipientPhone { get; set; }
     public string? ShippingAddress { get; set; }
     public DateTime CreatedAt { get; set; }
+    /// <summary>Hóa đơn được tạo khi đơn POS đã thanh toán; null khi đơn còn chờ thanh toán.</summary>
+    public string? InvoiceNumber { get; set; }
+    public string? InvoiceStatus { get; set; }
+    public DateTime? InvoiceIssuedAt { get; set; }
+    public string? CustomerPhone { get; set; }
     public List<PosCheckoutItemResponse> Items { get; set; } = [];
 }
 
@@ -65,6 +70,7 @@ public class PosCheckoutItemResponse
 {
     public int ProductId { get; set; }
     public string ProductName { get; set; } = "";
+    public string? Sku { get; set; }
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }
     public decimal TotalPrice { get; set; }

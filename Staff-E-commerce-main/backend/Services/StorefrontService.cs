@@ -40,7 +40,7 @@ public sealed class StorefrontService(
             {
                 ProductId = line.ProductId,
                 ProductName = line.Product?.ProductName ?? "Sản phẩm",
-                ImageUrl = line.Product?.ImageUrl,
+                ImageUrl = line.Product == null ? null : ProductImageCatalog.Resolve(line.Product.Id, line.Product.ImageUrl),
                 Quantity = line.Quantity,
                 UnitPrice = line.UnitPrice,
                 TotalPrice = line.TotalPrice
@@ -109,7 +109,7 @@ public sealed class StorefrontService(
             OriginalPrice = SalePricing.Price(product.Price),
             UnitName = product.Unit?.Name,
             StockQuantity = product.StockQuantity,
-            ImageUrl = product.ImageUrl
+            ImageUrl = ProductImageCatalog.Resolve(product.Id, product.ImageUrl)
         }).ToList();
         var promotions = await repository.GetActiveProductPromotionsAsync(
             products.Select(product => product.Id).ToList(), DateTimeHelper.VietnamToday);

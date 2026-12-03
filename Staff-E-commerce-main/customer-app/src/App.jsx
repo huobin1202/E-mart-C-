@@ -17,6 +17,7 @@ import {
   preparePendingCheckout,
 } from "./utils/storefrontCheckoutSession";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SvgUri } from "react-native-svg";
 import {
   AppState,
   ActivityIndicator,
@@ -195,8 +196,10 @@ const ProductImage = memo(function ProductImage({ imagePath, productId, category
   };
 
   const validPath = isWaifuOrPlaceholder(imagePath) ? null : imageUrl(imagePath);
-  const candidateProductImg = productId && productId !== 81 && productId !== 82 && productId !== 83 
-    ? `${API_ORIGIN}/assets/images/products/product-${productId}.jpg` 
+  const candidateProductImg = productId === 1
+    ? `${API_ORIGIN}/assets/images/products/drink-lineup.jpg`
+    : productId && productId !== 81 && productId !== 82 && productId !== 83
+      ? `${API_ORIGIN}/assets/images/products/product-${productId}.svg`
     : null;
 
   const candidates = [validPath, candidateProductImg].filter((uri, index, all) => uri && all.indexOf(uri) === index);
@@ -211,6 +214,12 @@ const ProductImage = memo(function ProductImage({ imagePath, productId, category
         {getCategoryIcon(categoryName, 36)}
       </View>
     );
+  }
+
+  if (uri.endsWith(".svg")) {
+    return <View style={[style, { alignItems: "center", justifyContent: "center" }]}>
+      <SvgUri uri={uri} width="100%" height="100%" onError={() => setCandidateIndex((index) => index + 1)} />
+    </View>;
   }
 
   return (

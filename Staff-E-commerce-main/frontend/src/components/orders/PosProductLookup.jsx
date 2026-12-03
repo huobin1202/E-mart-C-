@@ -137,7 +137,7 @@ export default function PosProductLookup({ cart, disabled, onSelect }) {
                   onMouseDown={(event) => event.preventDefault()} onClick={() => void selectProduct(product)}
                   className={`flex w-full items-center justify-between gap-3 border-b p-3 text-left last:border-b-0 disabled:cursor-not-allowed disabled:opacity-50 ${activeIndex === index ? "bg-emerald-50" : "enabled:hover:bg-gray-50"}`}>
                   <span className="min-w-0"><span className="block break-words text-sm font-semibold">{product.productName}</span>
-                    <span className="mt-1 block text-xs text-gray-500">{product.barcode || product.sku || "Chưa có mã"} · {product.isActive === false ? "Ngừng bán" : `Còn: ${product.inventory?.quantity ?? 0}`}{!available && product.isActive !== false ? " · Không thể thêm" : ""}</span></span>
+                    <span className="mt-1 block text-xs text-gray-500">{product.barcode || product.sku || "Chưa có mã"} · {product.isActive === false ? "Ngừng bán" : `Còn: ${Math.max(0, (product.inventory?.quantity ?? 0) - (cart.find((item) => item.id === product.id)?.quantity || 0))}${cart.some((item) => item.id === product.id) ? ` (giỏ ${cart.find((item) => item.id === product.id).quantity})` : ""}`}{!available && product.isActive !== false ? " · Không thể thêm" : ""}</span></span>
                   <span className="shrink-0 text-right text-sm"><PosProductPrice product={product} /></span>
                 </button>;
               })}

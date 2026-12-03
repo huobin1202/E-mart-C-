@@ -23,12 +23,13 @@ import { getAllCategories } from "../../api/categoryApi";
 import { formatPrice } from "../../utils/formatPrice";
 import { checkoutPos, getCheckoutRequestId, getPosCheckout, findPosCheckoutByRequest } from "../../api/posCheckoutApi";
 import PosPaymentPanel from "../../components/orders/PosPaymentPanel";
+import PosReceipt from "../../components/orders/PosReceipt";
 import PosProductLookup from "../../components/orders/PosProductLookup";
 import PosProductPrice from "../../components/orders/PosProductPrice";
 import OrderHistoryTimeline from "../../components/orders/OrderHistoryTimeline";
 import { useAuth } from "../../hook/useAuth";
 import { paymentStatusLabels } from "../../utils/orderStatus";
-import { mergeLatestCart, hasUnavailableItems } from "../../utils/posCart";
+import { mergeLatestCart, hasUnavailableItems, getPosCartQuantity } from "../../utils/posCart";
 import { pendingCheckoutKey, readPendingCheckout, savePendingCheckout, isDefiniteCheckoutFailure } from "../../utils/posCheckoutSession";
 
 const STATUS_CONFIG = {
@@ -370,14 +371,14 @@ export default function POS() {
   const addToPosCart = (product) => {
     if (checkoutBusy.current || pendingCheckout || refreshingCart || sessionError || !canWriteOrders) return false;
     const stock = product.inventory?.quantity ?? 0;
-    if (!product.isActive || stock <= (posCart.find((item) => item.id === product.id)?.quantity || 0)) {
+    if (!product.isActive || stock <= getPosCartQuantity(posCart, product.id)) {
       showToast("Sản phẩm ngừng bán hoặc đã đạt số lượng tồn kho.", "error"); return false;
     }
     setPosCart((current) => {
-      const existing = current.find((item) => item.id === product.id);
+      const existing = current.find((item) => String(item.id) === String(product.id));
       if (existing) {
         return current.map((item) =>
-          item.id === product.id ? { ...item, quantity: Math.min(stock, item.quantity + 1), stock } : item
+          String(item.id) === String(product.id) ? { ...item, quantity: Math.min(stock, item.quantity + 1), stock } : item
         );
       }
       return [
@@ -405,14 +406,14 @@ export default function POS() {
   const updateCartQuantity = (id, delta) => {
     setPosCart((current) =>
       current
-        .map((item) => (item.id === id ? { ...item, quantity: delta > 0 ? (item.quantity >= item.stock ? item.quantity : item.quantity + delta) : item.quantity + delta } : item))
+        .map((item) => (String(item.id) === String(id) ? { ...item, quantity: delta > 0 ? (item.quantity >= item.stock ? item.quantity : item.quantity + delta) : item.quantity + delta } : item))
         .filter((item) => item.quantity > 0)
     );
   };
 
   const setCartQuantity = (id, quantity) => {
     setPosCart((current) => current.map((item) => {
-      if (item.id !== id || item.isActive === false || item.stock < 1) return item;
+      if (String(item.id) !== String(id) || item.isActive === false || item.stock < 1) return item;
       return { ...item, quantity: Math.min(item.stock, Math.max(1, Math.floor(quantity))) };
     }));
   };
@@ -447,7 +448,7 @@ export default function POS() {
   // Thanh toán đơn POS
   const showCheckoutReceipt = useCallback((order) => setReceiptOrder({
     ...order,
-    items: order.items.map((item) => ({ id: item.productId, name: item.productName, price: item.unitPrice, quantity: item.quantity })),
+    items: order.items.map((item) => ({ id: item.productId, name: item.productName, sku: item.sku, price: item.unitPrice, quantity: item.quantity, totalPrice: item.totalPrice })),
     cashGiven: order.cashReceived ?? 0,
     customer: order.customerName ? { fullName: order.customerName } : null,
   }), []);
@@ -971,11 +972,16 @@ export default function POS() {
                   <p className="py-6 text-center text-xs text-gray-500">Không có sản phẩm phù hợp với danh mục và từ khóa đã chọn.</p>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[380px] overflow-y-auto pr-1">
-                    {posProducts.map((p) => (
+                    {posProducts.map((p) => {
+                      // Tồn kho thực trừ phần đang nằm trong giỏ: số còn có thể bán thêm.
+                      const stock = p.inventory?.quantity ?? 0;
+                      const inCart = getPosCartQuantity(posCart, p.id);
+                      const available = Math.max(0, stock - inCart);
+                      return (
                       <button
                         type="button"
                         key={p.id}
-                        disabled={(p.inventory?.quantity ?? 0) <= 0 || !p.isActive}
+                        disabled={available <= 0 || !p.isActive}
                         onClick={() => {
                           playBarcodeBeep();
                           addToPosCart(p);
@@ -988,12 +994,14 @@ export default function POS() {
                         </div>
                         <div className="mt-2 flex flex-wrap justify-between items-center gap-2">
                           <span className="text-xs"><PosProductPrice product={p} /></span>
-                          <span className="text-xs font-medium text-gray-500 whitespace-nowrap">
-                            Còn: {(p.inventory?.quantity ?? 0).toLocaleString("vi-VN")}
+                          <span className={`text-xs font-medium whitespace-nowrap ${inCart > 0 ? "text-amber-700" : "text-gray-500"}`}
+                            title={inCart > 0 ? `Tồn kho ${stock.toLocaleString("vi-VN")}, đang trong giỏ ${inCart.toLocaleString("vi-VN")}` : undefined}>
+                            Còn: {available.toLocaleString("vi-VN")}{inCart > 0 && ` (giỏ ${inCart.toLocaleString("vi-VN")})`}
                           </span>
                         </div>
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1037,7 +1045,7 @@ export default function POS() {
                         <div className="min-w-0 flex-1 pr-2">
                           <div className="font-bold text-gray-800 line-clamp-1">{item.name}</div>
                           <div className="text-gray-400">{formatPrice(item.price)}</div>
-                          <div className={item.isActive === false || item.quantity > item.stock ? "font-semibold text-red-600" : "text-gray-500"}>{item.isActive === false ? "Đã ngừng bán" : `Còn: ${item.stock}`}{item.quantity > item.stock ? " · Không đủ tồn" : ""}</div>
+                          <div className={item.isActive === false || item.quantity > item.stock ? "font-semibold text-red-600" : "text-gray-500"}>{item.isActive === false ? "Đã ngừng bán" : `Tồn kho ${item.stock.toLocaleString("vi-VN")} → còn ${Math.max(0, item.stock - item.quantity).toLocaleString("vi-VN")}`}{item.quantity > item.stock ? " · Không đủ tồn" : ""}</div>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <button
@@ -1250,73 +1258,9 @@ export default function POS() {
       {/* MODAL HOÁ ĐƠN THANH TOÁN TẠI QUẦY                         */}
       {/* ========================================================= */}
       {receiptOrder && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-          <div className="max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-gray-800 font-mono text-xs">
-            <div className="text-center border-b pb-4 mb-4">
-              <h2 className="font-black text-lg text-gray-900 tracking-wider">E-MART CONVENIENCE</h2>
-              <p className="text-gray-500">Cửa hàng tiện lợi tươi ngon</p>
-              <div className="text-gray-400 mt-1">{receiptOrder.paymentStatus === "paid" ? "Số HĐ" : "Mã đơn"}: #{receiptOrder.orderNumber}</div>
-              <div className="text-gray-400">{formatDate(receiptOrder.createdAt)}</div>
-            </div>
-
-            <div className="space-y-1.5 border-b pb-3 mb-3">
-              {receiptOrder.items.map((i) => (
-                <div key={i.id} className="flex justify-between">
-                  <span className="truncate max-w-[170px]">{i.name} x{i.quantity}</span>
-                  <span className="font-bold">{formatPrice(i.price * i.quantity)}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-1 border-b pb-3 mb-3">
-              <div className="flex justify-between text-gray-500">
-                <span>Tạm tính:</span>
-                <span>{formatPrice(receiptOrder.subtotal)}</span>
-              </div>
-              {receiptOrder.pointsUsed > 0 && (
-                <div className="flex justify-between text-emerald-600 font-bold">
-                  <span>Dùng điểm:</span>
-                  <span>-{formatPrice(receiptOrder.discount)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-sm font-black text-gray-900 pt-1">
-                <span>TỔNG TIỀN:</span>
-                <span>{formatPrice(receiptOrder.totalAmount)}</span>
-              </div>
-              <div className="flex justify-between text-gray-500">
-                <span>Khách đưa:</span>
-                <span>{formatPrice(receiptOrder.cashGiven)}</span>
-              </div>
-              <div className="flex justify-between text-gray-500">
-                <span>Tiền thừa:</span>
-                <span className="font-bold">{formatPrice(receiptOrder.changeDue)}</span>
-              </div>
-            </div>
-
-            {receiptOrder.customer && (
-              <div className="bg-gray-50 p-2.5 rounded-lg mb-4 text-center">
-                <div>Khách hàng: <strong>{receiptOrder.customer.fullName}</strong></div>
-                <div className="text-emerald-700 font-bold mt-0.5">
-                  ⭐ Điểm thưởng tích thêm: +{receiptOrder.pointsEarned} điểm
-                </div>
-              </div>
-            )}
-
-            {receiptOrder.shippingAddress && <div className="mb-3 space-y-1 border-b pb-3"><p>Người nhận: {receiptOrder.recipientName || "—"}</p><p>Điện thoại: {receiptOrder.recipientPhone || "—"}</p><p className="whitespace-pre-line break-words">Địa chỉ giao hàng: {receiptOrder.shippingAddress}</p></div>}
-            {receiptOrder.note?.trim() && <p className="mb-3 whitespace-pre-line break-words"><strong>Ghi chú: </strong>{receiptOrder.note}</p>}
-            <PosPaymentPanel key={receiptOrder.id} order={receiptOrder} onChange={handleReceiptChange} />
-            <div className="text-center text-gray-400 text-xs mb-4">
-              Cảm ơn quý khách và hẹn gặp lại!
-            </div>
-
-            <button
-              onClick={closeSavedOrder}
-              className="w-full py-2.5 bg-gray-900 hover:bg-black text-white font-bold rounded-xl transition"
-            >
-              Đóng đơn hàng
-            </button>
-          </div>
-        </div>
+        <PosReceipt order={receiptOrder} onClose={closeSavedOrder}>
+          <PosPaymentPanel key={receiptOrder.id} order={receiptOrder} onChange={handleReceiptChange} />
+        </PosReceipt>
       )}
 
       {/* Detail Modal */}

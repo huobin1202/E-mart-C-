@@ -88,6 +88,14 @@ public class PurchaseOrderService
         var productIds = request.Items.Select(item => item.ProductId).ToList();
         if (await _repository.CountActiveProductsAsync(productIds) != productIds.Count)
             throw new ArgumentException("Có sản phẩm không tồn tại hoặc đã ngừng kinh doanh.");
+        // Nhập giá cao hơn hoặc bằng giá bán là bán lỗ chắc chắn (thường do gõ nhầm, vd. 50.000đ cho lon 15.000đ).
+        var products = await _repository.GetProductsForUpdateAsync(productIds);
+        var overpriced = request.Items.FirstOrDefault(item => products[item.ProductId].Price > 0 && item.ImportPrice >= products[item.ProductId].Price);
+        if (overpriced != null)
+        {
+            var product = products[overpriced.ProductId];
+            throw new ArgumentException($"Giá nhập của {product.ProductName} ({overpriced.ImportPrice:N0} ₫) phải thấp hơn giá bán ({product.Price:N0} ₫). Kiểm tra lại giá nhập hoặc cập nhật giá bán trước.");
+        }
 
         var now = DateTime.UtcNow;
         var purchaseOrder = new PurchaseOrder
@@ -121,6 +129,10 @@ public class PurchaseOrderService
         {
             if (!products.TryGetValue(detail.ProductId, out var product))
                 throw new InvalidOperationException($"Không tìm thấy sản phẩm ID {detail.ProductId}.");
+            // Giá vốn bình quân gia quyền: (tồn cũ × giá vốn cũ + số nhập × giá nhập) / tồn mới.
+            var oldStock = Math.Max(0, product.StockQuantity);
+            var oldCost = product.Cost is > 0 ? product.Cost.Value : detail.ImportPrice;
+            product.Cost = decimal.Round((oldStock * oldCost + detail.Quantity * detail.ImportPrice) / (oldStock + detail.Quantity), 2, MidpointRounding.AwayFromZero);
             product.StockQuantity += detail.Quantity;
             product.UpdatedAt = now;
             _repository.AddInventoryAdjustment(new InventoryAdjustment

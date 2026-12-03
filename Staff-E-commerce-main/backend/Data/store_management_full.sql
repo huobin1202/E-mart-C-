@@ -1226,14 +1226,30 @@ VALUES
 (3, 43, 100, 5000),
 (3, 44, 50, 35000);
 
+-- Tổng tiền phiếu nhập luôn bằng tổng thành tiền các dòng chi tiết.
+UPDATE p SET total_amount = x.total
+FROM purchase_orders p
+JOIN (SELECT purchase_order_id, SUM(quantity * unit_cost) AS total FROM purchase_order_items GROUP BY purchase_order_id) x
+  ON x.purchase_order_id = p.id;
+
+-- Giá vốn sản phẩm: lấy giá nhập gần nhất; sản phẩm chưa từng nhập lấy 70% giá bán (làm tròn trăm đồng).
+UPDATE p SET cost = COALESCE((
+    SELECT TOP (1) i.unit_cost FROM purchase_order_items i JOIN purchase_orders po ON po.id = i.purchase_order_id
+    WHERE i.product_id = p.id AND po.status = 'completed' ORDER BY po.created_at DESC, po.id DESC),
+  ROUND(p.selling_price * 0.7, -2))
+FROM products p WHERE p.cost = 0;
+
 -- ===== INVENTORY ADJUSTMENTS =====
 INSERT INTO inventory_adjustments
 (product_id, change_amount, reason, user_id, created_at)
 VALUES
+-- Chỉ phiếu nhập đã hoàn tất mới cộng kho; PO0003 còn chờ nên chưa ghi nhận.
 (1, 200, N'Nhập hàng PO0001', 2, GETUTCDATE()),
 (2, 200, N'Nhập hàng PO0001', 2, GETUTCDATE()),
+(3, 150, N'Nhập hàng PO0001', 2, GETUTCDATE()),
 (16, 100, N'Nhập hàng PO0002', 3, GETUTCDATE()),
-(42, 100, N'Nhập hàng PO0003', 2, GETUTCDATE()),
+(17, 100, N'Nhập hàng PO0002', 3, GETUTCDATE()),
+(18, 200, N'Nhập hàng PO0002', 3, GETUTCDATE()),
 (1, -2, N'Hàng hư hỏng', 3, GETUTCDATE());
 
 -- ===== PROMOTIONS =====
@@ -1242,9 +1258,9 @@ INSERT INTO promotions
 VALUES
 ('SALE10', N'Giảm 10%', 'event', 'percent', 10, N'Giảm 10% cho đơn hàng đủ điều kiện', CAST(DATEADD(month, -1, GETUTCDATE()) AS DATE), CAST(DATEADD(year, 1, GETUTCDATE()) AS DATE), 'active', 50000, NULL, 0, GETUTCDATE()),
 ('FREESHIP50K', N'Giảm 50K', 'event', 'fixed', 50000, N'Giảm 50.000 cho đơn từ 300.000', CAST(DATEADD(month, -1, GETUTCDATE()) AS DATE), CAST(DATEADD(year, 1, GETUTCDATE()) AS DATE), 'active', NULL, 500, 0, GETUTCDATE()),
-('NEWUSER', N'Khách hàng mới', 'voucher', 'percent', 20, N'Giảm 20% cho khách hàng mới', CAST(DATEADD(month, -1, GETUTCDATE()) AS DATE), CAST(DATEADD(year, 1, GETUTCDATE()) AS DATE), 'active', 100000, 1, 0, GETUTCDATE()),
+('NEWUSER', N'Khách hàng mới', 'voucher', 'percent', 20, N'Giảm 20% cho khách hàng mới', CAST(DATEADD(month, -1, GETUTCDATE()) AS DATE), CAST(DATEADD(year, 1, GETUTCDATE()) AS DATE), 'active', 100000, NULL, 0, GETUTCDATE()), -- voucher: giới hạn theo ví của từng khách, không giới hạn lượt chung
 ('SUMMER15', N'Khuyến mãi mùa hè', 'event', 'percent', 15, N'Giảm 15% mùa hè', CAST(DATEADD(month, -1, GETUTCDATE()) AS DATE), CAST(DATEADD(year, 1, GETUTCDATE()) AS DATE), 'active', 100000, 1000, 0, GETUTCDATE()),
-('VIP100K', N'Khách VIP', 'voucher', 'fixed', 100000, N'Giảm 100.000 cho khách VIP', CAST(DATEADD(month, -1, GETUTCDATE()) AS DATE), CAST(DATEADD(year, 1, GETUTCDATE()) AS DATE), 'active', NULL, 200, 0, GETUTCDATE()),
+('VIP100K', N'Khách VIP', 'voucher', 'fixed', 100000, N'Giảm 100.000 cho khách VIP', CAST(DATEADD(month, -1, GETUTCDATE()) AS DATE), CAST(DATEADD(year, 1, GETUTCDATE()) AS DATE), 'active', NULL, NULL, 0, GETUTCDATE()),
 ('PROD15', N'Giảm 15% Coca/Pepsi', 'product', 'percent', 15, N'Giảm 15% cho một số sản phẩm đồ uống', CAST(DATEADD(month, -1, GETUTCDATE()) AS DATE), CAST(DATEADD(year, 1, GETUTCDATE()) AS DATE), 'active', 100000, 500, 0, GETUTCDATE());
 
 -- Chi tiết event promotion
@@ -1377,13 +1393,41 @@ VALUES
 (29, 28, 1, 25000.00, 25000.00, GETUTCDATE()),
 (30, 25, 1, 250000.00, 250000.00, GETUTCDATE());
 
+-- Đơn giá trên đơn mẫu = giá bán hiện hành của sản phẩm; thành tiền dòng = số lượng × đơn giá.
+UPDATE oi SET unit_price = p.selling_price, total_price = oi.quantity * p.selling_price
+FROM order_items oi JOIN products p ON p.id = oi.product_id;
+
+-- Tính lại tiền đơn mẫu từ chi tiết: tạm tính = tổng dòng, khuyến mãi chỉ áp dụng khi đủ
+-- giá trị tối thiểu và không vượt mức giảm tối đa, thành tiền = tạm tính - giảm giá.
+UPDATE o SET subtotal = x.total
+FROM [orders] o
+JOIN (SELECT order_id, SUM(total_price) AS total FROM order_items GROUP BY order_id) x ON x.order_id = o.id;
+
+UPDATE o SET
+  promotion_id = CASE WHEN o.subtotal >= ISNULL(ip.min_invoice_amount, 0) THEN o.promotion_id END,
+  discount = CASE
+    WHEN o.subtotal < ISNULL(ip.min_invoice_amount, 0) THEN 0
+    WHEN p.discount_type = 'percent' THEN
+      CASE WHEN p.max_discount IS NOT NULL AND ROUND(o.subtotal * p.discount_value / 100, 0) > p.max_discount
+           THEN p.max_discount ELSE ROUND(o.subtotal * p.discount_value / 100, 0) END
+    WHEN p.discount_value > o.subtotal THEN o.subtotal
+    ELSE p.discount_value END
+FROM [orders] o
+JOIN promotions p ON p.id = o.promotion_id
+LEFT JOIN invoice_promotions ip ON ip.promotion_id = p.id;
+
+UPDATE [orders] SET discount = 0 WHERE promotion_id IS NULL;
+UPDATE [orders] SET total_amount = subtotal - discount;
+
 -- Seed invoice snapshots after the sample orders and their items have been inserted.
 INSERT INTO invoices (order_id, invoice_number, invoice_status, payment_status, payment_method,
-  customer_name, customer_phone, customer_email, customer_address, subtotal, discount_amount, total_amount, issued_at, updated_at)
+  customer_name, customer_phone, customer_email, customer_address, subtotal, discount_amount, total_amount, issued_at, updated_at,
+  customer_id, employee_id)
 SELECT o.id, CONCAT('INV-', FORMAT(o.id, '000')), 'issued', o.payment_status, o.payment_method,
   COALESCE(c.full_name,N'Khách lẻ'), c.phone, c.email, c.address,
-  o.subtotal, o.discount, o.total_amount, o.created_at, o.updated_at
-FROM [orders] o LEFT JOIN customers c ON c.id=o.customer_id
+  o.subtotal, o.discount, o.total_amount, o.created_at, o.updated_at,
+  o.customer_id, u.employee_id
+FROM [orders] o LEFT JOIN customers c ON c.id=o.customer_id LEFT JOIN users u ON u.id=o.user_id
 WHERE o.status IN ('processing','completed') OR o.payment_status='paid';
 
 INSERT INTO invoice_items (invoice_id, product_id, product_name, sku, quantity, unit_price, total_price)
@@ -1430,9 +1474,12 @@ VALUES
 (29, 782000.00, 'cash', NULL, 'completed', GETUTCDATE()),
 (30, 1050000.00, 'card', NULL, 'completed', GETUTCDATE());
 
-
-
-
+-- Số tiền thanh toán khớp đúng thành tiền đơn hàng.
+UPDATE pm SET amount = o.total_amount
+FROM payments pm JOIN [orders] o ON o.id = pm.order_id;
+-- Số lượt đã dùng của khuyến mãi = số đơn (chưa hủy) áp dụng khuyến mãi đó.
+UPDATE pr SET used_count = (SELECT COUNT(*) FROM [orders] o WHERE o.promotion_id = pr.id AND o.status <> 'cancelled')
+FROM promotions pr;
     INSERT INTO dbo.authorization_migrations(name) VALUES ('demo-data-v1');
 END;
 IF OBJECT_ID(N'dbo.invoice_items', N'U') IS NULL

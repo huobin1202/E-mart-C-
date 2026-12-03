@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import FinancialBarChart from './FinancialBarChart';
 import PivotBarChart from './PivotBarChart';
+import TopProductsByQuarter from './TopProductsByQuarter';
 import { useLatestRequest } from '../../hook/useLatestRequest';
-import { MAX_YEAR_SPAN, currentQuarter, financialSeries, formatViDate, validateDateRange, yearRange, yearsWithData } from '../../utils/reportPeriods';
+import { MAX_YEAR_SPAN, currentQuarter, financialSeries, formatViDate, validateDateRange, yearRange } from '../../utils/reportPeriods';
 import { invoiceStatistics, vietnamToday } from '../../api/invoiceStatisticsApi';
 import { getAllCategories } from '../../api/categoryApi';
 import './invoiceReports.css';
@@ -63,7 +64,8 @@ export default function InvoiceReports() {
   const [selection, setSelection] = useState(defaultSelection);
   const [draftRange, setDraftRange] = useState({ from: defaultSelection.from, to: defaultSelection.to, period: 'quarter' });
   const [rangeError, setRangeError] = useState('');
-  const [years, setYears] = useState([initial.year]);
+  // Keep every supported year available, including years with no transactions.
+  const [years] = useState(() => Array.from({ length: MAX_YEAR_SPAN + 1 }, (_, i) => initial.year - i));
   const [applied, setApplied] = useState(null);
   const [report, setReport] = useState(null);
   const [reportStatus, setReportStatus] = useState('loading');
@@ -121,10 +123,6 @@ export default function InvoiceReports() {
 
   useEffect(() => {
     apply(defaultSelection, false);
-    // Years that have data: one yearly request over the longest span the backend allows.
-    invoiceStatistics({ from: `${initial.year - MAX_YEAR_SPAN}-01-01`, to: today, period: 'year' })
-      .then(result => setYears(yearsWithData(findFinancial(result), initial.year)))
-      .catch(() => setYears(Array.from({ length: 5 }, (_, i) => initial.year - i)));
     getAllCategories().then(setCategories).catch(() => setCategoryError('Không tải được danh mục. Vui lòng tải lại trang.'));
     // Runs once on open; later loads are triggered by the filter controls.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -210,6 +208,7 @@ export default function InvoiceReports() {
       </div>
       <p className="report-policy">{report.policy}</p>
       {report.invoiceCount === 0 && <p>Không có hóa đơn đủ điều kiện trong khoảng thời gian đã chọn.</p>}
+      <TopProductsByQuarter years={years} defaultYear={isQuarter ? selection.year : initial.year} todayIso={today} />
       {report.tables.map(table => <section key={table.title} className="report-table-section">
         <div className="report-screen-only">
           {table.title.startsWith('Sản phẩm') && <PivotBarChart table={table} />}

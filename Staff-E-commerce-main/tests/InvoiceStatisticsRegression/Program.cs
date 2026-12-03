@@ -88,7 +88,7 @@ using (var workbook = new ExcelPackage(new MemoryStream(filteredExcel.FileConten
 {
     var sheet = workbook.Workbook.Worksheets[2];
     Check(sheet.Cells[6,1].Text == "P1" && sheet.Cells[7,1].Text == "Tổng cộng" && sheet.Cells[7,6].GetValue<decimal>() == 33.34m, "Workbook exports only filtered rows with reconciled totals");
-    Check(sheet.Cells[4,1].Text.Contains("sku-a") && sheet.Cells[4,1].Text.Contains("Giá bán giảm dần"), "Workbook includes filter and sort metadata");
+    Check(sheet.Cells[4,1].Text.Contains("sku-a") && sheet.Cells[4,1].Text.Contains("Giá thực thu bình quân giảm dần"), "Workbook includes filter and sort metadata");
 }
 var sortedExcel = (FileContentResult)await controller.InvoiceStatistics(service, new(2025,1,1), new(2025,12,31), "quarter", "xlsx", catalogSnapshot.Id, productSort: "price_desc");
 using (var workbook = new ExcelPackage(new MemoryStream(sortedExcel.FileContents)))

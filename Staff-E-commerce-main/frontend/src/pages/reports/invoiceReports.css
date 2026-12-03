@@ -102,3 +102,43 @@
 .product-report-sidebar { min-width:0; position:sticky; top:16px; }
 .product-report-sidebar > section { width:100%; max-width:none; }
 @media (max-width:800px) { .product-report-layout.has-chart { grid-template-columns:minmax(0,1fr); } .product-report-sidebar { position:static; } }
+
+/* Top 10 sản phẩm theo quý */
+.top-products { margin:20px 0; }
+.top-products-head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px 24px; margin-bottom:14px; }
+.top-products-head h2 { margin:0 0 4px; }
+.top-products-head .report-note { font-size:13px; margin:0; max-width:62ch; }
+.top-products-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; }
+.top-products-filters label, .top-products-rank { display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:500; color:var(--color-gray-700); }
+.top-products-kpis { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+.top-products-kpis strong { font-variant-numeric:tabular-nums; }
+.top-products-chart { margin:4px 0 16px; min-width:0; }
+.top-products-chart figcaption { font-size:12px; margin-top:4px; }
+.top-products-skeleton { height:320px; }
+.top-products-empty { padding:32px 0; text-align:center; }
+.top-products-tooltip { min-width:220px; padding:10px 12px; background:white; border:1px solid var(--color-gray-200); border-radius:8px; box-shadow:0 4px 12px rgb(0 0 0 / .08); font-size:12px; color:var(--color-gray-700); }
+.top-products-tooltip > strong { display:block; color:var(--color-gray-900); font-size:13px; }
+.top-products-tooltip dl { margin:8px 0 0; display:grid; gap:3px; }
+.top-products-tooltip dl > div { display:flex; justify-content:space-between; gap:16px; }
+.top-products-tooltip dt { display:flex; align-items:center; gap:6px; }
+.top-products-tooltip dt i { width:10px; height:10px; border-radius:2px; display:inline-block; }
+.top-products-tooltip dd { margin:0; font-variant-numeric:tabular-nums; }
+.top-products-tooltip .is-ranked { font-weight:600; color:var(--color-gray-900); }
+.top-products-tooltip .is-total { border-top:1px solid var(--color-gray-200); padding-top:4px; margin-top:2px; font-weight:700; color:var(--color-gray-900); }
+.top-products-muted { display:block; font-size:12px; font-weight:400; color:var(--color-gray-500); }
+.top-products-table td, .top-products-table tfoot td { font-variant-numeric:tabular-nums; }
+.invoice-report .top-products-table .top-rank { text-align:center; min-width:0; width:3.5rem; }
+.top-rank-badge { display:inline-flex; width:26px; height:26px; align-items:center; justify-content:center; border-radius:999px; background:var(--color-gray-100); color:var(--color-gray-700); font-weight:600; }
+.top-rank-badge.is-podium { background:var(--color-primary-100, #e0e7ff); color:var(--color-primary-700, #4338ca); }
+.top-products-name { font-weight:600; color:var(--color-gray-900); }
+.invoice-report .top-products-table th.is-ranked, .invoice-report .top-products-table td.is-ranked { background:var(--color-primary-50, #eef2ff); }
+.invoice-report .top-products-table thead th.is-ranked { color:var(--color-primary-700, #4338ca); }
+.top-products-unit { font-size:12px; margin-top:8px; }
+/* Bảng Top 10 trải hết chiều ngang khung; tên sản phẩm căn trái, số căn phải. */
+.invoice-report .top-products-table.report-scroll { width:auto; max-height:none; }
+.invoice-report .top-products-table table { width:100%; }
+.invoice-report .top-products-table th:nth-child(2) { text-align:left; white-space:normal; min-width:12rem; }
+@media print {
+  .top-products { break-inside:avoid; border:none; padding:0; }
+  .top-products-filters, .top-products-chart figcaption { display:none; }
+}

@@ -14,6 +14,7 @@ public sealed class PosCheckoutRepository
     public Task<Order?> GetPosOrderForDisplayAsync(int id) => _context.Orders.AsNoTracking()
         .Include(o => o.User)
         .Include(o => o.Customer)
+        .Include(o => o.Invoice)
         .Include(o => o.OrderItems).ThenInclude(i => i.Product)
         .SingleOrDefaultAsync(o => o.Id == id && o.OrderType == "pos");
 

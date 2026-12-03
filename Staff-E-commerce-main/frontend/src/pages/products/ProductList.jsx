@@ -15,17 +15,23 @@ import { useRealtimeNotifications } from "../../hooks/useRealtimeNotifications";
 import TableDisplayControls from "../../components/ui/TableDisplayControls";
 import TableScroll from "../../components/ui/TableScroll";
 
-function ProductThumbnail({ imagePath, name }) {
-  const [failedSource, setFailedSource] = useState(null);
-  let source = "";
-  if (imagePath?.trim()) {
-    try { source = new URL(imagePath.trim(), `${new URL(BASE_URL).origin}/`).href; }
-    catch { source = ""; }
-  }
+function ProductThumbnail({ imagePath, name, productId }) {
+  const [failedSources, setFailedSources] = useState([]);
+  const fallbackPath = productId === 1
+    ? "/assets/images/products/drink-lineup.jpg"
+    : productId ? `/assets/images/products/product-${productId}.svg` : "";
+  const imageCandidates = [imagePath?.trim(), fallbackPath];
+  const sources = imageCandidates.map((path) => {
+    if (!path) return "";
+    try { return new URL(path, `${new URL(BASE_URL).origin}/`).href; }
+    catch { return ""; }
+  }).filter((source, index, all) => source && all.indexOf(source) === index);
+  const source = sources.find((candidate) => !failedSources.includes(candidate));
+  useEffect(() => setFailedSources([]), [imagePath, productId]);
   return (
     <div className="product-thumbnail flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
-      {source && failedSource !== source ? (
-        <img src={source} alt={name} loading="lazy" className="h-full w-full object-contain" onError={() => setFailedSource(source)} />
+      {source ? (
+        <img src={source} alt={name} loading="lazy" className="h-full w-full object-contain" onError={() => setFailedSources((previous) => [...previous, source])} />
       ) : <span title="Chưa có ảnh sản phẩm" role="img" aria-label="Chưa có ảnh sản phẩm"><ImageOff size={22} className="text-gray-400" /></span>}
     </div>
   );
@@ -647,7 +653,7 @@ export default function ProductList() {
                     </td>
                     <td className="px-4 py-3">
                       <button type="button" onClick={(event) => { event.stopPropagation(); openModal("view", p); }} aria-label={`Xem chi tiết ${getName(p)}`} className="block rounded-lg focus-visible:outline-2 focus-visible:outline-primary-600">
-                        <ProductThumbnail imagePath={p.imageUrl || p.image_url || (p.id ? `/assets/images/products/product-${p.id}.jpg` : "")} name={getName(p)} />
+                        <ProductThumbnail imagePath={p.imageUrl || p.image_url || ""} productId={p.id} name={getName(p)} />
                       </button>
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-800">
