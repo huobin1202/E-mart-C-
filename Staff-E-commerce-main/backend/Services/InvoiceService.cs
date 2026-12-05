@@ -33,6 +33,7 @@ public sealed class InvoiceService
             return null;
 
         var now = DateTime.UtcNow;
+        var orderContact = OrderDeliveryDetails.FromOrder(order);
         var invoice = new Invoice
         {
             OrderId = order.Id,
@@ -43,9 +44,9 @@ public sealed class InvoiceService
             PaymentStatus = order.PaymentStatus,
             PaymentMethod = order.PaymentMethod,
             CustomerName = order.Customer?.FullName ?? "Khách lẻ",
-            CustomerPhone = order.Customer?.Phone,
+            CustomerPhone = order.Customer?.Phone ?? orderContact.Phone,
             CustomerEmail = order.Customer?.Email,
-            CustomerAddress = order.Customer?.Address,
+            CustomerAddress = order.Customer?.Address ?? orderContact.Address,
             Subtotal = order.Subtotal,
             DiscountAmount = order.Discount,
             TotalAmount = order.TotalAmount,
@@ -207,9 +208,9 @@ public sealed class InvoiceService
             FeeAmount = invoice.ShippingFee,
             TotalAmount = invoice.TotalAmount,
             CustomerName = invoice.CustomerName,
-            CustomerPhone = invoice.CustomerPhone,
+            CustomerPhone = invoice.CustomerPhone ?? delivery?.Phone,
             CustomerEmail = invoice.CustomerEmail,
-            CustomerAddress = invoice.CustomerAddress,
+            CustomerAddress = invoice.CustomerAddress ?? delivery?.Address,
             RecipientName = delivery?.Name,
             RecipientPhone = delivery?.Phone,
             ShippingAddress = delivery?.Address,

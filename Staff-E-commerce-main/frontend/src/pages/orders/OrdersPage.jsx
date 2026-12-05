@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import OrdersForm from "../../components/orders/OrderForm";
 import OrderTable from "../../components/orders/OrderTable";
@@ -7,13 +7,20 @@ import { useDebouncedSearch } from "../../hook/useDebouncedSearch";
 import { orderStatusLabels } from "../../utils/orderStatus";
 import { useRealtimeNotifications } from "../../hooks/useRealtimeNotifications";
 import TableDisplayControls from "../../components/ui/TableDisplayControls";
+import { getInvoice } from "../../api/invoiceApi";
+import InvoicePrintDocument from "../../components/orders/InvoicePrintDocument";
+import { useAuth } from "../../hook/useAuth";
 
 export default function OrdersPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { permissions } = useAuth();
   const openedOrderRef = useRef(null);
   const [searchInput, setSearchInput] = useState("");
   const [compact, setCompact] = useState(true);
+  const [invoiceToPrint, setInvoiceToPrint] = useState(null);
+  const [printingOrderId, setPrintingOrderId] = useState(null);
+  const [printError, setPrintError] = useState("");
   const {
     currentOrder, closeOrderModal, listOrders, currentPage, totalPages, setCurrentPage, pageSize, setPageSize,
     selectedStatus, setSelectedStatus, selectedStartDate, setSelectedStartDate,
@@ -50,6 +57,18 @@ export default function OrdersPage() {
     if (currentOrder?.id === orderId) closeOrderModal();
     else showOrderById(orderId);
   };
+  const handlePrintInvoice = useCallback(async (orderId) => {
+    setPrintingOrderId(orderId);
+    setPrintError("");
+    try {
+      setInvoiceToPrint(await getInvoice(orderId));
+    } catch (error) {
+      setPrintError(error.message || "Không tải được hóa đơn.");
+    } finally {
+      setPrintingOrderId(null);
+    }
+  }, []);
+  const clearPrintedInvoice = useCallback(() => setInvoiceToPrint(null), []);
   const showDetail = Boolean(currentOrder || opening);
   return <section className="space-y-4">
     <h1 className="text-2xl font-bold text-gray-900">Lịch sử đơn hàng</h1>
@@ -62,13 +81,15 @@ export default function OrdersPage() {
       <button disabled={loading} onClick={loadOrdersAdvanced} className="rounded-lg border px-4 py-2 disabled:opacity-50">Làm mới</button>
     </div>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
+    {printError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{printError}</p>}
     <TableDisplayControls pageSize={pageSize} compact={compact} onCompactChange={setCompact} disabled={loading}
       onPageSizeChange={(size) => { setPageSize(size); setCurrentPage(1); }} />
     <div className={`grid items-start gap-3 ${showDetail ? "xl:grid-cols-[minmax(0,1.5fr)_minmax(360px,1fr)]" : "grid-cols-1"}`}>
       <div className="min-w-0">
-        <OrderTable compact={compact} pageSize={pageSize} selectedOrderId={currentOrder?.id} listOrders={listOrders} showOrder={toggleOrderDetail} loading={loading} currentPage={currentPage} totalPages={totalPages} onPrev={() => setCurrentPage((p) => Math.max(1, p - 1))} onNext={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} />
+        <OrderTable compact={compact} pageSize={pageSize} selectedOrderId={currentOrder?.id} listOrders={listOrders} showOrder={toggleOrderDetail} printInvoice={handlePrintInvoice} printingOrderId={printingOrderId} canPrintInvoice={permissions.includes("invoices.read")} loading={loading} currentPage={currentPage} totalPages={totalPages} onPrev={() => setCurrentPage((p) => Math.max(1, p - 1))} onNext={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} />
       </div>
       {showDetail && <OrdersForm currentOrder={currentOrder} loading={opening} onClose={closeOrderModal} />}
     </div>
+    <InvoicePrintDocument invoice={invoiceToPrint} onPrinted={clearPrintedInvoice} />
   </section>;
 }

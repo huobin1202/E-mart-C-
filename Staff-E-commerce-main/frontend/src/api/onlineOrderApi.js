@@ -36,7 +36,7 @@ export async function rejectOnlineOrder(orderId, reason = '') {
   });
 }
 
-// Hoàn thành giao hàng (processing -> completed)
+// Hoàn tất đơn (processing -> completed)
 export async function deliverOnlineOrder(orderId) {
   return request(`/orders/${orderId}/deliver`, { method: 'POST' });
 }

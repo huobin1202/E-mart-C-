@@ -9,7 +9,7 @@ const operations = {
   CREATE: "Tạo", CREATE_TEMP: "Tạo đơn tạm", UPDATE: "Cập nhật", DELETE: "Xóa",
   CHECKOUT: "Chốt đơn hàng", ADD_ITEMS: "Thêm mặt hàng vào đơn", REMOVE_ITEMS: "Xóa mặt hàng của đơn", CONFIRM_PAYMENT: "Xác nhận thanh toán",
   CONFIRM_CASH: "Xác nhận tiền mặt", CONFIRM_TRANSFER: "Xác nhận chuyển khoản",
-  CONFIRM: "Xác nhận", CANCEL: "Hủy", REJECT: "Từ chối", DELIVER: "Xác nhận giao hàng",
+  CONFIRM: "Xác nhận", CANCEL: "Hủy", REJECT: "Từ chối", DELIVER: "Hoàn tất đơn",
   REFUND: "Xác nhận hoàn tiền", COMPLETE: "Hoàn tất", CREATE_PAYMENT_LINK: "Tạo liên kết thanh toán",
   PAYMENT_CALLBACK: "Tiếp nhận thông báo thanh toán", SIMULATE_PAYMENT: "Thực hiện thanh toán giả lập",
   APPLY_PROMOTION: "Áp dụng khuyến mãi", CLAIM: "Nhận voucher", ADJUST: "Điều chỉnh tồn kho",

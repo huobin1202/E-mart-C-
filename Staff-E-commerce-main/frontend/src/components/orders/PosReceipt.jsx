@@ -72,7 +72,6 @@ export default function PosReceipt({ order, children, onClose }) {
               Điểm thưởng tích thêm: +{order.pointsEarned} điểm
             </p>
           )}
-          {order.shippingAddress && <div className="mb-3 space-y-1 border-b border-dashed pb-3"><p>Người nhận: {order.recipientName || "—"}</p><p>Điện thoại: {order.recipientPhone || "—"}</p><p className="whitespace-pre-line break-words">Địa chỉ giao hàng: {order.shippingAddress}</p></div>}
           {order.note?.trim() && <p className="mb-3 whitespace-pre-line break-words"><strong>Ghi chú: </strong>{order.note}</p>}
           <p className="mb-3 text-center text-gray-500">Cảm ơn quý khách và hẹn gặp lại!</p>
         </div>

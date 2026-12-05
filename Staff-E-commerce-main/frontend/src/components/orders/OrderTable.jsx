@@ -1,5 +1,6 @@
 import { formatPrice } from "../../utils/formatPrice";
 import { orderStatusBadgeClass, orderStatusText, paymentMethodLabels } from "../../utils/orderStatus";
+import { Printer } from "lucide-react";
 import TableScroll from "../ui/TableScroll";
 
 
@@ -13,9 +14,10 @@ const columns = [
   { label: "Trạng thái", align: "text-center" },
   { label: "Thanh toán", align: "text-center" },
   { label: "Nhân viên", align: "text-left" },
+  { label: "Hóa đơn", align: "text-center" },
 ];
 
-export default function OrderTable({ showOrder, selectedOrderId, listOrders, loading, currentPage, totalPages, onPrev, onNext, pageSize, compact = true }) {
+export default function OrderTable({ showOrder, printInvoice, printingOrderId, canPrintInvoice, selectedOrderId, listOrders, loading, currentPage, totalPages, onPrev, onNext, pageSize, compact = true }) {
   const empty = !listOrders.length;
   return <section className="overflow-hidden rounded-xl border bg-white shadow-sm">
     <TableScroll resetKey={`${currentPage}-${pageSize}`} busy={loading && !empty}><table className="management-table w-full table-auto text-sm" data-compact={compact}><thead className="bg-gray-50"><tr>
@@ -30,6 +32,7 @@ export default function OrderTable({ showOrder, selectedOrderId, listOrders, loa
         <td className="whitespace-nowrap px-4 py-3 text-center"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${orderStatusBadgeClass(order.status)}`}>{orderStatusText(order)}</span></td>
         <td className="px-4 py-3 text-center">{paymentMethodLabels[order.paymentMethod] || order.paymentMethod || "Chưa xác định"}</td>
         <td className="px-4 py-3">{order.userName || "Chưa phân công"}</td>
+        <td className="whitespace-nowrap px-4 py-3 text-center">{canPrintInvoice && ["processing", "completed"].includes(order.status) && <button type="button" aria-label={`In hóa đơn đơn ${order.orderNumber}`} onClick={(event) => { event.stopPropagation(); printInvoice(order.id); }} disabled={printingOrderId === order.id} className="inline-flex items-center gap-1 rounded-lg border border-primary-200 bg-white px-3 py-1.5 text-primary-700 hover:bg-primary-50 disabled:opacity-50"><Printer size={15} aria-hidden="true" />{printingOrderId === order.id ? "Đang tải" : "In"}</button>}</td>
       </tr>)}
     </tbody></table></TableScroll>
     <footer className="flex items-center justify-between border-t px-3 py-2 text-sm"><button disabled={loading || currentPage <= 1} onClick={onPrev} className="min-h-8 rounded border px-3 py-1 disabled:opacity-40">Trước</button><span>Trang {currentPage} / {totalPages}</span><button disabled={loading || currentPage >= totalPages} onClick={onNext} className="min-h-8 rounded border px-3 py-1 disabled:opacity-40">Sau</button></footer>

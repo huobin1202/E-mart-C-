@@ -1,5 +1,5 @@
 export const orderStatusLabels = {
-  pending: "Chờ xử lý", processing: "Đang xử lý", delivering: "Đang giao hàng",
+  pending: "Chờ xử lý", processing: "Đang xử lý", delivering: "Đang xử lý",
   completed: "Hoàn thành", cancelled: "Đã hủy", refunded: "Đã hoàn tiền",
 };
 export const paymentStatusLabels = {

@@ -1,7 +1,7 @@
 // src/pages/pos/POS.jsx
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
-import { X } from "lucide-react";
+import { Printer, X } from "lucide-react";
 import * as signalR from "@microsoft/signalr";
 import {
   getOnlineOrders,
@@ -24,6 +24,7 @@ import { formatPrice } from "../../utils/formatPrice";
 import { checkoutPos, getCheckoutRequestId, getPosCheckout, findPosCheckoutByRequest } from "../../api/posCheckoutApi";
 import PosPaymentPanel from "../../components/orders/PosPaymentPanel";
 import PosReceipt from "../../components/orders/PosReceipt";
+import InvoicePrintDocument from "../../components/orders/InvoicePrintDocument";
 import PosProductLookup from "../../components/orders/PosProductLookup";
 import PosProductPrice from "../../components/orders/PosProductPrice";
 import OrderHistoryTimeline from "../../components/orders/OrderHistoryTimeline";
@@ -148,6 +149,8 @@ export default function POS() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [toast, setToast] = useState(null);
+  const [invoiceToPrint, setInvoiceToPrint] = useState(null);
+  const [printingInvoiceId, setPrintingInvoiceId] = useState(null);
 
   // Real-time alert banner
   const [realtimeAlert, setRealtimeAlert] = useState(null);
@@ -231,6 +234,19 @@ export default function POS() {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3500);
   };
+
+  const handlePrintInvoice = async (orderId) => {
+    setPrintingInvoiceId(orderId);
+    try {
+      const invoice = await request(`/invoice/${orderId}`);
+      setInvoiceToPrint(invoice);
+    } catch (error) {
+      showToast(error.message || "Không tải được hóa đơn.", "error");
+    } finally {
+      setPrintingInvoiceId(null);
+    }
+  };
+  const clearPrintedInvoice = useCallback(() => setInvoiceToPrint(null), []);
 
   // Debounce search online orders
   useEffect(() => {
@@ -540,10 +556,10 @@ export default function POS() {
     try {
       await deliverOnlineOrder(orderId);
       if (detailOrder?.id === orderId) setDetailOrder(await request(`/orders/online/${orderId}`));
-      showToast("Đã hoàn thành giao hàng & tích điểm cho khách!");
+      showToast("Đã hoàn tất đơn và tích điểm cho khách!");
       fetchOrders(page, true);
     } catch (err) {
-      showToast(err.message || "Lỗi giao hàng", "error");
+      showToast(err.message || "Không thể hoàn tất đơn.", "error");
     } finally {
       setActionLoading(false);
     }
@@ -556,7 +572,7 @@ export default function POS() {
     try {
       await confirmOnlineTransfer(orderId, reference.trim());
       if (detailOrder?.id === orderId) setDetailOrder(await request(`/orders/online/${orderId}`));
-      showToast("Đã ghi nhận chuyển khoản. Đơn có thể giao hàng.");
+      showToast("Đã ghi nhận chuyển khoản. Đơn có thể hoàn tất.");
       fetchOrders(page, true);
     } catch (err) {
       showToast(err.message || "Không ghi nhận được chuyển khoản", "error");
@@ -740,7 +756,7 @@ export default function POS() {
               {[
                 { label: "Tổng đơn online", value: meta.totalItems, color: "border-primary-500", text: "text-primary-700" },
                 { label: "Chờ xác nhận", value: pendingCount, color: "border-amber-500", text: "text-amber-700" },
-                { label: "Đang giao / xử lý", value: processingCount, color: "border-primary-500", text: "text-primary-700" },
+                { label: "Đang xử lý", value: processingCount, color: "border-primary-500", text: "text-primary-700" },
                 { label: "Cần phục vụ gấp", value: pendingCount, color: "border-red-500", text: "text-red-700" },
               ].map((s) => (
                 <div key={s.label} className={`bg-white rounded-2xl p-4 shadow-sm border-l-4 ${s.color}`}>
@@ -852,11 +868,24 @@ export default function POS() {
                       <div className="text-xl font-black text-gray-900">{formatPrice(o.totalAmount)}</div>
                       <div className="flex gap-2 flex-wrap" onClick={(event) => event.stopPropagation()}>
                         <button
+                          type="button"
                           onClick={() => setDetailOrder(o)}
+                          aria-label={`Xem chi tiết đơn ${o.orderNumber}`}
+                          title="Xem chi tiết"
                           className="px-3 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold transition"
                         >
                           👁️ Chi tiết
                         </button>
+                        {permissions.includes("invoices.read") && ["processing", "completed"].includes(o.status) && (
+                          <button
+                            type="button"
+                            onClick={() => handlePrintInvoice(o.id)}
+                            disabled={printingInvoiceId === o.id}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs bg-primary-50 hover:bg-primary-100 text-primary-700 rounded-lg font-semibold transition disabled:opacity-50"
+                          >
+                            <Printer size={14} aria-hidden="true" /> {printingInvoiceId === o.id ? "Đang tải..." : "In hóa đơn"}
+                          </button>
+                        )}
                         {o.status === "pending" && (
                           <>
                             <button
@@ -891,7 +920,7 @@ export default function POS() {
                             disabled={actionLoading || !canWriteOrders || (o.paymentMethod !== "cash" && o.paymentStatus !== "paid")}
                             className="px-3 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold shadow-sm transition disabled:opacity-50"
                           >
-                            🚀 Giao thành công
+                            ✓ Hoàn tất đơn
                           </button>
                         )}
                       </div>
@@ -1253,6 +1282,7 @@ export default function POS() {
           </fieldset>
         )}
       </div>
+      <InvoicePrintDocument invoice={invoiceToPrint} onPrinted={clearPrintedInvoice} />
 
       {/* ========================================================= */}
       {/* MODAL HOÁ ĐƠN THANH TOÁN TẠI QUẦY                         */}
@@ -1279,11 +1309,8 @@ export default function POS() {
 
               <div className="grid min-w-0 items-start gap-5 md:grid-cols-2 md:gap-6">
               <section className="min-w-0 rounded-xl bg-gray-50 p-4">
-                <h3 className="mb-3 text-sm font-bold text-gray-800">Thông tin người nhận</h3>
+                <h3 className="mb-3 text-sm font-bold text-gray-800">Thông tin đơn hàng</h3>
                 <div className="space-y-2 text-sm [overflow-wrap:anywhere] md:max-h-[28vh] md:overflow-y-auto">
-                <div><span className="text-gray-500">Tên người nhận:</span> <strong>{detailOrder.recipientName || "Chưa xác định"}</strong></div>
-                <div><span className="text-gray-500">Số điện thoại người nhận:</span> {detailOrder.recipientPhone || "Chưa xác định"}</div>
-                <div className="whitespace-pre-line break-words"><span className="text-gray-500">Địa chỉ giao hàng:</span> {detailOrder.shippingAddress || "Chưa xác định"}</div>
                 <div>
                   <span className="text-gray-500">Thanh toán:</span>{" "}
                   <strong>{detailOrder.paymentMethod === "e_wallet" ? "Ví MoMo" : detailOrder.paymentMethod === "card" ? "Chuyển khoản QR" : "COD (Tiền mặt)"}</strong>
@@ -1325,14 +1352,15 @@ export default function POS() {
                 </div>
               </div>
               <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+                {permissions.includes("invoices.read") && ["processing", "completed"].includes(detailOrder.status) && <button type="button" disabled={printingInvoiceId === detailOrder.id} onClick={() => handlePrintInvoice(detailOrder.id)} className="inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-4 py-2 text-sm font-semibold text-primary-700 disabled:opacity-50"><Printer size={15} aria-hidden="true" />{printingInvoiceId === detailOrder.id ? "Đang tải..." : "In hóa đơn"}</button>}
                 {detailOrder.paymentMethod === "card" && detailOrder.paymentStatus === "pending" && ["pending", "processing"].includes(detailOrder.status) && <button disabled={actionLoading || !canWritePayments} onClick={() => handleConfirmTransfer(detailOrder.id)} className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Đã nhận chuyển khoản</button>}
                 {detailOrder.status === "pending" && <button disabled={actionLoading || !canWriteOrders} onClick={() => handleConfirm(detailOrder.id)} className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Xác nhận nhận đơn</button>}
                 {detailOrder.status === "processing" && <button disabled={actionLoading || !canWriteOrders || (detailOrder.paymentMethod !== "cash" && detailOrder.paymentStatus !== "paid")} onClick={() => {
-                  if (window.confirm(detailOrder.paymentMethod === "cash" ? `Xác nhận đã giao hàng và thu đủ ${formatPrice(detailOrder.totalAmount)} tiền COD?` : "Xác nhận đã giao hàng thành công?")) handleDeliver(detailOrder.id);
-                }} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{detailOrder.paymentMethod === "cash" ? "Đã giao và thu đủ tiền COD" : "Hoàn tất giao hàng"}</button>}
+                  if (window.confirm(detailOrder.paymentMethod === "cash" ? `Xác nhận hoàn tất đơn và thu đủ ${formatPrice(detailOrder.totalAmount)} tiền COD?` : "Xác nhận hoàn tất đơn?")) handleDeliver(detailOrder.id);
+                }} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{detailOrder.paymentMethod === "cash" ? "Hoàn tất đơn và thu tiền COD" : "Hoàn tất đơn"}</button>}
                 {["pending", "processing"].includes(detailOrder.status) && <button disabled={actionLoading || !canWriteOrders} onClick={() => openReject(detailOrder.id)} className="rounded-lg border border-red-300 px-4 py-2 text-sm text-red-700 disabled:opacity-50">Hủy đơn</button>}
               </div>
-              {detailOrder.status === "processing" && detailOrder.paymentMethod !== "cash" && detailOrder.paymentStatus !== "paid" && <p className="text-sm text-amber-700">Chờ xác nhận thanh toán trước khi hoàn tất giao hàng.</p>}
+              {detailOrder.status === "processing" && detailOrder.paymentMethod !== "cash" && detailOrder.paymentStatus !== "paid" && <p className="text-sm text-amber-700">Chờ xác nhận thanh toán trước khi hoàn tất đơn.</p>}
               </div>
               </div>
               <div role="region" aria-label="Lịch sử xử lý đơn hàng" tabIndex={0} className="min-w-0 md:max-h-[32vh] md:overflow-y-auto md:pr-2 focus-visible:outline-primary-500">

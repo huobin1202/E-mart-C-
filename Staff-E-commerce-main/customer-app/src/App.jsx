@@ -97,6 +97,18 @@ const BG_PAGE = "#f1f5f9";
 
 const imageUrl = (path) => !path ? null : path.startsWith("http") ? path : `${API_ORIGIN}${path.startsWith("/") ? "" : "/"}${path}`;
 const money = (value) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(value || 0);
+const escapePrintHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]));
+function printCustomerInvoice(invoice, printWindow) {
+  const details = [["Khách hàng", invoice.customerName || "Khách lẻ"], ["Điện thoại", invoice.customerPhone || invoice.recipientPhone], ["Địa chỉ", invoice.customerAddress || invoice.shippingAddress]]
+    .filter(([, value]) => value?.trim());
+  const rows = (invoice.items || []).map((item) => `<tr><td>${escapePrintHtml(item.productName)}</td><td class="center">${item.quantity}</td><td class="right">${money(item.unitPrice)}</td><td class="right">${money(item.totalPrice)}</td></tr>`).join("");
+  const detailRows = details.map(([label, value]) => `<li>${escapePrintHtml(label)}: ${escapePrintHtml(value)}</li>`).join("");
+  const date = invoice.issuedAt ? new Date(invoice.issuedAt).toLocaleString("vi-VN") : "—";
+  const payment = ({ cash: "Tiền mặt", cod: "Tiền mặt", card: "Chuyển khoản QR", e_wallet: "Ví điện tử" })[invoice.paymentMethod] || invoice.paymentMethod || "Chưa xác định";
+  printWindow.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>HoaDon-${escapePrintHtml(invoice.invoiceNumber || invoice.orderNumber)}</title><style>body{font:14px Arial,sans-serif;color:#111;margin:32px auto;max-width:760px}header{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding-bottom:12px;margin-bottom:18px}.blue{color:#2563eb}h1{font-size:21px;margin:0 0 6px}h2{font-size:14px;margin:0 0 8px}section{margin:18px 0}ul{margin:0;padding-left:22px;line-height:1.6}table{width:100%;border-collapse:collapse}th,td{padding:9px 5px;border-bottom:1px solid #ddd;text-align:left}.right{text-align:right}.center{text-align:center}.totals{width:320px;margin:12px 0 0 auto}.line{display:flex;justify-content:space-between;padding:4px 0}.total{border-block:1px solid #ddd;margin-top:6px;padding:9px 0;font-size:16px;font-weight:bold}footer{text-align:center;border-top:1px solid #ddd;margin-top:22px;padding-top:14px;font-weight:bold}@media print{body{margin:0 auto}}</style></head><body><header><div><h1 class="blue">HÓA ĐƠN BÁN HÀNG</h1><strong>${escapePrintHtml(invoice.invoiceNumber || "")}</strong></div><div class="right">Ngày lập<br><strong>${escapePrintHtml(date)}</strong><br>Đơn hàng: ${escapePrintHtml(invoice.orderNumber || "")}</div></header><section><h2>1. THÔNG TIN KHÁCH HÀNG</h2><ul>${detailRows}</ul></section><section><h2>2. THÔNG TIN THANH TOÁN</h2><ul><li>Phương thức thanh toán: ${escapePrintHtml(payment)}</li></ul></section><section><h2>3. CHI TIẾT SẢN PHẨM</h2><table><thead><tr><th>Sản phẩm</th><th class="center">SL</th><th class="right">Đơn giá</th><th class="right">Thành tiền</th></tr></thead><tbody>${rows}</tbody></table><div class="totals"><div class="line"><span>Tạm tính</span><span>${money(invoice.subtotal)}</span></div><div class="line"><span>Thuế</span><span>${money(invoice.taxAmount)}</span></div><div class="line"><span>Giảm giá</span><span>−${money(invoice.discount)}</span></div><div class="line total"><span>TỔNG CỘNG</span><span class="blue">${money(invoice.totalAmount)}</span></div></div></section><footer>Cảm ơn quý khách!<div style="font-size:12px;font-weight:normal;margin-top:5px">Hẹn gặp lại quý khách.</div></footer></body></html>`);
+  printWindow.document.close();
+  printWindow.setTimeout(() => { printWindow.focus(); printWindow.print(); }, 250);
+}
 const productPriceLabel = (product, price = product.price) => `${money(price)}${product.unitName ? `/${product.unitName}` : ""}`;
 const stockLimit = (product) => Number.isFinite(product?.stockQuantity) ? Math.max(0, Math.floor(product.stockQuantity)) : 0;
 
@@ -168,14 +180,6 @@ const BANNERS = [
     subtitle: "Giảm đến 30% thịt heo, thịt bò & rau củ sạch",
     code: "CHOTUOI30",
     bg: BHX_DARK_GREEN,
-  },
-  {
-    id: 2,
-    tag: "GIAO NHANH 2H",
-    title: "Miễn Phí Vận Chuyển Toàn Thành Phố",
-    subtitle: "Áp dụng cho mọi đơn từ 150.000đ",
-    code: "FREESHIP150",
-    bg: "#006699",
   },
   {
     id: 3,
@@ -602,12 +606,6 @@ function CustomerInvoice({ order, token, onClose }) {
                 {!!invoice.customerEmail && <Text style={styles.invoiceText}>Email: {invoice.customerEmail}</Text>}
                 {!!invoice.customerAddress && <Text style={styles.invoiceText}>Địa chỉ: {invoice.customerAddress}</Text>}
               </View>
-              {!!invoice.shippingAddress && <View style={styles.orderInfoCard}>
-                <Text style={styles.orderInfoLabel}>Thông tin giao hàng</Text>
-                <Text style={styles.invoiceText}>Người nhận: {invoice.recipientName || "—"}</Text>
-                <Text style={styles.invoiceText}>Số điện thoại: {invoice.recipientPhone || "—"}</Text>
-                <Text style={styles.invoiceText}>Địa chỉ giao hàng: {invoice.shippingAddress}</Text>
-              </View>}
               <View style={styles.orderItemsCard}>
                 {(invoice.items || []).map((item, index) => (
                   <View key={`${item.sku}-${index}`} style={styles.orderItemRow}>
@@ -616,7 +614,7 @@ function CustomerInvoice({ order, token, onClose }) {
                   </View>
                 ))}
                 <View style={styles.orderTotals}>
-                  {[["Tạm tính", money(invoice.subtotal)], ["Thuế", money(invoice.taxAmount)], ["Phí giao hàng", money(invoice.feeAmount)], ["Giảm giá", `−${money(invoice.discount)}`]].map(([label, value]) => (
+                  {[["Tạm tính", money(invoice.subtotal)], ["Thuế", money(invoice.taxAmount)], ["Giảm giá", `−${money(invoice.discount)}`]].map(([label, value]) => (
                     <View key={label} style={styles.summaryLine}><Text style={styles.summaryLabel}>{label}</Text><Text style={styles.summaryValue}>{value}</Text></View>
                   ))}
                   <View style={styles.summaryTotal}><Text style={styles.summaryTotalLabel}>Tổng cộng</Text><Text style={styles.summaryTotalValue}>{money(invoice.totalAmount)}</Text></View>
@@ -700,6 +698,7 @@ export default function App() {
   const [orderActionBusy, setOrderActionBusy] = useState(false);
   const [orderActionMessage, setOrderActionMessage] = useState("");
   const [invoiceOrder, setInvoiceOrder] = useState(null);
+  const [printingInvoiceOrderId, setPrintingInvoiceOrderId] = useState(null);
   const [orderFilter, setOrderFilter] = useState("all");
 
   const checkoutOwner = isMember ? customer.id : "guest";
@@ -1283,7 +1282,7 @@ export default function App() {
   const saveDeliveryAddress = async () => {
     if (addressBusy) return;
     if (!accountReady) { setAddressMessage("Đang tải tài khoản, vui lòng thử lại sau."); return; }
-    if (!customer || !customerToken) { setProfilePage(""); setAccountError("Vui lòng đăng nhập để quản lý địa chỉ nhận hàng."); return; }
+    if (!customer || !customerToken) { setProfilePage(""); setAccountError("Vui lòng đăng nhập để quản lý địa chỉ."); return; }
     const session = customerSession.current.capture();
     const addressKey = `${ADDRESS_KEY}:${customer.id}`;
     if (!deliveryAddress.city.trim() || !deliveryAddress.ward.trim() || !deliveryAddress.street.trim()) {
@@ -1317,7 +1316,7 @@ export default function App() {
       setDeliveryAddress(address);
       setCheckoutAddress({ ...address });
       if (!pendingCheckoutRef.current) setCheckoutForm(form => ({ ...form, ...recipient }));
-      setAddressMessage("Đã cập nhật địa chỉ tài khoản và địa chỉ nhận hàng.");
+      setAddressMessage("Đã cập nhật địa chỉ tài khoản.");
     } catch (error) {
       if (customerSession.current.isCurrent(session)) setAddressMessage(error.message || "Không thể lưu địa chỉ. Vui lòng thử lại.");
     } finally {
@@ -1824,7 +1823,7 @@ export default function App() {
     const address = pendingCheckout?.payload.address || formatSelectedDeliveryAddress(administrativeUnits.provinces, checkoutAddress);
     const formToValidate = pendingCheckout?.payload || { ...checkoutForm, address };
     if (!formToValidate.fullName?.trim() || !formToValidate.phone?.trim()) {
-      setOrderError("Nhập họ tên và số điện thoại người nhận.");
+      setOrderError("Nhập họ tên và số điện thoại.");
       return;
     }
     if (!formToValidate.address?.trim()) {
@@ -2167,9 +2166,9 @@ export default function App() {
   const renderGuestRestrictedState = () => (
     <View style={styles.guestRestrictedState}>
       <View style={styles.guestRestrictedIllustration}>
-        <IconCart size={70} color={BHX_GREEN} />
+        <IconReceipt size={70} color={BHX_GREEN} />
       </View>
-      <Text style={styles.guestRestrictedTitle}>Bạn chưa thêm gì ở đây</Text>
+      <Text style={styles.guestRestrictedTitle}>Đăng nhập / đăng ký để xem đơn hàng</Text>
       <View style={styles.guestRestrictedActions}>
         <AppButton
           title="Đăng nhập / Đăng ký"
@@ -2249,11 +2248,6 @@ export default function App() {
                 <Text style={styles.summaryLabel}>Tiền hàng</Text>
                 <Text style={styles.summaryValue}>{money(subtotal)}</Text>
               </View>
-              <View style={styles.summaryLine}>
-                <Text style={styles.summaryLabel}>Phí giao nhanh 2h</Text>
-                <Text style={styles.freeShipping}>Miễn phí (0đ)</Text>
-              </View>
-
               {isMember && <Pressable disabled={Boolean(pendingCheckout)} style={styles.voucherRow} onPress={() => openVouchers()}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <IconStar size={16} color={BHX_ORANGE} />
@@ -2297,24 +2291,45 @@ export default function App() {
     </ScrollView>
   );
 
+  const handlePrintCustomerInvoice = async (order) => {
+    if (Platform.OS !== "web") {
+      Alert.alert("In hóa đơn", "Tính năng in hóa đơn hiện khả dụng trên bản web.");
+      return;
+    }
+    const printWindow = window.open("", "_blank", "width=800,height=900");
+    if (!printWindow) {
+      window.alert("Trình duyệt đã chặn cửa sổ in. Hãy cho phép cửa sổ bật lên rồi thử lại.");
+      return;
+    }
+    setPrintingInvoiceOrderId(order.id);
+    try {
+      const response = await fetch(`${API_URL}/storefront/orders/${order.id}/invoice`, {
+        headers: { Authorization: `Bearer ${customerToken}` },
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      const invoice = await response.json();
+      printCustomerInvoice(invoice, printWindow);
+    } catch (error) {
+      printWindow.close();
+      window.alert(error.message || "Không tải được hóa đơn.");
+    } finally {
+      setPrintingInvoiceOrderId(null);
+    }
+  };
+
   const orderStatusLabel = (status) => ({
     pending: "Chờ xác nhận",
-    processing: "Đang giao hàng",
-    completed: "Giao thành công",
+    processing: "Đang giao",
+    completed: "Hoàn thành",
     cancelled: "Đã hủy",
     canceled: "Đã hủy",
   }[String(status || "").toLowerCase()] || status || "Đang xử lý");
 
-  const orderAddress = (order) => {
-    if (order.shippingAddress) return order.shippingAddress;
-    const match = (order.note || "").match(/Địa chỉ giao hàng:\s*([\s\S]*?)(?:\nGhi chú:|$)/i);
-    return match?.[1]?.trim() || (order.orderType === "pos" ? "Nhận hàng tại cửa hàng" : "Chưa có địa chỉ giao hàng");
-  };
-
   const visibleOrders = customerOrders.filter((order) => {
     const status = String(order.status || "").toLowerCase();
     if (orderFilter === "store") return order.orderType === "pos";
-    if (orderFilter === "pending") return status === "pending" || status === "processing";
+    if (orderFilter === "pending") return status === "pending";
+    if (orderFilter === "shipping") return status === "processing";
     if (orderFilter === "completed") return status === "completed";
     if (orderFilter === "cancelled") return status === "cancelled" || status === "canceled";
     return true;
@@ -2325,7 +2340,6 @@ export default function App() {
 
     if (selectedOrder) {
       const orderItems = selectedOrder.items || [];
-      const address = orderAddress(selectedOrder);
       const purchasedAt = selectedOrder.createdAt
         ? new Date(selectedOrder.createdAt).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })
         : "";
@@ -2352,13 +2366,10 @@ export default function App() {
             <View style={styles.responsiveContainer}>
               <View style={styles.orderInfoCard}>
                 <View style={styles.orderInfoTop}>
-                  <Text style={styles.orderInfoLabel}>Địa chỉ nhận hàng</Text>
+                  <Text style={styles.orderInfoLabel}>Thông tin đơn hàng</Text>
                   <Text style={styles.orderInfoDate}>{purchasedAt}</Text>
                 </View>
-                <Text style={styles.orderAddress}>{address}</Text>
-                {!!selectedOrder.recipientName && <Text style={styles.orderStatusText}>Người nhận: {selectedOrder.recipientName}</Text>}
-                {!!selectedOrder.recipientPhone && <Text style={styles.orderStatusText}>Số điện thoại: {selectedOrder.recipientPhone}</Text>}
-                {!!selectedOrder.note && (selectedOrder.shippingAddress || !selectedOrder.note.startsWith("Người nhận:")) && <Text style={styles.orderStatusText}>Ghi chú: {selectedOrder.note}</Text>}
+                {!!selectedOrder.note && <Text style={styles.orderStatusText}>Ghi chú: {selectedOrder.note}</Text>}
                 <Text style={styles.orderStatusText}>Trạng thái: {orderStatusLabel(selectedOrder.status)}</Text>
               </View>
 
@@ -2396,14 +2407,17 @@ export default function App() {
                 disabled={orderActionBusy}
               />}
               {canCancel && <AppButton title={orderActionBusy ? "Đang xử lý..." : "Hủy đơn hàng"} secondary onPress={() => cancelCustomerOrder(selectedOrder)} disabled={orderActionBusy} />}
-              {String(selectedOrder.status).toLowerCase() === "completed" && <AppButton title="Xem hóa đơn" onPress={() => setInvoiceOrder(selectedOrder)} />}
+              {String(selectedOrder.status).toLowerCase() === "completed" && <>
+                <AppButton title="Xem hóa đơn" secondary onPress={() => setInvoiceOrder(selectedOrder)} />
+                <AppButton title={printingInvoiceOrderId === selectedOrder.id ? "Đang tải hóa đơn..." : "In hóa đơn"} onPress={() => handlePrintCustomerInvoice(selectedOrder)} disabled={printingInvoiceOrderId === selectedOrder.id} />
+              </>}
             </View>
           </ScrollView>
         </View>
       );
     }
 
-    const filters = [["all", "Tất cả"], ["pending", "Chờ giao"], ["completed", "Giao thành công"], ["cancelled", "Đã hủy"]];
+    const filters = [["all", "Tất cả"], ["pending", "Chờ xử lý"], ["shipping", "Đang giao"], ["completed", "Hoàn thành"], ["cancelled", "Đã hủy"]];
     return (
       <View style={styles.ordersScreen}>
         <Text style={styles.ordersTitle}>Lịch sử đơn hàng</Text>
@@ -2449,10 +2463,6 @@ export default function App() {
                         <Text style={styles.orderViewLink}>Chi tiết  ›</Text>
                       </Pressable>
                     </View>
-                    <View style={styles.orderPickup}>
-                      <IconLocation size={14} color={BHX_GREEN} />
-                      <Text style={styles.orderPickupText} numberOfLines={1}>{orderAddress(order)}</Text>
-                    </View>
                     <Pressable onPress={() => setSelectedOrder(order)} style={styles.orderThumbnailRow}>
                       {items.slice(0, 6).map((item, index) => (
                         <View key={`${item.productId}-${index}`} style={styles.orderThumbnailBox}>
@@ -2470,7 +2480,10 @@ export default function App() {
                       <Text style={styles.orderListStatus}>{orderStatusLabel(order.status)}</Text>
                       <Text style={styles.orderListTotal}>Tổng tiền: {money(order.totalAmount)}</Text>
                     </View>
-                    {String(order.status).toLowerCase() === "completed" && <AppButton title="Xem hóa đơn" secondary onPress={() => setInvoiceOrder(order)} />}
+                    {String(order.status).toLowerCase() === "completed" && <>
+                      <AppButton title="Xem hóa đơn" secondary onPress={() => setInvoiceOrder(order)} />
+                      <AppButton title={printingInvoiceOrderId === order.id ? "Đang tải hóa đơn..." : "In hóa đơn"} onPress={() => handlePrintCustomerInvoice(order)} disabled={printingInvoiceOrderId === order.id} />
+                    </>}
                   </View>
                 );
               })}
@@ -2484,7 +2497,7 @@ export default function App() {
   const renderProfile = () => (
     <ScrollView contentContainerStyle={styles.pageContent} keyboardShouldPersistTaps="handled">
       {profilePage && customer && customerToken ? <>
-        <View style={styles.accountPageHeading}><Pressable style={styles.accountBackButton} onPress={() => { setProfilePage(""); setAccountError(""); setAccountMessage(""); setAddressMessage(""); }}><Text style={styles.accountBack}>‹</Text></Pressable><Text style={styles.accountPageTitle}>{profilePage === "personal" ? "Thông tin tài khoản" : profilePage === "password" ? "Đổi mật khẩu" : "Địa chỉ nhận hàng"}</Text></View>
+        <View style={styles.accountPageHeading}><Pressable style={styles.accountBackButton} onPress={() => { setProfilePage(""); setAccountError(""); setAccountMessage(""); setAddressMessage(""); }}><Text style={styles.accountBack}>‹</Text></Pressable><Text style={styles.accountPageTitle}>{profilePage === "personal" ? "Thông tin tài khoản" : profilePage === "password" ? "Đổi mật khẩu" : "Địa chỉ"}</Text></View>
         {profilePage === "password" ? <View style={styles.infoCard}>
           <TextInput value={passwordForm.current} onChangeText={(value) => setPasswordForm((form) => ({ ...form, current: value }))} placeholder="Mật khẩu hiện tại *" style={styles.accountInput} secureTextEntry autoCapitalize="none" />
           <TextInput value={passwordForm.next} onChangeText={(value) => setPasswordForm((form) => ({ ...form, next: value }))} placeholder="Mật khẩu mới (ít nhất 6 ký tự) *" style={styles.accountInput} secureTextEntry autoCapitalize="none" />
@@ -2503,7 +2516,6 @@ export default function App() {
         </View> : <View style={styles.infoCard}>
           <DeliveryAddressSelect value={deliveryAddress} onChange={(address) => { setDeliveryAddress(address); setAddressMessage(""); }} disabled={addressBusy} />
           <TextInput value={deliveryAddress.street} onChangeText={(street) => setDeliveryAddress((a) => ({ ...a, street }))} placeholder="Số nhà, tên đường" style={styles.accountInput} editable={!addressBusy} />
-          <Text style={styles.receiverLine}>Người nhận: <Text style={styles.receiverPhone}>{customer?.fullName?.trim() || "Anh/Chị"} - {customer?.phone}</Text></Text>
           {addressMessage ? <Text style={styles.accountMessage}>{addressMessage}</Text> : null}
           <AppButton title={addressBusy ? "Đang lưu..." : "Lưu địa chỉ"} onPress={saveDeliveryAddress} disabled={addressBusy || !accountReady} />
         </View>}
@@ -2526,7 +2538,7 @@ export default function App() {
           </View>
           <View style={styles.infoCard}><Text style={styles.infoTitle}>Thông tin cá nhân</Text>
             <Pressable style={styles.profileMenuRow} onPress={() => { setAccountName(customer.fullName || ""); setProfilePage("personal"); }}><Text style={styles.profileMenuIcon}>♙</Text><Text style={styles.profileMenuText}>Sửa thông tin cá nhân</Text><Text style={styles.profileMenuArrow}>›</Text></Pressable>
-            <Pressable style={styles.profileMenuRow} onPress={() => { setAddressMessage(""); setProfilePage("address"); }}><Text style={styles.profileMenuIcon}>♧</Text><Text style={styles.profileMenuText}>Địa chỉ nhận hàng</Text><Text style={styles.profileMenuArrow}>›</Text></Pressable>
+            <Pressable style={styles.profileMenuRow} onPress={() => { setAddressMessage(""); setProfilePage("address"); }}><Text style={styles.profileMenuIcon}>♧</Text><Text style={styles.profileMenuText}>Địa chỉ</Text><Text style={styles.profileMenuArrow}>›</Text></Pressable>
             <Pressable style={styles.profileMenuRow} onPress={() => openVouchers("account")}><Text style={styles.profileMenuIcon}>🎟</Text><Text style={styles.profileMenuText}>Voucher của tôi</Text><Text style={styles.profileMenuArrow}>›</Text></Pressable>
             <Pressable style={styles.profileMenuRow} onPress={() => { setAccountError(""); setAccountMessage(""); setPasswordForm({ current: "", next: "", confirm: "" }); setProfilePage("password"); }}><Text style={styles.profileMenuIcon}>🔒</Text><Text style={styles.profileMenuText}>Đổi mật khẩu</Text><Text style={styles.profileMenuArrow}>›</Text></Pressable>
           </View>
@@ -2606,14 +2618,14 @@ export default function App() {
       {/* 1. TOP HEADER PHONG CÁCH BÁCH HÓA XANH (TÁCH 2 TẦNG TRÊN MOBILE ĐẢM BẢO KHÔNG BỊ TRÀN) */}
       <View style={styles.header}>
         <View style={styles.headerResponsiveInner}>
-          {/* Thanh Giao Tại */}
+          {/* Thanh địa chỉ */}
           <Pressable
             style={styles.locationBar}
             onPress={() => {
               setTab("profile");
               if (!customer || !customerToken) {
                 setProfilePage("");
-                setAccountError("Vui lòng đăng nhập để quản lý địa chỉ nhận hàng.");
+                setAccountError("Vui lòng đăng nhập để quản lý địa chỉ.");
                 return;
               }
               setAddressMessage("");
@@ -2622,9 +2634,9 @@ export default function App() {
           >
             <View style={styles.locationLeft}>
               <IconLocation size={13} color={BHX_GREEN} />
-              <Text style={styles.locationLabel}>Giao tại: </Text>
+              <Text style={styles.locationLabel}>Địa chỉ: </Text>
               <Text style={styles.locationAddress} numberOfLines={1}>
-                {deliveryAddress?.street ? `${deliveryAddress.street}, ${deliveryAddress.ward || ""}` : "Chọn địa chỉ nhận hàng"}
+                {deliveryAddress?.street ? `${deliveryAddress.street}, ${deliveryAddress.ward || ""}` : "Chọn địa chỉ"}
               </Text>
             </View>
             <View style={styles.locationRight}>
@@ -2708,7 +2720,7 @@ export default function App() {
               badge: itemCount > 0 ? (itemCount > 99 ? "99+" : itemCount) : null,
               icon: (active) => <IconCart size={20} color={active ? BHX_GREEN : "#64748b"} /> 
             },
-            ...(isMember ? [{ key: "orders", label: "Đơn hàng", icon: (active) => <IconReceipt size={20} color={active ? BHX_GREEN : "#64748b"} active={active} /> }] : []),
+            { key: "orders", label: "Đơn hàng", icon: (active) => <IconReceipt size={20} color={active ? BHX_GREEN : "#64748b"} active={active} /> },
             { key: "profile", label: "Tài khoản", icon: (active) => <IconUser size={20} color={active ? BHX_GREEN : "#64748b"} active={active} /> },
           ].map((item) => {
             const isActive = tab === item.key;
@@ -2904,9 +2916,6 @@ export default function App() {
                 <Text style={styles.inputLabel}>MÃ ĐƠN HÀNG</Text>
                 <Text selectable style={styles.successCode}>{completedOrder.orderNumber}</Text>
                 <Text style={styles.stateText}>{completedOrder.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán"}</Text>
-                <Text style={styles.stateText}>Người nhận: {completedOrder.recipientName}</Text>
-                <Text style={styles.stateText}>Số điện thoại: {completedOrder.recipientPhone}</Text>
-                <Text style={styles.stateText}>Giao đến: {completedOrder.shippingAddress}</Text>
                 {completedOrder.isGuest && <Text style={styles.stateText}>Vui lòng lưu mã đơn để liên hệ cửa hàng. Đơn mua không đăng nhập không có lịch sử trong tài khoản.</Text>}
 
                 {/* Thanh toán MoMo */}
@@ -2975,7 +2984,7 @@ export default function App() {
 
                 <View style={styles.summaryTotal}>
                   <Text style={styles.summaryTotalLabel}>
-                    {completedOrder.paymentMethod === "cod" ? "Thanh toán khi nhận hàng" : "Tổng đơn hàng"}
+                    {completedOrder.paymentMethod === "cod" ? "Tiền mặt" : "Tổng đơn hàng"}
                   </Text>
                   <Text style={styles.summaryTotalValue}>{money(completedOrder.totalAmount)}</Text>
                 </View>
@@ -3000,8 +3009,8 @@ export default function App() {
               </View>
             ) : (
               <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.checkoutContent} showsVerticalScrollIndicator={false}>
-                <Text style={styles.eyebrow}>GIAO HÀNG TẬN CỬA TRONG 2H</Text>
-                <Text style={styles.checkoutTitle}>Thông tin người nhận</Text>
+                <Text style={styles.eyebrow}>XÁC NHẬN ĐƠN HÀNG</Text>
+                <Text style={styles.checkoutTitle}>Thông tin khách hàng</Text>
 
                 <Text style={styles.inputLabel}>HỌ VÀ TÊN</Text>
                 <TextInput
@@ -3025,9 +3034,7 @@ export default function App() {
                   maxLength={13}
                 />
 
-                <Text style={styles.inputLabel}>
-                  {isMember ? "ĐỊA CHỈ NHẬN HÀNG" : "ĐỊA CHỈ NHẬN HÀNG"}
-                </Text>
+                <Text style={styles.inputLabel}>ĐỊA CHỈ</Text>
                 <DeliveryAddressSelect
                   singleField
                   value={activeCheckoutAddress}
@@ -3035,7 +3042,7 @@ export default function App() {
                   disabled={orderSubmitting || Boolean(pendingCheckout)}
                 />
 
-                <Text style={styles.inputLabel}>GHI CHÚ GIAO HÀNG (NẾU CÓ)</Text>
+                <Text style={styles.inputLabel}>GHI CHÚ CHO CỬA HÀNG (NẾU CÓ)</Text>
                 <TextInput
                   value={checkoutForm.note}
                   editable={!pendingCheckout}
@@ -3050,7 +3057,7 @@ export default function App() {
                 <Text style={styles.inputLabel}>PHƯƠNG THỨC THANH TOÁN</Text>
                 <View style={{ gap: 8, marginTop: 4, marginBottom: 8 }}>
                   {[
-                    { key: "cod", label: "Tiền mặt khi nhận hàng (COD)", desc: "Nhận hàng kiểm tra rồi trả tiền mặt" },
+                    { key: "cod", label: "Tiền mặt", desc: "Thanh toán bằng tiền mặt" },
                     { key: "momo", label: "Ví điện tử MoMo", desc: "Thanh toán online qua ứng dụng MoMo" },
                     { key: "bank", label: "Chuyển khoản QR ngân hàng", desc: "Quét mã VietQR chuyển khoản siêu tốc" },
                   ].filter((method) => paymentOptions[method.key]).map((m) => (

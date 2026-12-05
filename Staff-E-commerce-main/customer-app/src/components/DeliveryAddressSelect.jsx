@@ -96,13 +96,13 @@ export default function DeliveryAddressSelect({ value, onChange, disabled = fals
   return <>
     {singleField ? <Pressable
       accessibilityRole="button"
-      accessibilityLabel={summary ? `Thay đổi địa chỉ nhận hàng: ${summary}` : "Vui lòng cung cấp thông tin nhận hàng"}
+      accessibilityLabel={summary ? `Thay đổi địa chỉ: ${summary}` : "Vui lòng cung cấp địa chỉ"}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={editAddress}
       style={[styles.field, styles.summaryField, !summary && styles.missingAddress, disabled && styles.disabled]}
     >
-      <Text style={[styles.fieldText, !summary && styles.missingAddressText]}>{summary || "Vui lòng cung cấp thông tin nhận hàng"}</Text>
+      <Text style={[styles.fieldText, !summary && styles.missingAddressText]}>{summary || "Vui lòng cung cấp địa chỉ"}</Text>
       <IconChevronRight color={summary ? "#008848" : "#d65a00"} />
     </Pressable> : locationFields()}
     <Modal visible={level !== null} animationType="slide" onRequestClose={close} presentationStyle="fullScreen">
@@ -111,7 +111,7 @@ export default function DeliveryAddressSelect({ value, onChange, disabled = fals
           <View style={styles.content} accessibilityViewIsModal>
             <View style={styles.heading}>
               {singleField && level === "ward" ? <Pressable accessibilityRole="button" accessibilityLabel="Quay lại chọn Tỉnh/Thành phố" onPress={() => open("province")} style={styles.close}><View style={{ transform: [{ rotate: "180deg" }] }}><IconChevronRight size={24} color="#1a202c" /></View></Pressable> : null}
-              <Text accessibilityRole="header" style={styles.title}>{editingDetails ? "Địa chỉ nhận hàng" : `Chọn ${title}`}</Text>
+              <Text accessibilityRole="header" style={styles.title}>{editingDetails ? "Địa chỉ" : `Chọn ${title}`}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Đóng danh sách địa chỉ" onPress={close} style={styles.close} hitSlop={8}><IconClose size={25} color="#1a202c" /></Pressable>
             </View>
             {editingDetails ? <>
@@ -119,7 +119,7 @@ export default function DeliveryAddressSelect({ value, onChange, disabled = fals
                 {locationFields()}
                 <Text style={styles.label}>Số nhà, tên đường</Text>
                 <TextInput
-                  accessibilityLabel="Số nhà, tên đường nhận hàng"
+                  accessibilityLabel="Số nhà, tên đường"
                   value={draftAddress.street}
                   onChangeText={(street) => { setDraftAddress(address => ({ ...address, street })); setError(""); }}
                   placeholder="Số nhà, tên đường"

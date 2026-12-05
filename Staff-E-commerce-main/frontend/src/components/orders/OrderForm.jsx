@@ -5,7 +5,6 @@ import { formatPrice } from "../../utils/formatPrice";
 import { canProcessOrder, orderStatusBadgeClass, orderStatusText, paymentStatusLabels, paymentMethodLabels, saleChannelLabel } from "../../utils/orderStatus";
 
 const date = (value) => (value ? new Date(value).toLocaleString("vi-VN") : "—");
-const normalizeName = (value) => (value || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi-VN");
 
 function Info({ label, children, wide = false }) {
   return <div className={wide ? "sm:col-span-2" : ""}><dt className="text-xs text-gray-500">{label}</dt><dd className="mt-0.5 break-words font-medium text-gray-900">{children}</dd></div>;
@@ -28,7 +27,7 @@ function Panel({ title, onClose, footer, children }) {
 
 /**
  * Order detail panel. Line items appear first, followed by the creation date,
- * customer / payment / delivery details, notes and metadata.
+ * customer / payment details, notes and metadata.
  * All amounts are shown as returned by the API; nothing is recalculated here.
  */
 export default function OrdersForm({ currentOrder: order, loading = false, onClose }) {
@@ -44,8 +43,6 @@ export default function OrdersForm({ currentOrder: order, loading = false, onClo
   }
 
   const items = Array.isArray(order.items) ? order.items : [];
-  const hasDeliveryDetails = Boolean(order.orderType === "mobile" || order.recipientName || order.shippingAddress);
-  const sameDisplayName = Boolean(normalizeName(order.recipientName)) && normalizeName(order.customerName) === normalizeName(order.recipientName);
   const canSeeInvoice = permissions.includes("invoices.read") && (order.status === "completed" || order.status === "processing" || order.paymentStatus === "paid");
 
   const footer = (canSeeInvoice || canProcessOrder(order)) ? <>
@@ -92,21 +89,13 @@ export default function OrdersForm({ currentOrder: order, loading = false, onClo
     <section aria-label="Khách hàng và thanh toán" className="mt-4 rounded-lg border p-3">
       <h3 className="mb-2 font-semibold text-gray-900">Khách hàng và thanh toán</h3>
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
-        {!sameDisplayName && <Info label={hasDeliveryDetails ? "Khách hàng đặt đơn" : "Khách hàng"}>{order.customerName || "Khách vãng lai"}</Info>}
+        <Info label="Khách hàng">{order.customerName || "Khách vãng lai"}</Info>
         <Info label="Trạng thái thanh toán">{paymentStatusLabels[order.paymentStatus] || order.paymentStatus || "Chưa xác định"}</Info>
         <Info label="Phương thức thanh toán">{paymentMethodLabels[order.paymentMethod] || order.paymentMethod || "Chưa xác định"}</Info>
         <Info label="Kênh bán">{saleChannelLabel(order.orderType)}</Info>
       </dl>
     </section>
 
-    {hasDeliveryDetails && <section aria-label="Thông tin người nhận" className="mt-4 rounded-lg border p-3">
-      <h3 className="mb-2 font-semibold text-gray-900">Thông tin người nhận</h3>
-      <dl className="grid gap-3 text-sm sm:grid-cols-2">
-        <Info label="Tên người nhận">{order.recipientName || "Chưa xác định"}</Info>
-        <Info label="Số điện thoại người nhận">{order.recipientPhone || "Chưa xác định"}</Info>
-        <Info label="Địa chỉ giao hàng" wide><span className="whitespace-pre-line">{order.shippingAddress || "Chưa xác định"}</span></Info>
-      </dl>
-    </section>}
 
     <section aria-label="Thông tin khác" className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
       <div className="sm:col-span-2"><h3 className="mb-1 font-semibold text-gray-900">Ghi chú đơn hàng</h3><p className="whitespace-pre-line break-words rounded-lg bg-gray-50 p-3">{order.note?.trim() || "Không có ghi chú"}</p></div>

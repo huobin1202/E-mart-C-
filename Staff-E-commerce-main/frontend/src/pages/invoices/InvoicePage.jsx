@@ -10,8 +10,20 @@ import TableScroll from "../../components/ui/TableScroll";
 
 const money = (value) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value || 0);
 const dateTime = (value) => new Date(value).toLocaleString("vi-VN");
-const normalizeText = (value) => (value || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi-VN");
-const normalizePhone = (value) => (value || "").replace(/[\s().-]/g, "");
+function printInvoice(invoice) {
+  if (!invoice) return;
+  const originalTitle = document.title;
+  const documentCode = invoice.invoiceNumber || invoice.orderNumber || `HD-${invoice.invoiceId}`;
+  document.title = `HoaDon-${documentCode}`;
+  const restoreTitle = () => {
+    document.title = originalTitle;
+    window.removeEventListener("afterprint", restoreTitle);
+    window.clearTimeout(restoreTimer);
+  };
+  window.addEventListener("afterprint", restoreTitle);
+  const restoreTimer = window.setTimeout(restoreTitle, 60000);
+  window.print();
+}
 const statusLabel = { paid: "Đã thanh toán", pending: "Chờ thanh toán", failed: "Thất bại", refunded: "Đã hoàn tiền" };
 const invoiceStatusLabels = {
   issued: "Đã phát hành",
@@ -24,6 +36,7 @@ export default function InvoicePage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedOrderId = Number(searchParams.get("orderId")) || 0;
+  const linkedPrint = searchParams.get("print") === "1";
   const [result, setResult] = useState({ items: [], totalPages: 0, totalItems: 0 });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -109,6 +122,7 @@ export default function InvoicePage() {
     if (searchParams.has("orderId")) {
       const next = new URLSearchParams(searchParams);
       next.delete("orderId");
+      next.delete("print");
       setSearchParams(next, { replace: true });
     }
   }, [searchParams, setSearchParams]);
@@ -123,7 +137,7 @@ export default function InvoicePage() {
     setRefreshKey((current) => current + 1);
   };
 
-  const openByOrderId = useCallback(async (orderId) => {
+  const openByOrderId = useCallback(async (orderId, shouldPrint = false) => {
     setShowDetail(true);
     const requestId = ++latestDetailRequest.current;
     setSelected(null);
@@ -134,6 +148,7 @@ export default function InvoicePage() {
       if (requestId === latestDetailRequest.current) {
         setSelectedInvoiceId(detail.invoiceId);
         setSelected(detail);
+        if (shouldPrint) setPendingPrintInvoiceId(detail.invoiceId);
       }
     } catch (error) {
       if (requestId === latestDetailRequest.current) {
@@ -159,29 +174,23 @@ export default function InvoicePage() {
 
   useEffect(() => {
     const detailRequests = latestDetailRequest;
-    if (linkedOrderId > 0) openByOrderId(linkedOrderId);
+    if (linkedOrderId > 0) openByOrderId(linkedOrderId, linkedPrint);
     return () => { detailRequests.current++; };
-  }, [linkedOrderId, openByOrderId]);
+  }, [linkedOrderId, linkedPrint, openByOrderId]);
 
   useEffect(() => {
     if (!pendingPrintInvoiceId || detailLoading || selected?.invoiceId !== pendingPrintInvoiceId) return undefined;
     setPendingPrintInvoiceId(null);
-    const timer = window.setTimeout(() => window.print(), 0);
+    const timer = window.setTimeout(() => printInvoice(selected), 0);
     return () => window.clearTimeout(timer);
   }, [detailLoading, pendingPrintInvoiceId, selected]);
 
   useRealtimeNotifications({ NewOrderPlaced: () => load() });
 
-  const hasDeliveryDetails = Boolean(selected?.shippingAddress || selected?.recipientName || selected?.recipientPhone);
   const customerDetails = selected ? [
-    [hasDeliveryDetails ? "Khách hàng đặt đơn" : "Khách hàng", selected.customerName,
-      hasDeliveryDetails && normalizeText(selected.recipientName) && normalizeText(selected.customerName) === normalizeText(selected.recipientName)],
-    ["Điện thoại", selected.customerPhone,
-      hasDeliveryDetails && normalizePhone(selected.recipientPhone) && normalizePhone(selected.customerPhone) === normalizePhone(selected.recipientPhone)],
-    ["Email", selected.customerEmail, false],
-    ["Địa chỉ khách hàng", selected.customerAddress,
-      hasDeliveryDetails && normalizeText(selected.shippingAddress) && normalizeText(selected.customerAddress) === normalizeText(selected.shippingAddress)],
-  ].filter(([, value, duplicate]) => !duplicate && (!hasDeliveryDetails || value?.trim())) : [];
+    ["Khách hàng", selected.customerName], ["Điện thoại", selected.customerPhone],
+    ["Email", selected.customerEmail], ["Địa chỉ", selected.customerAddress],
+  ].filter(([, value]) => value?.trim()) : [];
 
   return (
     <section className="space-y-4">
@@ -321,8 +330,7 @@ export default function InvoicePage() {
               </div>
 
               <div className="ml-auto max-w-xs space-y-2 text-sm">
-                {[["Tạm tính", selected.subtotal], ["Thuế", selected.taxAmount],
-                  ["Phí giao hàng", selected.feeAmount]].map(([label, value]) => (
+                {[["Tạm tính", selected.subtotal], ["Thuế", selected.taxAmount]].map(([label, value]) => (
                   <div key={label} className="flex justify-between gap-3"><span>{label}</span><span>{money(value)}</span></div>
                 ))}
                 <div className="flex justify-between gap-3"><span>Giảm giá</span><span>−{money(selected.discount)}</span></div>
@@ -336,7 +344,7 @@ export default function InvoicePage() {
                   <h3 className="text-xl font-bold">HÓA ĐƠN</h3>
                   <p className="mt-1 font-semibold text-primary-700">{selected.invoiceNumber}</p>
                   <p className="text-sm text-gray-500">
-                    Trạng thái hóa đơn: {invoiceStatusLabels[selected.invoiceStatus] || selected.invoiceStatus || "Chưa xác định"}
+                    <span className="print:hidden">Trạng thái hóa đơn: {invoiceStatusLabels[selected.invoiceStatus] || selected.invoiceStatus || "Chưa xác định"}</span>
                   </p>
                 </div>
                 <div className="text-sm text-gray-600">
@@ -353,21 +361,12 @@ export default function InvoicePage() {
                     <p key={label}><span className="font-medium">{label}:</span> {value || "—"}</p>)}
                 </div>
               )}
-              {hasDeliveryDetails && (
-                <section className="space-y-1 text-sm">
-                  <h4 className="font-semibold">Thông tin giao hàng</h4>
-                  <p>Người nhận: {selected.recipientName || "—"}</p>
-                  <p>Số điện thoại người nhận: {selected.recipientPhone || "—"}</p>
-                  <p className="whitespace-pre-line break-words">Địa chỉ giao hàng: {selected.shippingAddress || "—"}</p>
-                </section>
-              )}
-
               <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm print:hidden">
-                <p>Thanh toán: <span className="font-semibold">{statusLabel[selected.paymentStatus] || selected.paymentStatus}</span></p>
+                <p className="print:hidden">Thanh toán: <span className="font-semibold">{statusLabel[selected.paymentStatus] || selected.paymentStatus}</span></p>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => navigate("/orders", { state: { orderId: selected.orderId } })}
                     className="rounded-lg border px-3 py-2 text-gray-700">Xem đơn hàng gốc</button>
-                  <button type="button" onClick={() => window.print()}
+                  <button type="button" onClick={() => printInvoice(selected)}
                     className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-white">
                     <Printer size={16} />In / Xuất PDF
                   </button>

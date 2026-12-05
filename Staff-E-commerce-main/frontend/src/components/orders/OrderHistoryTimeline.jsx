@@ -6,7 +6,7 @@ const actions = {
   order_confirmed: { label: "Cửa hàng xác nhận đơn", icon: Check, color: "bg-sky-100 text-sky-700" },
   order_rejected: { label: "Cửa hàng hủy đơn", icon: X, color: "bg-red-100 text-red-700" },
   order_cancelled_by_customer: { label: "Khách tự hủy đơn", icon: X, color: "bg-red-100 text-red-700" },
-  order_delivered: { label: "Giao hàng thành công", icon: CheckCheck, color: "bg-emerald-100 text-emerald-700" },
+  order_delivered: { label: "Đơn hoàn tất", icon: CheckCheck, color: "bg-emerald-100 text-emerald-700" },
   order_refunded: { label: "Hoàn tiền", icon: RotateCcw, color: "bg-amber-100 text-amber-700" },
   online_transfer_confirmed: { label: "Đã nhận chuyển khoản", icon: CreditCard, color: "bg-emerald-100 text-emerald-700" },
   payment_received: { label: "Đã nhận thanh toán MoMo", icon: CreditCard, color: "bg-emerald-100 text-emerald-700" },
