@@ -26,10 +26,10 @@ export default function InvoicePrintDocument({ invoice, onPrinted }) {
 
   if (!invoice) return null;
   const customerDetails = [["Khách hàng", invoice.customerName], ["Điện thoại", invoice.customerPhone || invoice.recipientPhone],
-    ["Địa chỉ", invoice.customerAddress || invoice.shippingAddress]].filter(([, value]) => value?.trim());
+    ["Email", invoice.customerEmail], ["Địa chỉ", invoice.customerAddress || invoice.shippingAddress]].filter(([, value]) => value?.trim());
   return <>
-    <style>{`@media print { body * { visibility: hidden !important; } .invoice-paper, .invoice-paper * { visibility: visible !important; } .invoice-paper { display: block !important; position: absolute !important; top: 0 !important; right: auto !important; bottom: auto !important; left: 0 !important; width: 100% !important; height: auto !important; max-width: none !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; } }`}</style>
-    <article className="invoice-paper fixed -left-[10000px] top-0 w-[760px] rounded-xl border border-gray-200 bg-white p-4 text-gray-900 shadow-sm" aria-label="Chi tiết hóa đơn">
+    <style>{`@media print { body * { visibility: hidden !important; } .invoice-print-document, .invoice-print-document * { visibility: visible !important; } .invoice-print-document { display: block !important; position: absolute !important; top: 0 !important; right: auto !important; bottom: auto !important; left: 0 !important; width: 100% !important; height: auto !important; max-width: none !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; } }`}</style>
+    <article className="invoice-print-document fixed -left-[10000px] top-0 w-[760px] rounded-xl border border-gray-200 bg-white p-4 text-gray-900 shadow-sm" aria-label="Chi tiết hóa đơn">
       <div className="space-y-3">
         <header className="flex items-start justify-between gap-4 border-b border-gray-200 pb-3">
           <div><h3 className="text-xl font-bold text-primary-700">HÓA ĐƠN BÁN HÀNG</h3><p className="mt-1 font-semibold">{invoice.invoiceNumber}</p></div>
@@ -43,7 +43,10 @@ export default function InvoicePrintDocument({ invoice, onPrinted }) {
 
         <section className="space-y-1.5 text-sm">
           <h4 className="font-bold">2. THÔNG TIN THANH TOÁN</h4>
-          <ul className="list-disc pl-5"><li>Phương thức thanh toán: {paymentMethodLabels[invoice.paymentMethod] || invoice.paymentMethod || "Chưa xác định"}</li></ul>
+          <ul className="list-disc space-y-0.5 pl-5">
+            <li>Phương thức thanh toán: {paymentMethodLabels[invoice.paymentMethod] || invoice.paymentMethod || "Chưa xác định"}</li>
+            {invoice.createdByName && <li>Nhân viên: {invoice.createdByName}</li>}
+          </ul>
         </section>
 
         <section>

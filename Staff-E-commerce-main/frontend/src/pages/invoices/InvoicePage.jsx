@@ -7,23 +7,10 @@ import { paymentMethodLabels } from "../../utils/orderStatus";
 import { useRealtimeNotifications } from "../../hooks/useRealtimeNotifications";
 import TableDisplayControls from "../../components/ui/TableDisplayControls";
 import TableScroll from "../../components/ui/TableScroll";
+import InvoicePrintDocument from "../../components/orders/InvoicePrintDocument";
 
 const money = (value) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value || 0);
 const dateTime = (value) => new Date(value).toLocaleString("vi-VN");
-function printInvoice(invoice) {
-  if (!invoice) return;
-  const originalTitle = document.title;
-  const documentCode = invoice.invoiceNumber || invoice.orderNumber || `HD-${invoice.invoiceId}`;
-  document.title = `HoaDon-${documentCode}`;
-  const restoreTitle = () => {
-    document.title = originalTitle;
-    window.removeEventListener("afterprint", restoreTitle);
-    window.clearTimeout(restoreTimer);
-  };
-  window.addEventListener("afterprint", restoreTitle);
-  const restoreTimer = window.setTimeout(restoreTitle, 60000);
-  window.print();
-}
 const statusLabel = { paid: "Đã thanh toán", pending: "Chờ thanh toán", failed: "Thất bại", refunded: "Đã hoàn tiền" };
 const invoiceStatusLabels = {
   issued: "Đã phát hành",
@@ -51,6 +38,7 @@ export default function InvoicePage() {
   const [listError, setListError] = useState("");
   const [selectedInvoiceId, setSelectedInvoiceId] = useState(null);
   const [selected, setSelected] = useState(null);
+  const [invoiceToPrint, setInvoiceToPrint] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
   const [pendingPrintInvoiceId, setPendingPrintInvoiceId] = useState(null);
@@ -98,6 +86,7 @@ export default function InvoicePage() {
     const requestId = ++latestDetailRequest.current;
     setSelectedInvoiceId(invoiceId);
     setSelected(null);
+    setInvoiceToPrint(null);
     setDetailError("");
     setDetailLoading(true);
     try {
@@ -117,6 +106,7 @@ export default function InvoicePage() {
     setShowDetail(false);
     setSelectedInvoiceId(null);
     setSelected(null);
+    setInvoiceToPrint(null);
     setDetailError("");
     setDetailLoading(false);
     if (searchParams.has("orderId")) {
@@ -126,6 +116,8 @@ export default function InvoicePage() {
       setSearchParams(next, { replace: true });
     }
   }, [searchParams, setSearchParams]);
+
+  const clearPrintedInvoice = useCallback(() => setInvoiceToPrint(null), []);
 
   const resetFilters = () => {
     latestListRequest.current++;
@@ -181,7 +173,7 @@ export default function InvoicePage() {
   useEffect(() => {
     if (!pendingPrintInvoiceId || detailLoading || selected?.invoiceId !== pendingPrintInvoiceId) return undefined;
     setPendingPrintInvoiceId(null);
-    const timer = window.setTimeout(() => printInvoice(selected), 0);
+    const timer = window.setTimeout(() => setInvoiceToPrint(selected), 0);
     return () => window.clearTimeout(timer);
   }, [detailLoading, pendingPrintInvoiceId, selected]);
 
@@ -366,7 +358,7 @@ export default function InvoicePage() {
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => navigate("/orders", { state: { orderId: selected.orderId } })}
                     className="rounded-lg border px-3 py-2 text-gray-700">Xem đơn hàng gốc</button>
-                  <button type="button" onClick={() => printInvoice(selected)}
+                  <button type="button" onClick={() => setInvoiceToPrint(selected)}
                     className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-white">
                     <Printer size={16} />In / Xuất PDF
                   </button>
@@ -376,7 +368,7 @@ export default function InvoicePage() {
           )}
         </article>
       </div>
-      <style>{"@media print { body * { visibility: hidden !important; } .invoice-paper, .invoice-paper * { visibility: visible !important; } .invoice-paper { position: fixed !important; inset: 0 !important; width: 100% !important; max-width: none !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; } }"}</style>
+      <InvoicePrintDocument invoice={invoiceToPrint} onPrinted={clearPrintedInvoice} />
     </section>
   );
 }
