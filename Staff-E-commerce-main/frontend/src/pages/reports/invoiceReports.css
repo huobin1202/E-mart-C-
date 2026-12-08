@@ -132,7 +132,7 @@
   .invoice-report .report-scroll { width:fit-content; max-width:100%; }
   .invoice-report-print > .report-table-section { max-width:none; }
   /* Bảng không có biểu đồ đi kèm (vd. Thu–Chi–Lợi nhuận): thẻ co vừa bảng, không kéo trống cả hàng. */
-  .invoice-report-print > .report-table-section:not(:has(.pivot-bar-chart, .product-report-layout)) { width:fit-content; max-width:100%; }
+  .invoice-report-print > .report-table-section:not(:has(.pivot-report-side-layout, .product-report-cards)) { width:fit-content; max-width:100%; }
   /* Chỉ cột tên: ô đầu của tbody/tfoot và của hàng header đầu tiên. */
   .invoice-report :is(tbody, tfoot) > tr > :first-child, .invoice-report thead > tr:first-child > :first-child { min-width:11rem; max-width:18rem; white-space:normal; overflow-wrap:anywhere; }
 }
@@ -144,25 +144,24 @@
 .invoice-report tbody tr.product-report-row.is-selected > th { box-shadow:inset 4px 0 0 var(--rp-blue); }
 
 /* Bảng + biểu đồ đặt cạnh nhau */
-.product-report-layout { min-width:0; }
 .pivot-bar-chart { margin-top:20px; padding-top:16px; border-top:1px solid var(--rp-line); min-width:0; }
 .report-screen-only > .pivot-bar-chart:first-child { margin-top:0; padding-top:0; border-top:0; margin-bottom:20px; padding-bottom:20px; border-bottom:1px solid var(--rp-line); }
 .pivot-bar-chart h3 { font-size:15px; font-weight:700; color:#0f172a; margin-bottom:4px; }
 .pivot-bar-chart .report-note { font-size:12px; line-height:1.4; margin-bottom:8px; }
 .pivot-bar-chart-scroll { overflow-x:auto; width:100%; }
-.pivot-report-side-layout { display:grid; grid-template-columns:fit-content(55%) minmax(0, 1fr); align-items:start; gap:24px; }
-.pivot-report-side-layout > .report-scroll { min-width:0; }
-.pivot-report-side-layout > .pivot-bar-chart { margin-top:0; padding:0 0 0 24px; border-top:0; border-left:1px solid var(--rp-line); }
-.pivot-chart-year { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; margin-bottom:8px; }
-@media (max-width:1000px) {
-  .pivot-report-side-layout { grid-template-columns:minmax(0,1fr); }
-  .pivot-report-side-layout > .pivot-bar-chart { padding:16px 0 0; border-left:0; border-top:1px solid var(--rp-line); }
-}
-.product-report-layout.has-chart { display:grid; grid-template-columns:minmax(0,max-content) minmax(340px,440px); justify-content:start; align-items:start; gap:16px; }
-.product-report-layout > .report-scroll { min-width:0; }
-.product-report-sidebar { min-width:0; position:sticky; top:16px; }
+.pivot-report-side-layout { display:grid; grid-template-columns:fit-content(55%) minmax(0, 1fr); grid-template-rows:minmax(420px, auto); align-items:stretch; gap:24px; }
+/* Bảng không tự đẩy chiều cao hàng: hàng cao theo cột biểu đồ, bảng kéo dài đúng bằng và cuộn bên trong. */
+.invoice-report .pivot-report-side-layout > .report-scroll { min-width:0; height:0; min-height:100%; max-height:none; }
+.pivot-report-side-layout > .pivot-bar-chart, .pivot-report-side-layout > .product-report-sidebar { margin-top:0; padding:0 0 0 24px; border-top:0; border-left:1px solid var(--rp-line); min-width:0; }
 .product-report-sidebar > section { width:100%; max-width:none; }
-@media (max-width:1000px) { .product-report-layout.has-chart { grid-template-columns:minmax(0,1fr); } .product-report-sidebar { position:static; } }
+/* Cột biểu đồ hẹp hơn cả trang: chú thích Top N xếp 2 cột. */
+.pivot-report-side-layout .quarter-top-legend { grid-template-columns:repeat(2, minmax(0, 1fr)) !important; }
+.product-top-chart > .report-note { font-size:12px; margin:0; }
+@media (max-width:1000px) {
+  .pivot-report-side-layout { grid-template-columns:minmax(0,1fr); grid-template-rows:none; }
+  .invoice-report .pivot-report-side-layout > .report-scroll { height:auto; min-height:0; max-height:65vh; }
+  .pivot-report-side-layout > .pivot-bar-chart, .pivot-report-side-layout > .product-report-sidebar { padding:16px 0 0; border-left:0; border-top:1px solid var(--rp-line); }
+}
 
 .top-products-muted { display:block; font-size:12px; font-weight:400; color:#64748b; }
 
@@ -205,14 +204,62 @@
 .top-products-kpis .is-slate { background:#f1f4f8; } .top-products-kpis .is-slate strong { color:#334155; }
 
 /* Bảng sản phẩm: khung lọc gộp (lọc bảng + điều khiển tổng hợp/biểu đồ), ô tổng hợp và biểu đồ Top theo quý */
-.product-filter-panel { margin:12px 0; padding:14px 16px; background:var(--rp-soft); border:1px solid var(--rp-soft-line); border-radius:10px; }
-.product-filter-panel > .product-report-filters { margin:0; padding:0; background:none; border:0; border-radius:0; }
-.product-overview-controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin-top:12px; padding-top:12px; border-top:1px dashed #c7d3e8; }
-.product-overview-controls label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; color:var(--rp-text); }
-.product-overview-controls-title { align-self:center; margin-right:8px; font-size:13px; font-weight:700; color:var(--rp-navy); }
-.product-overview-controls-title small { display:block; font-size:11px; font-weight:500; color:var(--rp-muted); }
-.product-overview { margin:16px 0 20px; padding-bottom:20px; border-bottom:1px solid var(--rp-line); }
-.product-overview h3 { margin:16px 0 2px; font-size:15px; font-weight:700; color:#0f172a; }
-.product-overview > .report-note { font-size:12px; margin:0; }
-.product-table-title { margin:0 0 8px; font-size:15px; font-weight:700; color:#0f172a; }
-@media print { .product-filter-panel, .product-overview, .product-table-title { display:none; } }
+/* Mục sản phẩm: 2 thẻ cạnh nhau — trái là bảng (tất cả / Top N), phải là biểu đồ. */
+.report-table-section:has(.product-report-cards) { padding:0; background:none; border:0; box-shadow:none; }
+.report-table-section:has(.product-report-cards) .report-section-title { margin-left:4px; }
+.product-report-cards { display:grid; grid-template-columns:minmax(0, 1.3fr) minmax(0, 1fr); align-items:stretch; gap:20px; }
+.product-card { display:flex; flex-direction:column; min-width:0; padding:22px 24px; background:#fff; border:1px solid var(--rp-line); border-radius:16px; box-shadow:0 1px 3px rgb(15 23 42 / .05); }
+.product-card-head h3 { margin:0; font-size:20px; font-weight:800; color:#0f172a; letter-spacing:-.01em; }
+.product-card-head p { margin:4px 0 0; font-size:13px; color:var(--rp-muted); }
+.product-card-head p.product-card-accent { font-size:14px; font-weight:700; color:#b4232c; }
+.product-card-toolbar { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin:16px 0 0; }
+.product-card-toolbar label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; color:var(--rp-text); }
+.product-card-tabs { display:inline-flex; flex-wrap:wrap; gap:2px; padding:4px; background:#f1f4f8; border-radius:12px; }
+.invoice-report .product-card-tabs button { padding:7px 14px; border:1px solid transparent; border-radius:9px; background:transparent; color:var(--rp-muted); font-size:13px; }
+.invoice-report .product-card-tabs button.is-active { background:#fff; border-color:var(--rp-soft-line); color:#0f172a; box-shadow:0 1px 2px rgb(0 0 0 / .08); }
+.invoice-report .product-card-tabs button:disabled { opacity:.45; cursor:not-allowed; }
+.product-card .product-report-filters { display:flex; flex-wrap:wrap; align-items:flex-end; margin:12px 0; }
+.product-card .product-report-filters > label { flex:1 1 150px; min-width:0; }
+.product-card .product-report-filters > label:first-child { flex-basis:200px; }
+.product-card .product-report-filters > button { flex:none; padding-left:18px; padding-right:18px; }
+.product-card > .report-hint { margin-top:2px; }
+/* Bảng kéo dài hết phần còn lại của thẻ (thẻ cao bằng thẻ biểu đồ) và cuộn bên trong. */
+.invoice-report .product-card .product-card-scroll { flex:1 1 0; height:0; min-height:420px; max-height:none; width:auto; }
+.product-card-chart .top-products-kpis { margin:16px 0 8px; }
+.product-card-chart > .product-chart-card { flex:1; }
+.product-card-foot { margin:8px 0 0; font-size:12px; text-align:center; }
+.product-top-figure { margin:8px 0 0; }
+.product-top-legend { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 18px; margin:12px 0 0; padding:0; list-style:none; font-size:13px; font-weight:600; color:#334155; }
+.product-top-legend li { display:inline-flex; align-items:center; gap:7px; }
+.product-top-legend i { width:11px; height:11px; border-radius:999px; flex:none; }
+@media (max-width:1400px) {
+  .product-report-cards { grid-template-columns:minmax(0, 1fr); }
+  .invoice-report .product-card .product-card-scroll { flex:none; height:auto; min-height:0; max-height:65vh; }
+}
+@media print { .product-report-cards { display:none; } }
+
+/* Nút "Xuất Excel bảng này" của từng bảng */
+.product-card-head-row { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.report-section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+.report-section-head .report-section-title { margin-bottom:0 !important; }
+.invoice-report button.product-card-export { display:inline-flex; align-items:center; gap:6px; flex:none; padding:6px 12px; border:1px solid #b7dfc5; border-radius:8px; background:#f0faf4; color:#15803d; font-size:13px; font-weight:600; }
+.invoice-report button.product-card-export:hover:not(:disabled) { background:#dcf3e5; border-color:#86cfa2; }
+.invoice-report button.product-card-export:disabled { opacity:.5; cursor:not-allowed; }
+@media print { .product-card-export { display:none !important; } }
+
+/* Bảng trong thẻ: co vừa khung, không phải kéo ngang. */
+@media screen {
+  /* Cột chia theo bề rộng thẻ (cột tên 30%, các cột số chia đều): bảng luôn vừa khung, không có thanh kéo ngang. */
+  .invoice-report .product-card table.pivot-table { width:100%; table-layout:fixed; }
+  .invoice-report .product-card table.pivot-table :is(th, td) { padding-left:6px; padding-right:8px; font-size:12.5px; }
+  .invoice-report .product-card table.pivot-table > thead > tr > th:first-child { width:30%; }
+  /* Cột Tổng năm luôn hiện ở mép phải, kể cả khi cửa sổ hẹp phải cuộn ngang. */
+  .invoice-report .product-card table.pivot-table :is(th, td).pivot-total-col { position:sticky; right:0; z-index:1; box-shadow:inset 1px 0 0 #d6deea; }
+  .invoice-report .product-card table.pivot-table > thead > tr > th.pivot-total-col { z-index:3; }
+  .invoice-report .product-card table.pivot-table > tbody > tr > td.pivot-total-col { background:#fff; }
+  .invoice-report .product-card table.pivot-table > tbody > tr:nth-child(even):not(.is-selected) > td.pivot-total-col { background:#f7f9fc; }
+  .invoice-report .product-card table.pivot-table > tbody > tr.is-selected > td.pivot-total-col { background:#e3ecfa; }
+  .invoice-report .product-card table.pivot-table :is(tbody, tfoot) > tr > :first-child,
+  .invoice-report .product-card table.pivot-table > thead > tr:first-child > :first-child { min-width:0; max-width:none; }
+  .invoice-report .product-card .product-card-scroll { overflow-x:hidden; overflow-y:auto; }
+}

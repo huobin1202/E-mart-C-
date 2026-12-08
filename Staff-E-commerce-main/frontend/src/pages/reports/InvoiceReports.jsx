@@ -1,47 +1,100 @@
 import { useCallback, useEffect, useState } from 'react';
 import FinancialBarChart from './FinancialBarChart';
-import PivotBarChart from './PivotBarChart';
-import ProductQuarterOverview from './ProductQuarterOverview';
-import ProductQuarterChart from './ProductQuarterChart';
+import { FileSpreadsheet } from 'lucide-react';
+import QuarterOverview from './QuarterOverview';
 import { useLatestRequest } from '../../hook/useLatestRequest';
-import { MAX_YEAR_SPAN, currentQuarter, financialSeries, formatViDate, periodLabel, validateDateRange, yearRange } from '../../utils/reportPeriods';
+import { MAX_YEAR_SPAN, currentQuarter, financialSeries, formatViDate, periodLabel, quarterRange, validateDateRange, yearRange } from '../../utils/reportPeriods';
+import { NO_DETAIL } from '../../utils/topProducts';
+import { downloadTableXlsx } from '../../utils/xlsxExport';
 import { invoiceStatistics, vietnamToday } from '../../api/invoiceStatisticsApi';
 import { getAllCategories } from '../../api/categoryApi';
 import './invoiceReports.css';
 
 const money = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(value);
 
-function PivotTable({ table, start = 0, end = table.columns.length, interactive = false }) {
-  const [selectedRow, setSelectedRow] = useState(null);
+function PivotTable({ table, start = 0, end = table.columns.length, interactive = false, selected = null, onSelect, totalLabel = 'TC toàn kỳ' }) {
   const isProduct = table.title.startsWith('Sản phẩm');
-  const sideChart = interactive && /^(Nhân viên|Khách hàng)/.test(table.title);
-  // Bảng sản phẩm: nhấn một dòng để mở biểu đồ riêng của sản phẩm đó (theo quý) bên phải bảng.
-  const canSelect = interactive && isProduct;
-  const showProductChart = canSelect && table.rows.includes(selectedRow);
-  const toggleRow = row => setSelectedRow(current => (current === row ? null : row));
+  // Nhấn một dòng để mở biểu đồ riêng của dòng đó (QuarterOverview giữ dòng đang chọn).
+  const canSelect = interactive && Boolean(onSelect);
   const firstHeader = table.title === FINANCIAL_TITLE ? 'Chỉ tiêu' : (table.title.match(/^(Nhân viên|Khách hàng|Sản phẩm)/)?.[1] ?? 'Chỉ tiêu / Đối tượng');
   const columns = table.columns.slice(start, end);
-  const layout = sideChart ? 'pivot-report-side-layout' : canSelect ? `product-report-layout${showProductChart ? ' has-chart' : ''}` : undefined;
-  return <>
-    {canSelect && <p className="report-hint">Nhấn vào tên hoặc dòng sản phẩm để xem biểu đồ doanh thu theo quý của riêng sản phẩm đó. Nhấn lại để đóng.</p>}
-    <div className={layout}><div className={interactive ? 'report-scroll' : undefined}><table className="pivot-table">
-      <thead><tr><th>{firstHeader}</th>{columns.map(c => <th key={c}>{periodLabel(c)}</th>)}<th className="pivot-total-col">TC toàn kỳ</th></tr></thead>
+  return <div className={interactive ? `report-scroll${canSelect ? ' product-card-scroll' : ''}` : undefined}><table className="pivot-table">
+      <thead><tr><th>{firstHeader}</th>{columns.map(c => <th key={c}>{periodLabel(c)}</th>)}<th className="pivot-total-col">{totalLabel}</th></tr></thead>
       <tbody>{table.rows.map((row, index) => <tr key={index}
-        onClick={canSelect ? () => toggleRow(row) : undefined}
-        className={[row.label === 'Lợi nhuận' && 'is-profit', canSelect && 'product-report-row', selectedRow === row && showProductChart && 'is-selected'].filter(Boolean).join(' ') || undefined}>
+        onClick={canSelect ? () => onSelect(row.label) : undefined}
+        className={[row.label === 'Lợi nhuận' && 'is-profit', canSelect && 'product-report-row', canSelect && selected === row.label && 'is-selected'].filter(Boolean).join(' ') || undefined}>
         <th scope="row">
-          {canSelect ? <button type="button" className="product-report-select" aria-expanded={showProductChart && selectedRow === row}
-            onClick={event => { event.stopPropagation(); toggleRow(row); }}>{row.label}</button> : row.label}
+          {canSelect ? <button type="button" className="product-report-select" aria-expanded={selected === row.label}
+            onClick={event => { event.stopPropagation(); onSelect(row.label); }}>{row.label}</button> : row.label}
           {isProduct && (row.category || row.price != null) && <small className="pivot-row-meta">{[row.category, row.price != null && `Giá bán: ${money(row.price)} ₫`].filter(Boolean).join(' · ')}</small>}
         </th>
         {row.values.slice(start, end).map((v, c) => <td key={c} className={Number(v) === 0 ? 'is-zero' : undefined}>{money(v)}</td>)}<td className="pivot-total-col"><strong>{money(row.total)}</strong></td>
       </tr>)}</tbody>
       {table.totals.length > 0 && <tfoot><tr><th>Tổng cộng</th>{table.totals.slice(start, end).map((v, c) => <td key={c}>{money(v)}</td>)}<td className="pivot-total-col">{money(table.grandTotal)}</td></tr></tfoot>}
-    </table></div>
-    {sideChart && <PivotBarChart table={table} />}
-    {showProductChart && <aside className="product-report-sidebar"><ProductQuarterChart row={selectedRow} columns={table.columns.map(periodLabel)} period="quý" entity="sản phẩm" onClose={() => setSelectedRow(null)} /></aside>}
-    </div>
-  </>;
+    </table></div>;
+}
+
+/** Xuất đúng một bảng của báo cáo (như đang hiển thị) ra file Excel. */
+function exportPivot(table, label) {
+  const isFinancial = table.title === FINANCIAL_TITLE;
+  downloadTableXlsx({
+    fileName: `${isFinancial ? 'thu-chi-loi-nhuan' : 'bang-thong-ke'}-${label.replace(/[^0-9]+/g, '-').replace(/^-|-$/g, '')}`,
+    sheetName: isFinancial ? 'Thu chi loi nhuan' : table.title,
+    title: table.title,
+    notes: [label, 'Đơn vị: đồng.'],
+    header: [isFinancial ? 'Chỉ tiêu' : 'Đối tượng', ...table.columns.map(periodLabel), 'Tổng toàn kỳ'],
+    rows: table.rows.map(row => [row.label, ...row.values.map(Number), Number(row.total)]),
+    footer: table.totals.length > 0 ? ['Tổng cộng', ...table.totals.map(Number), Number(table.grandTotal)] : undefined,
+  });
+}
+
+const PRODUCT_ENTITY = {
+  noun: 'sản phẩm', heading: 'Thống kê sản phẩm theo quý', allLabel: 'Tất cả sản phẩm', firstHeader: 'Sản phẩm', chartTitle: 'Tiền bán theo quý',
+  valueLabel: 'tiền bán', fileKey: 'san-pham', exclude: label => label === NO_DETAIL,
+  extraColumns: [{ header: 'Danh mục', value: row => row.category ?? '' }, { header: 'Giá bán bình quân', value: row => (row.price == null ? null : Number(row.price)) }],
+};
+const PARTY_ENTITIES = {
+  'Nhân viên': {
+    noun: 'nhân viên', heading: 'Doanh thu nhân viên theo quý', allLabel: 'Tất cả nhân viên', firstHeader: 'Nhân viên', chartTitle: 'Doanh thu theo quý',
+    valueLabel: 'doanh thu', fileKey: 'nhan-vien', exclude: label => label === 'Chưa gán nhân viên',
+    excludedNote: 'Hóa đơn "Chưa gán nhân viên" không xếp hạng.',
+  },
+  'Khách hàng': {
+    noun: 'khách hàng', heading: 'Khách hàng mua theo quý', allLabel: 'Tất cả khách hàng', firstHeader: 'Khách hàng', chartTitle: 'Tiền mua theo quý',
+    valueLabel: 'tiền mua', fileKey: 'khach-hang', exclude: label => label === 'Khách lẻ',
+    excludedNote: '"Khách lẻ" (không đăng ký) không xếp hạng.',
+  },
+};
+const partyPrefix = title => Object.keys(PARTY_ENTITIES).find(prefix => title.startsWith(prefix));
+
+/**
+ * Backend chỉ trả nhân viên / khách hàng theo NĂM. Gọi báo cáo cho từng quý của một năm (cắt theo khoảng đang xem)
+ * rồi ghép lại thành bảng "đối tượng × quý" cùng dạng với bảng sản phẩm.
+ */
+async function loadPartyQuarters({ year, from, to, today, signal }) {
+  const quarters = [1, 2, 3, 4].map(q => {
+    const range = quarterRange(year, q);
+    return { q, from: range.from < from ? from : range.from, to: range.to > to ? to : range.to };
+  }).filter(r => r.from <= r.to);
+  const fetched = quarters.filter(r => r.from <= today);
+  const results = await Promise.all(fetched.map(r => invoiceStatistics({ from: r.from, to: r.to, period: 'year' }, 'json', { signal })));
+  const columns = quarters.map(r => `${year}/Q${r.q}`);
+  const build = prefix => {
+    const rows = new Map();
+    results.forEach((result, k) => {
+      const column = quarters.indexOf(fetched[k]);
+      result.tables.find(table => table.title.startsWith(prefix))?.rows.forEach(row => {
+        const entry = rows.get(row.label) ?? { label: row.label, values: columns.map(() => 0) };
+        entry.values[column] += Number(row.total ?? 0);
+        rows.set(row.label, entry);
+      });
+    });
+    const list = [...rows.values()].map(row => ({ ...row, total: row.values.reduce((a, b) => a + b, 0) }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
+    const totals = columns.map((_, i) => list.reduce((sum, row) => sum + row.values[i], 0));
+    return { title: `${prefix} × quý`, columns, rows: list, totals, grandTotal: totals.reduce((a, b) => a + b, 0) };
+  };
+  return Object.fromEntries(Object.keys(PARTY_ENTITIES).map(prefix => [prefix, build(prefix)]));
 }
 export function DailyInvoiceSummary({ onRefresh } = {}) {
   const [data, setData] = useState(null);
@@ -101,7 +154,10 @@ export default function InvoiceReports() {
   const [productSort, setProductSort] = useState('name');
   const [productError, setProductError] = useState('');
   const [categoryError, setCategoryError] = useState('');
+  const [partyYearChoice, setPartyYearChoice] = useState(null);
+  const [parties, setParties] = useState({ status: 'idle', key: '', tables: null, error: '' });
   const runReport = useLatestRequest();
+  const runParties = useLatestRequest();
   const runChart = useLatestRequest();
   const busy = reportStatus === 'loading' || exporting;
 
@@ -189,6 +245,21 @@ export default function InvoiceReports() {
     finally { setExporting(false); }
   }
 
+  // Năm cho bảng nhân viên / khách hàng theo quý: xem theo năm → năm của báo cáo; khoảng ngày → chọn trong các năm của khoảng.
+  const rangeYears = applied ? Array.from({ length: Number(applied.to.slice(0, 4)) - Number(applied.from.slice(0, 4)) + 1 }, (_, i) => Number(applied.from.slice(0, 4)) + i) : [];
+  const partyYear = applied?.mode === 'quarter' ? applied.year : (rangeYears.includes(partyYearChoice) ? partyYearChoice : rangeYears[rangeYears.length - 1]);
+  const partyKey = applied && partyYear ? `${partyYear}|${applied.from}|${applied.to}` : '';
+  const loadParties = useCallback(async () => {
+    if (!partyKey) return;
+    const [year, from, to] = partyKey.split('|');
+    setParties(current => ({ ...current, status: 'loading', error: '' }));
+    const outcome = await runParties(signal => loadPartyQuarters({ year: Number(year), from, to, today, signal }));
+    if (outcome.stale) return;
+    if (outcome.error) { setParties(current => ({ ...current, status: 'error', error: outcome.error.message })); return; }
+    setParties({ status: 'success', key: partyKey, tables: outcome.result, error: '' });
+  }, [partyKey, runParties, today]);
+  useEffect(() => { loadParties(); }, [loadParties]);
+
   const retryChart = () => (selection.mode === 'quarter' ? loadQuarterChart(selection.year, selection.quarter) : applied && loadReport(applied));
   const isQuarter = selection.mode === 'quarter';
 
@@ -234,10 +305,15 @@ export default function InvoiceReports() {
       {report.invoiceCount === 0 && <p>Không có hóa đơn đủ điều kiện trong khoảng thời gian đã chọn.</p>}
       {report.tables.map(table => <section key={table.title} className="report-table-section">
         <div className="report-screen-only">
-          <h2 className="report-section-title">{table.title}</h2>
+          {table.title.startsWith('Sản phẩm') || partyPrefix(table.title) ? <h2 className="report-section-title">{table.title.replace(/× năm$/, '× quý')}</h2>
+            : <div className="report-section-head">
+              <h2 className="report-section-title">{table.title}</h2>
+              <button type="button" className="product-card-export" onClick={() => exportPivot(table, applied.label)} disabled={table.rows.length === 0}>
+                <FileSpreadsheet size={15} aria-hidden="true" />Xuất Excel
+              </button>
+            </div>}
           {table.title.startsWith('Sản phẩm') && <>
-            <p className="report-note">Tìm / lọc / sắp xếp áp dụng cho bảng, các ô tổng hợp và biểu đồ bên dưới; nhấn Áp dụng hoặc Enter để cập nhật. Chọn năm, xếp hạng, Top N thì đổi ngay.</p>
-            <ProductQuarterOverview table={table} todayIso={today} filters={<form className="product-report-filters" onSubmit={applyProducts}>
+                        <QuarterOverview entity={PRODUCT_ENTITY} table={table} todayIso={today} yearOptions={years} onYearChange={isQuarter ? chooseYear : undefined} filters={<form className="product-report-filters" onSubmit={applyProducts}>
               <label>Tìm sản phẩm / SKU<input value={productSearch} onChange={e => setProductSearch(e.target.value)} placeholder="Tên có dấu, không dấu hoặc SKU" /></label>
               <label>Danh mục<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Tất cả danh mục</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
               <label>Sắp xếp<select aria-label="Sắp xếp sản phẩm" value={productSort} onChange={e => setProductSort(e.target.value)}><option value="name">Tên sản phẩm A–Z</option><option value="total_asc">Tổng toàn kỳ tăng dần</option><option value="total_desc">Tổng toàn kỳ giảm dần</option></select></label>
@@ -245,13 +321,31 @@ export default function InvoiceReports() {
               <button type="button" disabled={busy} onClick={clearProducts}>Xóa lọc</button>
             </form>} afterFilters={<>
               {(productError || categoryError) && <p role="alert" className="report-error">{productError || categoryError}</p>}
-              <p role="status" className="report-note">Tìm thấy {table.rows.length} dòng sản phẩm. Tổng sau lọc: {money(table.grandTotal)} ₫.</p>
+            </>} renderTable={({ table: yearTable, selected, onSelect }) => <>
+              {yearTable.rows.length === 0 && <p className="report-note">Không có dữ liệu phù hợp bộ lọc.</p>}
+              <PivotTable table={yearTable} interactive selected={selected} onSelect={onSelect} totalLabel="Tổng năm" />
             </>} />
-            <h3 className="product-table-title">Bảng chi tiết theo quý</h3>
           </>}
-          {table.filterDescription && <p className="report-policy">{table.filterDescription}</p>}
-          {table.rows.length === 0 && <p>Không có dữ liệu phù hợp bộ lọc.</p>}
-          <PivotTable table={table} interactive/>
+          {partyPrefix(table.title) && (() => {
+            const prefix = partyPrefix(table.title);
+            const quarterTable = parties.tables?.[prefix] ?? { title: `${prefix} × quý`, columns: [], rows: [], totals: [], grandTotal: 0 };
+            return <QuarterOverview entity={PARTY_ENTITIES[prefix]} table={quarterTable} todayIso={today}
+              yearOptions={isQuarter ? years : rangeYears} onYearChange={isQuarter ? chooseYear : setPartyYearChoice}
+              status={<>
+                {parties.status === 'loading' && <p role="status" className="report-note">Đang tổng hợp theo quý…</p>}
+                {parties.status === 'error' && <p role="alert" className="report-error">{parties.error} <button type="button" onClick={loadParties}>Thử lại</button></p>}
+              </>}
+              renderTable={({ table: yearTable, selected, onSelect }) => yearTable.rows.length === 0
+                ? <p className="report-note">{parties.status === 'loading' ? 'Đang tải…' : 'Không có dữ liệu trong năm đã chọn.'}</p>
+                : <div aria-busy={parties.status === 'loading' || undefined} style={{ opacity: parties.status === 'loading' ? 0.6 : 1 }}>
+                  <PivotTable table={yearTable} interactive selected={selected} onSelect={onSelect} totalLabel="Tổng năm" />
+                </div>} />;
+          })()}
+          {!table.title.startsWith('Sản phẩm') && !partyPrefix(table.title) && <>
+            {table.filterDescription && <p className="report-policy">{table.filterDescription}</p>}
+            {table.rows.length === 0 && <p>Không có dữ liệu phù hợp bộ lọc.</p>}
+            <PivotTable table={table} interactive/>
+          </>}
         </div>
         <div className="report-print-only">{Array.from({ length: Math.ceil(table.columns.length / 8) }, (_, index) => <div className="report-print-part" key={index}>
           <h2>{table.title} · {table.columns[index * 8]} — {table.columns[Math.min(index * 8 + 7, table.columns.length - 1)]}</h2>
