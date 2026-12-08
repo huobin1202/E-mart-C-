@@ -257,7 +257,7 @@ namespace backend.Services
                             ProductId = oi.ProductId,
                             ProductName = oi.Product?.ProductName ?? "",
                             Sku = oi.Product?.Sku,
-                            ImageUrl = oi.Product == null ? null : backend.Helpers.ProductImageCatalog.Resolve(oi.Product.Id, oi.Product.ImageUrl),
+                            ImageUrl = oi.Product == null ? null : backend.Helpers.ProductImageCatalog.Resolve(oi.Product.Id, oi.Product.Sku, oi.Product.ImageUrl),
                             Quantity = oi.Quantity,
                             UnitPrice = oi.UnitPrice,
                             TotalPrice = oi.TotalPrice

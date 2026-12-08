@@ -143,109 +143,109 @@ namespace backend.Services
 
         #region Nhập khách hàng
 
-        public async Task<ImportResultDTO> ImportCustomersAsync(IFormFile file)
+        public async Task<ImportResultDTO> ImportCustomersAsync(IFormFile file) // Hàm nhập khách từ file
         {
-            var result = new ImportResultDTO();
+            var result = new ImportResultDTO(); // Tạo phiếu kết quả (đếm thêm / sửa / bỏ qua / lỗi)
 
             // Validate file
-            ValidateFile(file, new[] { ".csv", ".xlsx" }, 10 * 1024 * 1024);
+            ValidateFile(file, new[] { ".csv", ".xlsx" }, 10 * 1024 * 1024); // Chỉ nhận file .csv hoặc .xlsx, tối đa 10 MB
 
             // Parse file
-            List<CustomerImportDTO> rows;
-            try
+            List<CustomerImportDTO> rows; // Danh sách các dòng đọc được từ file
+            try // Thử đọc file
             {
-                var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-                if (extension == ".csv")
+                var extension = Path.GetExtension(file.FileName).ToLowerInvariant(); // Lấy đuôi file (.csv hay .xlsx)
+                if (extension == ".csv") // File CSV...
                 {
-                    rows = ParseCsvFile<CustomerImportDTO>(file.OpenReadStream());
+                    rows = ParseCsvFile<CustomerImportDTO>(file.OpenReadStream()); // ...đọc theo kiểu CSV
                 }
                 else
                 {
-                    rows = ParseExcelFile<CustomerImportDTO>(file.OpenReadStream());
+                    rows = ParseExcelFile<CustomerImportDTO>(file.OpenReadStream()); // File Excel → đọc theo kiểu Excel
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) // Không đọc được file...
             {
-                result.Errors.Add(new ImportErrorDTO
+                result.Errors.Add(new ImportErrorDTO // ...ghi lỗi vào phiếu kết quả
                 {
                     RowNumber = 0,
                     Field = "File",
                     Message = $"Lỗi đọc file: {ex.Message}"
                 });
-                return result;
+                return result; // ...và dừng lại
             }
 
-            result.TotalRows = rows.Count;
+            result.TotalRows = rows.Count; // Ghi tổng số dòng trong file
 
-            if (rows.Count == 0)
+            if (rows.Count == 0) // File không có dòng dữ liệu nào...
             {
-                result.Errors.Add(new ImportErrorDTO
+                result.Errors.Add(new ImportErrorDTO // ...ghi lỗi "File không chứa dữ liệu"
                 {
                     RowNumber = 0,
                     Field = "File",
                     Message = "File không chứa dữ liệu"
                 });
-                return result;
+                return result; // ...và dừng lại
             }
 
             // Process rows in transaction
-            await using var transaction = await _importRepository.BeginTransactionAsync();
-            try
+            await using var transaction = await _importRepository.BeginTransactionAsync(); // Mở "giao dịch": làm hết hoặc hủy hết
+            try // Thử xử lý từng dòng
             {
-                for (int i = 0; i < rows.Count; i++)
+                for (int i = 0; i < rows.Count; i++) // Lặp qua từng dòng trong file
                 {
-                    var row = rows[i];
-                    var rowNumber = i + 2;
+                    var row = rows[i]; // Dòng đang xét
+                    var rowNumber = i + 2; // Số dòng thật trong Excel (dòng 1 là tiêu đề) để báo lỗi cho đúng
 
                     // Validate row
-                    var validationErrors = ValidateCustomerRow(row, rowNumber);
-                    if (validationErrors.Any())
+                    var validationErrors = ValidateCustomerRow(row, rowNumber); // Kiểm tra dòng này (thiếu tên? SĐT sai?...)
+                    if (validationErrors.Any()) // Dòng có lỗi...
                     {
-                        result.Errors.AddRange(validationErrors);
-                        result.Skipped++;
-                        continue;
+                        result.Errors.AddRange(validationErrors); // ...ghi lỗi vào phiếu kết quả
+                        result.Skipped++; // ...đếm 1 dòng bị bỏ qua
+                        continue; // ...bỏ qua, sang dòng tiếp theo
                     }
 
                     // Upsert: Tìm theo Phone hoặc Email (ưu tiên Phone)
-                    Customer? existing = null;
-                    if (!string.IsNullOrWhiteSpace(row.Phone))
+                    Customer? existing = null; // Biến chứa khách cũ (nếu tìm thấy)
+                    if (!string.IsNullOrWhiteSpace(row.Phone)) // Dòng có số điện thoại...
                     {
-                        existing = await _customerRepo.GetByPhoneAsync(row.Phone);
+                        existing = await _customerRepo.GetByPhoneAsync(row.Phone); // ...tìm khách cũ theo số điện thoại
                     }
                     // Nếu không tìm thấy theo Phone, thử tìm theo Email
-                    if (existing == null && !string.IsNullOrWhiteSpace(row.Email))
+                    if (existing == null && !string.IsNullOrWhiteSpace(row.Email)) // Chưa thấy mà có email...
                     {
-                        existing = await _customerRepo.GetByEmailAsync(row.Email);
+                        existing = await _customerRepo.GetByEmailAsync(row.Email); // ...tìm tiếp theo email
                     }
 
-                    if (existing != null)
+                    if (existing != null) // Đã có khách này rồi → SỬA:
                     {
                         // Update existing customer
-                        UpdateCustomerFromImport(existing, row);
-                        await _customerRepo.SyncLinkedAccountAsync(existing);
-                        await _customerRepo.UpdateAsync(existing);
-                        result.Updated++;
+                        UpdateCustomerFromImport(existing, row); // chép thông tin mới từ file vào hồ sơ cũ
+                        await _customerRepo.SyncLinkedAccountAsync(existing); // sửa theo tài khoản đăng nhập của khách cho khớp
+                        await _customerRepo.UpdateAsync(existing); // lưu vào database
+                        result.Updated++; // đếm 1 dòng đã sửa
                     }
-                    else
+                    else // Chưa có khách này → THÊM:
                     {
                         // Create new customer
-                        var customer = MapToCustomer(row);
-                        await _customerRepo.AddAsync(customer);
-                        result.Created++;
+                        var customer = MapToCustomer(row); // tạo hồ sơ khách mới từ dòng trong file
+                        await _customerRepo.AddAsync(customer); // lưu vào database
+                        result.Created++; // đếm 1 dòng đã thêm
                     }
                 }
 
-                await transaction.CommitAsync();
+                await transaction.CommitAsync(); // Chạy hết không lỗi hệ thống → CHỐT, lưu hẳn tất cả
             }
-            catch (Exception ex)
+            catch (Exception ex) // Có lỗi hệ thống giữa chừng...
             {
-                await transaction.RollbackAsync();
+                await transaction.RollbackAsync(); // ...HỦY toàn bộ, như chưa từng nhập
                 // Nothing was committed, so the counters must not claim rows were created or updated.
-                result.RolledBack = true;
-                result.Skipped += result.Created + result.Updated;
-                result.Created = 0;
-                result.Updated = 0;
-                result.Errors.Add(new ImportErrorDTO
+                result.RolledBack = true; // Đánh dấu đã hủy
+                result.Skipped += result.Created + result.Updated; // Các dòng tưởng đã lưu giờ tính là bỏ qua
+                result.Created = 0; // Đặt lại số dòng đã thêm = 0
+                result.Updated = 0; // Đặt lại số dòng đã sửa = 0
+                result.Errors.Add(new ImportErrorDTO // Ghi lỗi hệ thống vào phiếu kết quả
                 {
                     RowNumber = 0,
                     Field = "System",
@@ -253,7 +253,7 @@ namespace backend.Services
                 });
             }
 
-            return result;
+            return result; // Trả phiếu kết quả
         }
 
         #endregion

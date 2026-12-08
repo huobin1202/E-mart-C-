@@ -169,46 +169,46 @@ namespace backend.Repository
             }).ToList();
         }
 
-        public async Task<List<ProductInventoryDTO>> GetLowStockProductsAsync(int threshold = 10)
+        public async Task<List<ProductInventoryDTO>> GetLowStockProductsAsync(int threshold = 10) // Hàm lấy sản phẩm có tồn kho dưới ngưỡng
         {
-            return await _context.Products
-                .Where(product => product.StockQuantity < threshold)
-                .OrderBy(product => product.StockQuantity)
-                .Select(product => new ProductInventoryDTO
+            return await _context.Products // Vào bảng products
+                .Where(product => product.StockQuantity < threshold) // Chỉ giữ sản phẩm có số tồn nhỏ hơn ngưỡng (mặc định 10)
+                .OrderBy(product => product.StockQuantity) // Sắp xếp: còn ít nhất lên đầu
+                .Select(product => new ProductInventoryDTO // Chỉ lấy các cột cần hiển thị:
                 {
-                    ProductId = product.Id,
-                    ProductName = product.ProductName,
-                    Sku = product.Sku,
-                    Quantity = product.StockQuantity,
-                    Price = product.Price,
-                    LastCheckedAt = product.UpdatedAt
+                    ProductId = product.Id, // mã sản phẩm
+                    ProductName = product.ProductName, // tên sản phẩm
+                    Sku = product.Sku, // mã SKU
+                    Quantity = product.StockQuantity, // số lượng còn trong kho
+                    Price = product.Price, // giá bán
+                    LastCheckedAt = product.UpdatedAt // lần cập nhật gần nhất
                 })
-                .ToListAsync();
+                .ToListAsync(); // Chạy lệnh đọc database
         }
 
-        public async Task<OrderStatsDTO> GetOrderStatsAsync(int days = 7)
+        public async Task<OrderStatsDTO> GetOrderStatsAsync(int days = 7) // Hàm thống kê đơn trong N ngày
         {
-            days = Math.Clamp(days, 1, 366);
-            var today = DateTimeHelper.VietnamToday;
-            var startDate = today.AddDays(-days + 1);
-            var startDateUtc = DateTimeHelper.ToUtc(startDate);
-            var endDateUtc = DateTimeHelper.ToUtc(today.AddDays(1));
+            days = Math.Clamp(days, 1, 366); // Kẹp số ngày trong 1–366
+            var today = DateTimeHelper.VietnamToday; // Hôm nay theo giờ Việt Nam
+            var startDate = today.AddDays(-days + 1); // Ngày bắt đầu
+            var startDateUtc = DateTimeHelper.ToUtc(startDate); // Đổi ngày bắt đầu sang giờ chuẩn quốc tế (database lưu theo giờ này)
+            var endDateUtc = DateTimeHelper.ToUtc(today.AddDays(1)); // Mốc kết thúc = đầu ngày mai
 
-            var orders = await _context.Orders
-                .Where(o => o.CreatedAt >= startDateUtc && o.CreatedAt < endDateUtc)
-                .ToListAsync();
+            var orders = await _context.Orders // Vào bảng orders
+                .Where(o => o.CreatedAt >= startDateUtc && o.CreatedAt < endDateUtc) // Chỉ lấy đơn tạo trong khoảng ngày
+                .ToListAsync(); // Chạy lệnh đọc database
 
-            return new OrderStatsDTO
+            return new OrderStatsDTO // Trả kết quả gồm:
             {
-                TotalOrders = orders.Count,
-                CompletedOrders = orders.Count(o => o.Status == "completed"),
-                PendingOrders = orders.Count(o => o.Status == "pending"),
-                ProcessingOrders = orders.Count(o => o.Status == "processing"),
-                CancelledOrders = orders.Count(o => o.Status == "cancelled"),
-                TotalRevenue = orders.Where(o => o.Status == "completed").Sum(o => o.TotalAmount),
-                AverageOrderValue = orders.Where(o => o.Status == "completed").Any()
-                    ? orders.Where(o => o.Status == "completed").Average(o => o.TotalAmount)
-                    : 0
+                TotalOrders = orders.Count, // tổng số đơn
+                CompletedOrders = orders.Count(o => o.Status == "completed"), // số đơn đã hoàn thành
+                PendingOrders = orders.Count(o => o.Status == "pending"), // số đơn đang chờ
+                ProcessingOrders = orders.Count(o => o.Status == "processing"), // số đơn đang xử lý
+                CancelledOrders = orders.Count(o => o.Status == "cancelled"), // số đơn đã hủy
+                TotalRevenue = orders.Where(o => o.Status == "completed").Sum(o => o.TotalAmount), // tổng tiền của các đơn đã hoàn thành
+                AverageOrderValue = orders.Where(o => o.Status == "completed").Any() // giá trị trung bình 1 đơn hoàn thành...
+                    ? orders.Where(o => o.Status == "completed").Average(o => o.TotalAmount) // ...= lấy trung bình cộng
+                    : 0 // ...không có đơn nào thì bằng 0
             };
         }
     }

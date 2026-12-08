@@ -4,7 +4,7 @@ import { seriesIsEmpty } from "../../utils/reportPeriods";
 // Categorical slots 1–3 of the validated reference palette (blue, orange, aqua).
 // Identity is never color-alone: legend + the pivot table below give the exact numbers.
 const SERIES = [
-  { key: "revenue", name: "Tổng thu", color: "#2a78d6" },
+  { key: "revenue", name: "Tổng thu", color: "#2856a6" },
   { key: "expense", name: "Tổng chi", color: "#eb6834" },
   { key: "profit", name: "Lợi nhuận", color: "#1baf7a" },
 ];
