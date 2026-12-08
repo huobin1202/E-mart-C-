@@ -593,34 +593,34 @@ export default function ProductList() {
           <table className="management-table min-w-full divide-y divide-gray-200" data-compact={compact} data-size="comfortable">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
+                <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-medium text-gray-500">
                   Id
                 </th>
-                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500">
+                <th className="whitespace-nowrap px-4 py-3 text-center text-xs font-medium text-gray-500">
                   Ảnh
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
+                <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-medium text-gray-500">
                   Tên
                 </th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500">
+                <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-medium text-gray-500">
                   Giá / Giá giảm
                 </th>
-                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500">
+                <th className="whitespace-nowrap px-4 py-3 text-center text-xs font-medium text-gray-500">
                   ĐVT
                 </th>
-                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500">
+                <th className="whitespace-nowrap px-4 py-3 text-center text-xs font-medium text-gray-500">
                   Tồn
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
+                <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-medium text-gray-500">
                   Nhà cung cấp
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
+                <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-medium text-gray-500">
                   Danh mục
                 </th>
-                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500">
+                <th className="whitespace-nowrap px-4 py-3 text-center text-xs font-medium text-gray-500">
                   Trạng thái
                 </th>
-                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500">
+                <th className="whitespace-nowrap px-4 py-3 text-center text-xs font-medium text-gray-500">
                   Hành động
                 </th>
               </tr>
@@ -648,7 +648,7 @@ export default function ProductList() {
               ) : (
                 items.map((p, idx) => (
                   <tr key={p.id ?? idx} onClick={() => openModal("view", p)} title="Bấm để xem hoặc ẩn chi tiết" className={`cursor-pointer hover:bg-primary-50/60 ${modalState.open && modalState.mode === "view" && modalState.product?.id === p.id ? "bg-primary-50" : ""}`}>
-                    <td className="px-4 py-3 text-sm text-gray-700">
+                    <td className="cell-nowrap px-4 py-3 text-sm text-gray-700">
                       {(meta.currentPage - 1) * meta.pageSize + idx + 1}
                     </td>
                     <td className="px-4 py-3">
@@ -656,10 +656,10 @@ export default function ProductList() {
                         <ProductThumbnail imagePath={p.imageUrl || p.image_url || ""} productId={p.id} name={getName(p)} />
                       </button>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-800">
+                    <td className="cell-text px-4 py-3 text-sm text-gray-800">
                       {getName(p)}
                     </td>
-                    <td className="px-4 py-3 text-sm text-right">
+                    <td className="cell-nowrap px-4 py-3 text-sm text-right">
                       <div className="text-primary-600 font-semibold">{formatPrice(getPrice(p))}</div>
                       {getDiscountPrice(p) != null && getDiscountPrice(p) < getPrice(p) && (
                         <div className="mt-1 text-red-600 font-semibold">
@@ -667,24 +667,24 @@ export default function ProductList() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-sm text-center text-gray-600">
+                    <td className="cell-nowrap px-4 py-3 text-sm text-center text-gray-600">
                       {p.unitName || p.unitCode || "—"}
                     </td>
-                    <td className="px-4 py-3 text-sm text-center">
+                    <td className="cell-nowrap px-4 py-3 text-sm text-center">
                       <div className="flex flex-col items-center gap-1"><span className={getQty(p) === 0 ? "text-red-600 font-semibold" : getQty(p) < 10 ? "text-amber-600 font-semibold" : "text-emerald-600 font-semibold"}>{getQty(p)}</span>{getQuantityBadge(getQty(p))}</div>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-700">
+                    <td className="cell-text px-4 py-3 text-sm text-gray-700">
                       <div>{p.supplier?.name || "—"}</div>
                       {p.region && (
-                        <span className="mt-1 inline-flex rounded bg-sky-50 px-1.5 py-0.5 text-xs font-medium text-sky-700">
+                        <span className="mt-1 inline-flex whitespace-nowrap rounded bg-sky-50 px-1.5 py-0.5 text-xs font-medium text-sky-700">
                           Miền {p.region}
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-700">
+                    <td className="px-4 py-3 text-sm text-gray-700" style={{ minWidth: "7rem" }}>
                       {p.category?.name}
                     </td>
-                    <td className="px-4 py-3 text-sm text-center">
+                    <td className="cell-nowrap px-4 py-3 text-sm text-center">
                       {p.isActive ? (
                         <span className="text-emerald-600">Hoạt động</span>
                       ) : (

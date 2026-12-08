@@ -110,19 +110,19 @@ namespace backend.Services
         }
 
         // Các method khác giữ nguyên
-        public async Task<(List<ActivityLogCreateDTO> Logs, int TotalCount)> GetPagedLogsAsync(int page, int size)
-            => await _logRepo.GetPagedLogsAsync(page, size);
+        public async Task<(List<ActivityLogCreateDTO> Logs, int TotalCount)> GetPagedLogsAsync(int page, int size) // Hàm xem nhật ký chia trang
+            => await _logRepo.GetPagedLogsAsync(page, size); // Nhờ thủ kho lấy luôn (không cần kiểm tra gì)
 
-        public async Task<(List<ActivityLogCreateDTO> Logs, int TotalCount)> GetFilteredLogsAsync(
+        public async Task<(List<ActivityLogCreateDTO> Logs, int TotalCount)> GetFilteredLogsAsync( // Hàm lọc nhật ký
             int page, int size, int? userId, DateTime? startDate, DateTime? endDate)
         {
-            if (endDate.HasValue && !startDate.HasValue)
-                throw new ArgumentException("Bạn cần chọn ngày bắt đầu nếu đã chọn ngày kết thúc.");
+            if (endDate.HasValue && !startDate.HasValue) // Có ngày kết thúc mà thiếu ngày bắt đầu...
+                throw new ArgumentException("Bạn cần chọn ngày bắt đầu nếu đã chọn ngày kết thúc."); // ...→ lỗi 400
 
-            if (startDate.HasValue && endDate.HasValue && startDate > endDate)
-                throw new ArgumentException("Ngày bắt đầu không được lớn hơn ngày kết thúc.");
+            if (startDate.HasValue && endDate.HasValue && startDate > endDate) // Ngày bắt đầu sau ngày kết thúc...
+                throw new ArgumentException("Ngày bắt đầu không được lớn hơn ngày kết thúc."); // ...→ lỗi 400
 
-            return await _logRepo.GetFilteredLogsAsync(page, size, userId, startDate, endDate);
+            return await _logRepo.GetFilteredLogsAsync(page, size, userId, startDate, endDate); // Hợp lệ → nhờ thủ kho lọc
         }
     }
 }

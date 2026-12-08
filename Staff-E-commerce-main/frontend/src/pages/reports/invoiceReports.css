@@ -1,34 +1,93 @@
-.invoice-report { color: var(--color-gray-800); }
-.invoice-report h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 700; color: var(--color-gray-900); margin-bottom: 16px; }
-.invoice-report h2 { font-size: 1.0625rem; font-weight: 600; color: var(--color-gray-900); margin: 12px 0; }
+/* ===== Báo cáo thống kê: phong cách chung (xanh navy, kẻ ngang, thẻ bo góc) ===== */
+.invoice-report { --rp-navy:#1d3f7e; --rp-blue:#2856a6; --rp-line:#e5e9f0; --rp-soft:#f5f8fd; --rp-soft-line:#dbe4f3; --rp-text:#334155; --rp-muted:#64748b; color:var(--rp-text); }
+.invoice-report h1 { font-size:1.5rem; line-height:2rem; font-weight:700; color:#0f172a; margin:0; }
+.invoice-report h2 { font-size:1.0625rem; font-weight:700; color:#0f172a; margin:12px 0; }
+.report-page-head { margin-bottom:16px; }
+.report-page-head .report-note { margin:4px 0 0; font-size:13px; }
+.report-section-title { margin-top:0 !important; }
+
+/* Thanh lọc */
 .report-controls, .report-toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin-bottom:16px; }
-.report-toolbar h2 { margin: 0; }
-.report-controls { padding:16px; background:white; border:1px solid var(--color-gray-200); border-radius:12px; box-shadow:0 1px 2px rgb(0 0 0 / .04); }
-.report-controls label { display:flex; flex-direction:column; gap:4px; font-size:14px; font-weight:500; color:var(--color-gray-700); }
-.invoice-report input, .invoice-report select, .invoice-report button { padding:8px 12px; border:1px solid var(--color-gray-300); border-radius:8px; background:white; font-size:14px; }
-.invoice-report button { cursor:pointer; color:var(--color-gray-700); font-weight:500; transition:background-color .15s; }
-.invoice-report button:hover:not(:disabled) { background:var(--color-gray-50); }
-.invoice-report button.report-primary { background:var(--color-primary-600); border-color:var(--color-primary-600); color:white; }
-.invoice-report button.report-primary:hover:not(:disabled) { background:var(--color-primary-700); }
+.report-toolbar h2 { margin:0; }
+.report-controls { padding:14px 16px; background:var(--rp-soft); border:1px solid var(--rp-soft-line); border-radius:12px; }
+.report-controls label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; color:var(--rp-text); }
+.invoice-report input, .invoice-report select, .invoice-report button { padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; background:white; font-size:14px; color:#0f172a; }
+.invoice-report select { min-width:120px; }
+.invoice-report input:focus-visible, .invoice-report select:focus-visible, .invoice-report button:focus-visible { outline:2px solid var(--rp-blue); outline-offset:1px; }
+.invoice-report button { cursor:pointer; color:var(--rp-text); font-weight:600; transition:background-color .15s, border-color .15s; }
+.invoice-report button:hover:not(:disabled) { background:var(--rp-soft); border-color:#b6c6e3; }
+.invoice-report button.report-primary { background:var(--rp-blue); border-color:var(--rp-blue); color:white; }
+.invoice-report button.report-primary:hover:not(:disabled) { background:var(--rp-navy); border-color:var(--rp-navy); }
+.invoice-report button.report-export { background:#15803d; border-color:#15803d; color:white; }
+.invoice-report button.report-export:hover:not(:disabled) { background:#166534; border-color:#166534; }
 .invoice-report button:disabled { opacity:.5; cursor:not-allowed; }
-.report-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:12px; }
-.report-kpis > div { padding:14px 16px; background:white; border:1px solid var(--color-gray-200); border-left:4px solid var(--color-primary-500); border-radius:10px; font-size:13px; color:var(--color-gray-500); }
-.report-kpis strong { display:block; font-size:22px; margin-top:4px; color:var(--color-gray-900); }
-.report-policy { font-size:13px; line-height:1.6; margin:14px 0; color:var(--color-gray-500); }
+
+/* Ô số liệu */
+.report-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:12px; }
+.report-kpis > div { padding:14px 16px; background:white; border:1px solid var(--rp-line); border-radius:12px; font-size:13px; color:var(--rp-muted); }
+.report-kpis strong { display:block; font-size:22px; margin-top:4px; color:#0f172a; font-variant-numeric:tabular-nums; }
+.report-kpis > .kpi-blue { background:#eef4fd; border-color:#dbe6fa; } .report-kpis > .kpi-blue strong { color:var(--rp-navy); }
+.report-kpis > .kpi-teal { background:#ecf7f9; border-color:#d3ecf1; } .report-kpis > .kpi-teal strong { color:#0e6377; }
+.report-kpis > .kpi-amber { background:#fdf4ea; border-color:#f6e2c9; } .report-kpis > .kpi-amber strong { color:#8a4f12; }
+.report-kpis > .kpi-green { background:#ecf7f1; border-color:#cfeadb; } .report-kpis > .kpi-green strong { color:#11693f; }
+.report-kpis > .kpi-rose { background:#fdf0f2; border-color:#f6d5dc; } .report-kpis > .kpi-rose strong { color:#a1263f; }
+
+.report-policy { font-size:13px; line-height:1.6; margin:14px 0; color:var(--rp-muted); }
 .report-error { color:#b91c1c; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 12px; margin:8px 0; }
-.report-note { color:var(--color-gray-500); }
-.report-table-section { margin:24px 0; padding:16px; background:white; border:1px solid var(--color-gray-200); border-radius:12px; }
-.report-scroll { overflow:auto; max-height:65vh; border:1px solid var(--color-gray-200); border-radius:8px; }
-.invoice-report table { width:100%; border-collapse:collapse; background:white; font-size:13px; }
-.invoice-report th, .invoice-report td { padding:8px 12px; border:1px solid var(--color-gray-200); text-align:right; white-space:nowrap; }
+.report-note { color:var(--rp-muted); }
+.report-table-section { margin:20px 0; padding:20px 22px; background:white; border:1px solid var(--rp-line); border-radius:14px; box-shadow:0 1px 3px rgb(15 23 42 / .05); }
+
+/* Bảng: header navy, chỉ kẻ ngang, dòng tổng xanh nhạt */
+.report-scroll { overflow:auto; max-height:65vh; border:1px solid #c7d3e8; border-radius:10px; }
+.invoice-report table { width:100%; border-collapse:collapse; background:white; font-size:14px; }
+.invoice-report th, .invoice-report td { padding:12px 18px; border:0; border-bottom:1px solid var(--rp-line); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--rp-text); }
 .invoice-report th:first-child { text-align:left; }
-.invoice-report thead th { background:var(--color-gray-50); color:var(--color-gray-600); position:sticky; top:0; }
-.invoice-report tbody tr:hover > * { background:var(--color-primary-50); }
-.invoice-report tfoot { background:var(--color-gray-50); font-weight:700; }
-.daily-invoices { padding:16px; background:white; border:1px solid var(--color-gray-200); border-radius:12px; margin-bottom:20px; }
+.invoice-report tbody th { font-weight:600; color:#0f172a; }
+/* Header: chọn đủ mạnh để thắng quy tắc chung `.admin-main table > thead > tr > th` (chữ xám) trong index.css. */
+.invoice-report table.pivot-table > thead > tr > th { background:var(--rp-blue); color:#fff; font-weight:700; font-size:13px; letter-spacing:.01em; position:sticky; top:0; z-index:1; border-bottom:0; padding-top:13px; padding-bottom:13px; }
+.invoice-report table.pivot-table > thead > tr > th:first-child, .invoice-report table.pivot-table > thead > tr > th.pivot-total-col { background:var(--rp-navy); }
+.invoice-report table.pivot-table > :is(tbody, tfoot) > tr > td { min-width:7.5rem; }
+.invoice-report td.pivot-total-col { color:#0f172a; background:#f8fafd; }
+.invoice-report td.is-zero { color:#a3aebf; }
+.invoice-report tbody tr:hover > * { background:var(--rp-soft); }
+.invoice-report tbody tr:last-child > * { border-bottom:0; }
+.invoice-report tbody tr.is-profit > * { background:#ecf7f1; color:#11693f; font-weight:700; }
+.invoice-report tfoot { background:#e8eef8; font-weight:700; }
+.invoice-report tfoot th, .invoice-report tfoot td { color:var(--rp-navy); background:#e8eef8; border-top:2px solid #b6c6e3; border-bottom:0; }
+.pivot-row-meta { display:block; margin-top:2px; font-size:12px; font-weight:400; color:var(--rp-muted); }
+.report-hint { display:flex; align-items:center; gap:8px; margin:0 0 10px; padding:8px 12px; font-size:13px; color:var(--rp-navy); background:#eef4fd; border:1px solid #dbe6fa; border-radius:8px; width:fit-content; max-width:100%; }
+.report-hint::before { content:"i"; flex:none; display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:999px; background:var(--rp-blue); color:#fff; font:700 11px/1 serif; }
+
+/* Khung chú thích khi di chuột vào biểu đồ */
+.chart-tip { min-width:200px; max-width:300px; padding:10px 12px; background:#fff; border:1px solid #d5deec; border-radius:10px; box-shadow:0 8px 24px rgb(15 23 42 / .12); font-size:12px; color:var(--rp-text); pointer-events:none; }
+.chart-tip-title { display:block; margin-bottom:6px; padding-bottom:6px; border-bottom:1px solid var(--rp-line); font-size:13px; color:#0f172a; white-space:normal; }
+.chart-tip ul { margin:0; padding:0; list-style:none; display:grid; gap:4px; }
+.chart-tip li { display:grid; grid-template-columns:10px minmax(0,1fr) auto; align-items:center; gap:8px; }
+.chart-tip li i { width:10px; height:10px; border-radius:3px; }
+.chart-tip-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chart-tip-value { font-weight:700; color:#0f172a; font-variant-numeric:tabular-nums; }
+.chart-tip-total { display:flex; justify-content:space-between; gap:12px; margin-top:6px; padding-top:6px; border-top:1px solid var(--rp-line); font-weight:700; color:var(--rp-navy); font-variant-numeric:tabular-nums; }
+.chart-tip-empty { color:var(--rp-muted); }
+/* Nhấn chuột vào biểu đồ không hiện khung viền; dùng bàn phím vẫn thấy viền. */
+.invoice-report :is(.recharts-wrapper, .recharts-surface):focus:not(:focus-visible) { outline:none; }
+
+/* Biểu đồ riêng của từng sản phẩm */
+.product-chart-card { padding:16px; background:#fff; border:1px solid #c7d3e8; border-radius:12px; box-shadow:0 6px 20px rgb(15 23 42 / .08); text-align:left; }
+.product-chart-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.product-chart-head h3 { margin:2px 0 0; font-size:16px; font-weight:700; color:#0f172a; overflow-wrap:anywhere; }
+.product-chart-head .report-note { margin:2px 0 0; font-size:12px; }
+.product-chart-kicker { margin:0; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--rp-blue); }
+.invoice-report button.product-chart-close { flex:none; padding:6px; border-color:transparent; border-radius:8px; color:var(--rp-muted); }
+.product-chart-stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0 4px; }
+.product-chart-stats > div { padding:8px 10px; background:#eef4fd; border-radius:8px; font-size:12px; color:var(--rp-muted); }
+.product-chart-stats strong { display:block; margin-top:2px; font-size:15px; color:var(--rp-navy); font-variant-numeric:tabular-nums; }
+.product-chart-scroll { overflow-x:auto; margin-top:8px; }
+.product-chart-foot { margin:6px 0 0; font-size:12px; }
+.daily-invoices { padding:16px 20px; background:white; border:1px solid var(--rp-line); border-radius:14px; margin-bottom:20px; box-shadow:0 1px 3px rgb(15 23 42 / .05); }
 .report-print-only { display:none; }
-.product-report-filters { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin:10px 0; padding:12px; background:var(--color-gray-50); border:1px solid var(--color-gray-200); border-radius:8px; }
-.product-report-filters label { display:flex; flex-direction:column; gap:4px; font-size:13px; }
+.product-report-filters { display:grid; grid-template-columns:minmax(220px,2fr) repeat(2,minmax(160px,1fr)) auto auto; align-items:end; gap:12px; margin:12px 0; padding:14px 16px; background:var(--rp-soft); border:1px solid var(--rp-soft-line); border-radius:10px; }
+@media (max-width:900px) { .product-report-filters { grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); } }
+.product-report-filters label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; }
 @media print {
   @page { size:A3 landscape; margin:10mm; }
   body * { visibility:hidden; }
@@ -39,106 +98,160 @@
   .report-print-only { display:block; }
   .report-print-part + .report-print-part { break-before:page; }
   .invoice-report table { font-size:9px; }
-  .invoice-report th, .invoice-report td { padding:4px; white-space:normal; }
-  .invoice-report thead th { position:static; }
+  .invoice-report th, .invoice-report td { padding:4px; white-space:normal; border:1px solid #cbd5e1; }
+  .invoice-report table.pivot-table > thead > tr > th { position:static; background:#e8eef8 !important; color:#0f172a; padding:4px; }
   .invoice-report tr { break-inside:avoid; }
-  .report-table-section { break-before:auto; border:none; padding:0; }
+  .report-table-section { break-before:auto; border:none; padding:0; box-shadow:none; }
   .report-scroll { border:none; }
 }
 
-/* Period filter + bar chart */
+/* Thanh chọn kỳ + biểu đồ thu–chi */
 .report-period-controls { align-items:flex-end; }
 .report-controls-spacer { flex:1 1 0; min-width:0; }
-.report-segmented, .report-quarters { display:inline-flex; padding:3px; gap:3px; background:var(--color-gray-100); border-radius:10px; }
-.invoice-report .report-segmented button, .invoice-report .report-quarters button { border-color:transparent; background:transparent; padding:6px 12px; }
+.report-segmented, .report-quarters { display:inline-flex; padding:3px; gap:3px; background:#e6ecf6; border-radius:10px; }
+.invoice-report .report-segmented button, .invoice-report .report-quarters button { border-color:transparent; background:transparent; padding:7px 14px; color:var(--rp-muted); }
 .invoice-report .report-quarters button { min-width:3rem; }
-.invoice-report .report-segmented button.is-active, .invoice-report .report-quarters button.is-active { background:white; border-color:var(--color-gray-200); color:var(--color-primary-700); font-weight:600; box-shadow:0 1px 2px rgb(0 0 0 / .06); }
+.invoice-report .report-segmented button.is-active, .invoice-report .report-quarters button.is-active { background:white; border-color:var(--rp-soft-line); color:var(--rp-navy); box-shadow:0 1px 2px rgb(0 0 0 / .06); }
 .report-quarters { align-self:end; }
 .report-range { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
-.report-range label { display:flex; flex-direction:column; gap:4px; font-size:14px; font-weight:500; color:var(--color-gray-700); }
+.report-range label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; color:var(--rp-text); }
 .invoice-report input[aria-invalid="true"] { border-color:#dc2626; }
 .report-chart { margin-top:0; }
-.report-chart-head { display:flex; align-items:start; justify-content:space-between; gap:12px; }
+.report-chart-head { display:flex; align-items:start; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--rp-line); }
 .report-chart-head h2 { margin:0 0 2px; }
-.report-chart-body { position:relative; margin-top:12px; min-width:0; }
-.report-chart-state { display:flex; height:100%; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:var(--color-gray-500); text-align:center; }
-.report-chart-skeleton { width:100%; height:100%; border-radius:8px; background:var(--color-gray-100); }
+.report-chart-head .report-note { margin:0; font-size:13px; }
+.report-chart-body { position:relative; margin-top:16px; min-width:0; }
+.report-chart-state { display:flex; height:100%; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:var(--rp-muted); text-align:center; }
+.report-chart-skeleton { width:100%; height:100%; border-radius:8px; background:#eef2f7; }
 @media (max-width: 640px) { .report-controls-spacer { display:none; } }
 @media print { .report-chart { display:none; } }
 
-/* Keep screen reports sized to their content, including reports with few periods. */
+/* Bảng trên màn hình co theo nội dung */
 @media screen {
   .invoice-report table { width:max-content; }
   .invoice-report .report-scroll { width:fit-content; max-width:100%; }
-  .invoice-report-print > .report-table-section { max-width:1100px; }
-  .invoice-report-print > .report-table-section:has(.report-screen-only > h2:first-child):not(:has(.pivot-bar-chart)) { width:fit-content; max-width:100%; }
-  .invoice-report th, .invoice-report td { padding:8px 10px; }
-  .invoice-report tr > :first-child { min-width:9rem; max-width:14rem; white-space:normal; overflow-wrap:anywhere; }
+  .invoice-report-print > .report-table-section { max-width:none; }
+  /* Bảng không có biểu đồ đi kèm (vd. Thu–Chi–Lợi nhuận): thẻ co vừa bảng, không kéo trống cả hàng. */
+  .invoice-report-print > .report-table-section:not(.top-products):not(:has(.pivot-bar-chart, .product-report-layout)) { width:fit-content; max-width:100%; }
+  /* Chỉ cột tên (ô đầu của tbody/tfoot và hàng header đầu). Header 2 tầng (bảng Top) có ô đầu hàng 2 là "Quý 1", không được áp. */
+  .invoice-report :is(tbody, tfoot) > tr > :first-child, .invoice-report thead > tr:first-child > :first-child { min-width:11rem; max-width:18rem; white-space:normal; overflow-wrap:anywhere; }
+  /* Bảng Top: các cột số rộng đều nhau, cột tên nhận phần dư. */
+  .invoice-report .top-products-table :is(tbody, tfoot) > tr > td { width:8.5rem; min-width:7rem; }
 }
 
 .product-report-row { cursor:pointer; }
-.invoice-report .product-report-select { border:0; background:transparent; padding:0; color:var(--color-primary-700); text-align:left; font-weight:600; white-space:normal; }
-.product-report-select:focus-visible { outline:2px solid var(--color-primary-600); outline-offset:3px; }
-.invoice-report .product-report-row.is-selected > th { background:var(--color-primary-50); }
+.invoice-report .product-report-select { border:0; background:transparent; padding:0; color:var(--rp-navy); text-align:left; font-weight:700; white-space:normal; }
+.invoice-report .product-report-select:hover { text-decoration:underline; text-underline-offset:3px; background:transparent; }
+.invoice-report tbody tr.product-report-row.is-selected > * { background:#e3ecfa; }
+.invoice-report tbody tr.product-report-row.is-selected > th { box-shadow:inset 4px 0 0 var(--rp-blue); }
 
-
-
+/* Bảng + biểu đồ đặt cạnh nhau */
 .product-report-layout { min-width:0; }
-.pivot-bar-chart { margin-top:20px; padding-top:16px; border-top:1px solid var(--color-gray-200); min-width:0; }
-.report-screen-only > .pivot-bar-chart:first-child { margin-top:0; padding-top:0; border-top:0; margin-bottom:20px; }
-.pivot-bar-chart h3 { font-size:15px; font-weight:600; margin-bottom:6px; }
-.pivot-bar-chart .report-note { font-size:12px; line-height:1.4; margin-bottom:6px; }
+.pivot-bar-chart { margin-top:20px; padding-top:16px; border-top:1px solid var(--rp-line); min-width:0; }
+.report-screen-only > .pivot-bar-chart:first-child { margin-top:0; padding-top:0; border-top:0; margin-bottom:20px; padding-bottom:20px; border-bottom:1px solid var(--rp-line); }
+.pivot-bar-chart h3 { font-size:15px; font-weight:700; color:#0f172a; margin-bottom:4px; }
+.pivot-bar-chart .report-note { font-size:12px; line-height:1.4; margin-bottom:8px; }
 .pivot-bar-chart-scroll { overflow-x:auto; width:100%; }
-.pivot-report-side-layout { display:grid; grid-template-columns:fit-content(48%) minmax(0, 1fr); align-items:start; gap:12px; }
+.pivot-report-side-layout { display:grid; grid-template-columns:fit-content(55%) minmax(0, 1fr); align-items:start; gap:24px; }
 .pivot-report-side-layout > .report-scroll { min-width:0; }
-.pivot-report-side-layout > .pivot-bar-chart { margin-top:0; padding:0 0 0 12px; border-top:0; border-left:1px solid var(--color-gray-200); }
-.pivot-chart-year { display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:8px; }
-@media (max-width:900px) {
+.pivot-report-side-layout > .pivot-bar-chart { margin-top:0; padding:0 0 0 24px; border-top:0; border-left:1px solid var(--rp-line); }
+.pivot-chart-year { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; margin-bottom:8px; }
+@media (max-width:1000px) {
   .pivot-report-side-layout { grid-template-columns:minmax(0,1fr); }
-  .pivot-report-side-layout > .pivot-bar-chart { padding:16px 0 0; border-left:0; border-top:1px solid var(--color-gray-200); }
+  .pivot-report-side-layout > .pivot-bar-chart { padding:16px 0 0; border-left:0; border-top:1px solid var(--rp-line); }
 }
-.product-report-layout.has-chart { display:grid; grid-template-columns:minmax(0,max-content) minmax(320px,420px); justify-content:start; align-items:start; gap:10px; }
+.product-report-layout.has-chart { display:grid; grid-template-columns:minmax(0,max-content) minmax(340px,440px); justify-content:start; align-items:start; gap:16px; }
 .product-report-layout > .report-scroll { min-width:0; }
 .product-report-sidebar { min-width:0; position:sticky; top:16px; }
 .product-report-sidebar > section { width:100%; max-width:none; }
-@media (max-width:800px) { .product-report-layout.has-chart { grid-template-columns:minmax(0,1fr); } .product-report-sidebar { position:static; } }
+@media (max-width:1000px) { .product-report-layout.has-chart { grid-template-columns:minmax(0,1fr); } .product-report-sidebar { position:static; } }
 
-/* Top 10 sản phẩm theo quý */
-.top-products { margin:20px 0; }
-.top-products-head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px 24px; margin-bottom:14px; }
-.top-products-head h2 { margin:0 0 4px; }
-.top-products-head .report-note { font-size:13px; margin:0; max-width:62ch; }
-.top-products-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; }
-.top-products-filters label, .top-products-rank { display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:500; color:var(--color-gray-700); }
-.top-products-kpis { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
-.top-products-kpis strong { font-variant-numeric:tabular-nums; }
-.top-products-chart { margin:4px 0 16px; min-width:0; }
-.top-products-chart figcaption { font-size:12px; margin-top:4px; }
-.top-products-skeleton { height:320px; }
+/* Tiền bán sản phẩm theo quý (Top 5/10/20) */
+.invoice-report-print > .top-products.report-table-section { max-width:none; width:auto; }
+.top-products { margin:20px 0; padding:20px 22px; border-radius:14px; box-shadow:0 1px 3px rgb(15 23 42 / .05); }
+.top-products-head h2 { margin:0 0 4px; font-size:1.125rem; color:#0f172a; }
+.top-products-head .report-note { font-size:13px; margin:0; }
+.top-products-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:16px 0 20px; padding:14px 16px; background:#f5f8fd; border:1px solid #dbe4f3; border-radius:10px; }
+.top-products-filters label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; color:#334155; }
+.invoice-report .top-products-filters select { width:100%; padding:10px 12px; border-color:#cbd5e1; color:#0f172a; }
+.top-products-filters select:focus-visible { outline:2px solid #2856a6; outline-offset:1px; }
+.top-products-skeleton { height:360px; }
 .top-products-empty { padding:32px 0; text-align:center; }
-.top-products-tooltip { min-width:220px; padding:10px 12px; background:white; border:1px solid var(--color-gray-200); border-radius:8px; box-shadow:0 4px 12px rgb(0 0 0 / .08); font-size:12px; color:var(--color-gray-700); }
-.top-products-tooltip > strong { display:block; color:var(--color-gray-900); font-size:13px; }
-.top-products-tooltip dl { margin:8px 0 0; display:grid; gap:3px; }
-.top-products-tooltip dl > div { display:flex; justify-content:space-between; gap:16px; }
-.top-products-tooltip dt { display:flex; align-items:center; gap:6px; }
-.top-products-tooltip dt i { width:10px; height:10px; border-radius:2px; display:inline-block; }
-.top-products-tooltip dd { margin:0; font-variant-numeric:tabular-nums; }
-.top-products-tooltip .is-ranked { font-weight:600; color:var(--color-gray-900); }
-.top-products-tooltip .is-total { border-top:1px solid var(--color-gray-200); padding-top:4px; margin-top:2px; font-weight:700; color:var(--color-gray-900); }
-.top-products-muted { display:block; font-size:12px; font-weight:400; color:var(--color-gray-500); }
-.top-products-table td, .top-products-table tfoot td { font-variant-numeric:tabular-nums; }
-.invoice-report .top-products-table .top-rank { text-align:center; min-width:0; width:3.5rem; }
-.top-rank-badge { display:inline-flex; width:26px; height:26px; align-items:center; justify-content:center; border-radius:999px; background:var(--color-gray-100); color:var(--color-gray-700); font-weight:600; }
-.top-rank-badge.is-podium { background:var(--color-primary-100, #e0e7ff); color:var(--color-primary-700, #4338ca); }
-.top-products-name { font-weight:600; color:var(--color-gray-900); }
-.invoice-report .top-products-table th.is-ranked, .invoice-report .top-products-table td.is-ranked { background:var(--color-primary-50, #eef2ff); }
-.invoice-report .top-products-table thead th.is-ranked { color:var(--color-primary-700, #4338ca); }
-.top-products-unit { font-size:12px; margin-top:8px; }
-/* Bảng Top 10 trải hết chiều ngang khung; tên sản phẩm căn trái, số căn phải. */
-.invoice-report .top-products-table.report-scroll { width:auto; max-height:none; }
-.invoice-report .top-products-table table { width:100%; }
-.invoice-report .top-products-table th:nth-child(2) { text-align:left; white-space:normal; min-width:12rem; }
+
+.top-products-grid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr); gap:24px; align-items:start; padding-top:20px; border-top:1px solid #e2e8f0; }
+@media (max-width:1100px) { .top-products-grid { grid-template-columns:minmax(0,1fr); } }
+.top-products-left { min-width:0; }
+
+/* Bảng: header xanh đậm 2 tầng, chỉ kẻ ngang */
+.invoice-report .top-products-table.report-scroll { width:auto; max-height:none; border:1px solid #c7d3e8; border-radius:10px; }
+.invoice-report .top-products-table table { width:100%; font-size:14px; }
+.invoice-report .top-products-table th, .invoice-report .top-products-table td { border:0; border-bottom:1px solid #e5e9f0; padding:12px 16px; font-variant-numeric:tabular-nums; color:#334155; }
+.invoice-report .top-products-table table > thead > tr > th { position:static; background:#2856a6; color:#fff; font-weight:700; font-size:13px; border-bottom:0; }
+.invoice-report .top-products-table table > thead > tr > th:is(.top-products-corner, .top-products-group) { background:#1d3f7e; }
+.invoice-report .top-products-table thead th.top-products-group { text-align:center; padding:9px 14px; }
+.invoice-report .top-products-table thead th.top-products-corner { text-align:left; vertical-align:middle; }
+.invoice-report .top-products-table table > thead > tr > th.is-ranked { background:#173468; box-shadow:inset 0 -3px 0 #93c5fd; }
+.invoice-report .top-products-table tbody th { text-align:left; white-space:normal; min-width:13rem; font-weight:500; }
+.invoice-report .top-products-table tbody tr:hover > * { background:#f5f8fd; }
+.invoice-report .top-products-table td.is-ranked { background:#f3f6fc; }
+.invoice-report .top-products-table td.top-products-total { font-weight:700; color:#0f172a; }
+.invoice-report .top-products-table td.top-products-share { color:#64748b; }
+.invoice-report .top-products-table tfoot { background:#e8eef8; }
+.invoice-report .top-products-table tfoot th, .invoice-report .top-products-table tfoot td { border-top:2px solid #b6c6e3; border-bottom:0; color:#1d3f7e; font-weight:700; }
+.top-products-name { display:flex; align-items:center; gap:8px; font-weight:600; color:#0f172a; }
+.top-rank-badge { flex:none; display:inline-flex; width:22px; height:22px; align-items:center; justify-content:center; border-radius:999px; background:#eef2f7; color:#475569; font-size:11px; font-weight:700; }
+.top-rank-badge.is-podium { background:#dbe6fa; color:#1d3f7e; }
+.top-products-muted { display:block; font-size:12px; font-weight:400; color:#64748b; }
+.top-products-name + .top-products-muted { padding-left:30px; }
+.top-products-unit { font-size:12px; margin:10px 0 0; }
+.invoice-report button.top-products-more { margin-top:14px; padding:10px 18px; border-color:#cbd5e1; border-radius:8px; color:#1d3f7e; font-weight:600; }
+
+/* Biểu đồ bên phải */
+.top-products-chart { margin:0; min-width:0; padding-left:24px; border-left:1px solid #e2e8f0; }
+@media (max-width:1100px) { .top-products-chart { padding-left:0; border-left:0; padding-top:20px; border-top:1px solid #e2e8f0; } }
+.top-products-chart h3 { margin:18px 0 2px; font-size:15px; font-weight:700; color:#0f172a; }
+.top-products-chart > .report-note { font-size:12px; margin:0; }
+.top-products-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+.top-products-kpis > div { padding:12px 14px; border-radius:10px; font-size:12px; color:#475569; }
+.top-products-kpis strong { display:block; margin-top:4px; font-size:18px; font-variant-numeric:tabular-nums; }
+.top-products-kpis small { display:block; margin-top:2px; font-size:12px; color:#64748b; font-variant-numeric:tabular-nums; }
+.top-products-kpis .is-blue { background:#eef4fd; } .top-products-kpis .is-blue strong { color:#1d3f7e; }
+.top-products-kpis .is-green { background:#ecf7f4; } .top-products-kpis .is-green strong { color:#11695a; }
+.top-products-kpis .is-amber { background:#fdf4ea; } .top-products-kpis .is-amber strong { color:#8a4f12; }
+.top-products-chart-body { min-height:120px; }
+.top-products-chart-empty { min-height:200px; }
+/* Biểu đồ dùng chung "Top N theo quý" (QuarterTopChart) */
+.quarter-top-chart-scroll { overflow-x:auto; margin-top:8px; }
+.quarter-top-legend { display:grid; gap:14px; margin-top:12px; padding-top:12px; border-top:1px solid #e2e8f0; font-size:12px; color:#334155; }
+@media (max-width:560px) { .quarter-top-legend { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } }
+.quarter-top-legend > div { min-width:0; }
+.quarter-top-legend > div.is-dim { opacity:.45; }
+.quarter-top-legend strong { display:block; margin-bottom:6px; font-size:13px; color:#0f172a; }
+.quarter-top-legend ol { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+.quarter-top-legend li { display:flex; align-items:flex-start; gap:6px; line-height:1.35; }
+.quarter-top-legend li > span { min-width:0; overflow-wrap:anywhere; }
+.quarter-top-legend li i { flex:none; width:10px; height:10px; margin-top:2px; border-radius:2px; display:inline-block; }
+.top-products-chart figcaption { font-size:12px; margin-top:10px; }
 @media print {
-  .top-products { break-inside:avoid; border:none; padding:0; }
-  .top-products-filters, .top-products-chart figcaption { display:none; }
+  .top-products { break-inside:avoid; border:none; padding:0; box-shadow:none; }
+  .top-products-filters, .top-products-chart, .top-products-more { display:none; }
+  .top-products-grid { display:block; border-top:0; padding-top:0; }
+  .invoice-report .top-products-table thead th { background:#e8eef8 !important; color:#0f172a; }
 }
+
+/* Ranh giới ô rõ ràng: kẻ ngang đậm hơn, vạch dọc chia cột, dòng xen kẽ, để mắt thấy cột nào kết thúc ở đâu. */
+@media screen {
+  .invoice-report :is(table.pivot-table, .top-products-table table) > :is(tbody, tfoot) > tr > :is(th, td) { border-bottom:1px solid #d6deea; }
+  .invoice-report :is(table.pivot-table, .top-products-table table) > :is(tbody, tfoot) > tr > :is(th, td) + :is(th, td) { border-left:1px solid #e1e7f0; }
+  .invoice-report :is(table.pivot-table, .top-products-table table) > thead > tr > th + th { border-left:1px solid rgb(255 255 255 / .22); }
+  .invoice-report .top-products-table table > thead > tr:nth-child(2) > th:first-child { border-left:1px solid rgb(255 255 255 / .22); }
+  .invoice-report :is(table.pivot-table, .top-products-table table) > tbody > tr:nth-child(even):not(.is-profit):not(.is-selected) > * { background:#f7f9fc; }
+  .invoice-report :is(table.pivot-table, .top-products-table table) > tbody > tr:not(.is-profit):hover > * { background:#e9f0fb; }
+  .invoice-report :is(table.pivot-table, .top-products-table table) > tbody > tr:last-child > * { border-bottom:0; }
+  /* Cột đang xếp hạng (bảng Top) vẫn nổi bật trên mọi dòng. */
+  .invoice-report .top-products-table table > tbody > tr > td.is-ranked { background:#e8effa; font-weight:600; color:#0f172a; }
+}
+
+.chart-tip li.is-zero { color:#94a3b8; }
+.chart-tip li.is-zero .chart-tip-value { font-weight:500; color:#94a3b8; }
+.chart-tip li.is-active { font-weight:700; color:#0f172a; background:#eef4fd; border-radius:4px; margin:0 -4px; padding:1px 4px; }

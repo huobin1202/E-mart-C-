@@ -153,6 +153,26 @@ body {
     overflow-wrap: break-word;
   }
 
+  /* Ô ngắn (số, giá, trạng thái, nút thao tác) không bao giờ xuống dòng hay bị cắt giữa chữ ("Sử|a").
+     Khi nhiều dòng có nội dung dài, bảng cuộn ngang thay vì bóp các cột này. */
+  .management-table .cell-nowrap,
+  .management-table .table-actions,
+  .management-table .table-actions > * {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .management-table .table-actions > * {
+    flex-shrink: 0;
+  }
+
+  /* Ô chữ dài (tên, nhà cung cấp…) xuống dòng theo từ, trong khoảng rộng cố định để bảng không đổi dáng khi đổi số dòng/trang. */
+  .management-table .cell-text {
+    min-width: 10rem;
+    max-width: 18rem;
+    overflow-wrap: normal;
+  }
+
   .management-table .invoice-total-column {
     padding-right: 0.625rem;
   }

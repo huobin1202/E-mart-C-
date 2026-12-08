@@ -9,57 +9,57 @@ using System.Linq;
 
 namespace backend.Controllers
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class ReportsController : ControllerBase
+    [ApiController] // Đánh dấu lớp này là một API
+    [Route("api/[controller]")] // Đường dẫn gốc: /api/reports
+    public class ReportsController : ControllerBase // Lớp "phục vụ" của Báo cáo
     {
         #region Thống kê hóa đơn
 
-        [HttpGet("invoice-statistics")]
-        public async Task<IActionResult> InvoiceStatistics([FromServices] InvoiceStatisticsService service,
+        [HttpGet("invoice-statistics")] // GET /api/reports/invoice-statistics = báo cáo thu – chi – lợi nhuận
+        public async Task<IActionResult> InvoiceStatistics([FromServices] InvoiceStatisticsService service, // Hàm báo cáo; nhận: từ ngày, đến ngày, chế độ (tháng/quý/năm), định dạng (json/xlsx), bộ lọc sản phẩm
             [FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] string period = "quarter", [FromQuery] string format = "json", [FromQuery] Guid? snapshotId = null, [FromQuery] string? productSearch = null, [FromQuery] int? categoryId = null, [FromQuery] string productSort = "name")
         {
-            if (from == default || to == default) return BadRequest(new { message = "Vui lòng chọn ngày bắt đầu và kết thúc." });
-            if (format is not ("json" or "xlsx")) return BadRequest(new { message = "Định dạng không hợp lệ." });
-            try
+            if (from == default || to == default) return BadRequest(new { message = "Vui lòng chọn ngày bắt đầu và kết thúc." }); // Thiếu ngày bắt đầu hoặc kết thúc → 400
+            if (format is not ("json" or "xlsx")) return BadRequest(new { message = "Định dạng không hợp lệ." }); // Định dạng không phải json hoặc xlsx → 400
+            try // Thử chạy; lỗi thì nhảy xuống catch
             {
-                var report = await service.GetAsync(from, to, period, snapshotId, productSearch, categoryId, productSort);
-                if (format == "json") return Ok(report);
-                using var package = new ExcelPackage();
-                foreach (var table in report.Tables)
+                var report = await service.GetAsync(from, to, period, snapshotId, productSearch, categoryId, productSort); // Nhờ Service tính toàn bộ báo cáo
+                if (format == "json") return Ok(report); // Xem trên web (json) → trả 200 luôn
+                using var package = new ExcelPackage(); // Còn lại là xuất Excel: tạo 1 file Excel trống
+                foreach (var table in report.Tables) // Mỗi bảng báo cáo...
                 {
-                    var sheet = package.Workbook.Worksheets.Add($"Pivot {package.Workbook.Worksheets.Count + 1}");
-                    sheet.Cells[1, 1].Value = table.Title;
-                    sheet.Cells[2, 1].Value = $"{report.From:dd/MM/yyyy} - {report.To:dd/MM/yyyy}";
-                    sheet.Cells[3, 1].Value = report.Policy;
-                    sheet.Cells[3, 1, 3, table.Columns.Length + 2].Merge = true;
-                    sheet.Cells[3, 1].Style.WrapText = true;
-                    sheet.Row(3).Height = 60;
-                    sheet.Cells[4, 1].Value = table.FilterDescription;
-                    sheet.Cells[4, 1, 4, table.Columns.Length + 2].Merge = true;
-                    sheet.Cells[4, 1].Style.WrapText = true;
-                    sheet.Row(4).Height = 35;
-                    sheet.Cells[5, 1].Value = "Chỉ tiêu / Đối tượng";
-                    for (var c = 0; c < table.Columns.Length; c++) sheet.Cells[5, c + 2].Value = table.Columns[c];
-                    sheet.Cells[5, table.Columns.Length + 2].Value = "TC";
-                    var rows = table.Rows.ToList();
-                    if (table.Totals.Length > 0) rows.Add(new PivotRow("Tổng cộng", table.Totals, table.GrandTotal));
-                    for (var r = 0; r < rows.Count; r++)
+                    var sheet = package.Workbook.Worksheets.Add($"Pivot {package.Workbook.Worksheets.Count + 1}"); // ...tạo 1 trang tính riêng
+                    sheet.Cells[1, 1].Value = table.Title; // Dòng 1: tên bảng
+                    sheet.Cells[2, 1].Value = $"{report.From:dd/MM/yyyy} - {report.To:dd/MM/yyyy}"; // Dòng 2: khoảng ngày
+                    sheet.Cells[3, 1].Value = report.Policy; // Dòng 3: cách tính số liệu
+                    sheet.Cells[3, 1, 3, table.Columns.Length + 2].Merge = true; // Gộp các ô dòng 3 thành 1 ô dài
+                    sheet.Cells[3, 1].Style.WrapText = true; // Cho chữ tự xuống dòng
+                    sheet.Row(3).Height = 60; // Tăng chiều cao dòng 3
+                    sheet.Cells[4, 1].Value = table.FilterDescription; // Dòng 4: mô tả bộ lọc đang dùng
+                    sheet.Cells[4, 1, 4, table.Columns.Length + 2].Merge = true; // Gộp ô dòng 4
+                    sheet.Cells[4, 1].Style.WrapText = true; // Cho chữ tự xuống dòng
+                    sheet.Row(4).Height = 35; // Tăng chiều cao dòng 4
+                    sheet.Cells[5, 1].Value = "Chỉ tiêu / Đối tượng"; // Dòng 5: tiêu đề cột đầu tiên
+                    for (var c = 0; c < table.Columns.Length; c++) sheet.Cells[5, c + 2].Value = table.Columns[c]; // Dòng 5: tên các cột (tháng / quý / năm)
+                    sheet.Cells[5, table.Columns.Length + 2].Value = "TC"; // Cột cuối: TC = tổng cộng
+                    var rows = table.Rows.ToList(); // Lấy các dòng dữ liệu
+                    if (table.Totals.Length > 0) rows.Add(new PivotRow("Tổng cộng", table.Totals, table.GrandTotal)); // Thêm dòng "Tổng cộng" ở cuối (nếu có)
+                    for (var r = 0; r < rows.Count; r++) // Từ dòng 6 trở đi, ghi từng dòng dữ liệu:
                     {
-                        sheet.Cells[r + 6, 1].Value = rows[r].Label;
-                        for (var c = 0; c < rows[r].Values.Length; c++) sheet.Cells[r + 6, c + 2].Value = rows[r].Values[c];
-                        sheet.Cells[r + 6, table.Columns.Length + 2].Value = rows[r].Total;
+                        sheet.Cells[r + 6, 1].Value = rows[r].Label; // tên dòng
+                        for (var c = 0; c < rows[r].Values.Length; c++) sheet.Cells[r + 6, c + 2].Value = rows[r].Values[c]; // các con số
+                        sheet.Cells[r + 6, table.Columns.Length + 2].Value = rows[r].Total; // tổng của dòng
                     }
-                    sheet.Cells[5, 1, 5, table.Columns.Length + 2].Style.Font.Bold = true;
-                    sheet.Cells[6, 2, Math.Max(6, rows.Count + 5), table.Columns.Length + 2].Style.Numberformat.Format = "#,##0.00";
-                    sheet.Column(1).Width = 35;
-                    for (var c = 2; c <= table.Columns.Length + 2; c++) sheet.Column(c).Width = 20;
-                    sheet.View.FreezePanes(6, 2);
+                    sheet.Cells[5, 1, 5, table.Columns.Length + 2].Style.Font.Bold = true; // In đậm dòng tiêu đề
+                    sheet.Cells[6, 2, Math.Max(6, rows.Count + 5), table.Columns.Length + 2].Style.Numberformat.Format = "#,##0.00"; // Định dạng số tiền có dấu phẩy ngăn cách
+                    sheet.Column(1).Width = 35; // Cột đầu rộng 35
+                    for (var c = 2; c <= table.Columns.Length + 2; c++) sheet.Column(c).Width = 20; // Các cột số rộng 20
+                    sheet.View.FreezePanes(6, 2); // Cố định tiêu đề khi cuộn
                 }
-                return File(package.GetAsByteArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "thong-ke-hoa-don.xlsx");
+                return File(package.GetAsByteArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "thong-ke-hoa-don.xlsx"); // Trả file Excel về để tải
             }
-            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
-            catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
+            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); } // Ngày sai, chế độ sai → 400
+            catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); } // Dữ liệu đã thay đổi so với lúc xem → 409
         }
 
         #endregion

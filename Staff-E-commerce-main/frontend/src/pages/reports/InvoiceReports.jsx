@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import FinancialBarChart from './FinancialBarChart';
 import PivotBarChart from './PivotBarChart';
 import TopProductsByQuarter from './TopProductsByQuarter';
+import ProductQuarterChart from './ProductQuarterChart';
 import { useLatestRequest } from '../../hook/useLatestRequest';
-import { MAX_YEAR_SPAN, currentQuarter, financialSeries, formatViDate, validateDateRange, yearRange } from '../../utils/reportPeriods';
+import { MAX_YEAR_SPAN, currentQuarter, financialSeries, formatViDate, periodLabel, validateDateRange, yearRange } from '../../utils/reportPeriods';
 import { invoiceStatistics, vietnamToday } from '../../api/invoiceStatisticsApi';
 import { getAllCategories } from '../../api/categoryApi';
 import './invoiceReports.css';
@@ -11,16 +12,36 @@ import './invoiceReports.css';
 const money = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(value);
 
 function PivotTable({ table, start = 0, end = table.columns.length, interactive = false }) {
-  const showChart = interactive && /^(Nhân viên|Khách hàng)/.test(table.title);
-  const sideChart = showChart;
-  return <div className={sideChart ? 'pivot-report-side-layout' : undefined}><div className={interactive ? 'report-scroll' : undefined}><table>
-    <thead><tr><th>Chỉ tiêu / Đối tượng</th>{table.columns.slice(start, end).map(c => <th key={c}>{c}</th>)}<th>TC toàn kỳ</th></tr></thead>
-    <tbody>{table.rows.map((row, index) => <tr key={index}>
-      <th scope="row">{row.label}</th>
-      {row.values.slice(start, end).map((v, c) => <td key={c}>{money(v)}</td>)}<td><strong>{money(row.total)}</strong></td>
-    </tr>)}</tbody>
-    {table.totals.length > 0 && <tfoot><tr><th>Tổng cộng</th>{table.totals.slice(start, end).map((v, c) => <td key={c}>{money(v)}</td>)}<td>{money(table.grandTotal)}</td></tr></tfoot>}
-  </table></div>{showChart && <PivotBarChart table={table} />}</div>;
+  const [selectedRow, setSelectedRow] = useState(null);
+  const isProduct = table.title.startsWith('Sản phẩm');
+  const sideChart = interactive && /^(Nhân viên|Khách hàng)/.test(table.title);
+  // Bảng sản phẩm: nhấn một dòng để mở biểu đồ riêng của sản phẩm đó (theo quý) bên phải bảng.
+  const canSelect = interactive && isProduct;
+  const showProductChart = canSelect && table.rows.includes(selectedRow);
+  const toggleRow = row => setSelectedRow(current => (current === row ? null : row));
+  const firstHeader = table.title === FINANCIAL_TITLE ? 'Chỉ tiêu' : (table.title.match(/^(Nhân viên|Khách hàng|Sản phẩm)/)?.[1] ?? 'Chỉ tiêu / Đối tượng');
+  const columns = table.columns.slice(start, end);
+  const layout = sideChart ? 'pivot-report-side-layout' : canSelect ? `product-report-layout${showProductChart ? ' has-chart' : ''}` : undefined;
+  return <>
+    {canSelect && <p className="report-hint">Nhấn vào tên hoặc dòng sản phẩm để xem biểu đồ doanh thu theo quý của riêng sản phẩm đó. Nhấn lại để đóng.</p>}
+    <div className={layout}><div className={interactive ? 'report-scroll' : undefined}><table className="pivot-table">
+      <thead><tr><th>{firstHeader}</th>{columns.map(c => <th key={c}>{periodLabel(c)}</th>)}<th className="pivot-total-col">TC toàn kỳ</th></tr></thead>
+      <tbody>{table.rows.map((row, index) => <tr key={index}
+        onClick={canSelect ? () => toggleRow(row) : undefined}
+        className={[row.label === 'Lợi nhuận' && 'is-profit', canSelect && 'product-report-row', selectedRow === row && showProductChart && 'is-selected'].filter(Boolean).join(' ') || undefined}>
+        <th scope="row">
+          {canSelect ? <button type="button" className="product-report-select" aria-expanded={showProductChart && selectedRow === row}
+            onClick={event => { event.stopPropagation(); toggleRow(row); }}>{row.label}</button> : row.label}
+          {isProduct && (row.category || row.price != null) && <small className="pivot-row-meta">{[row.category, row.price != null && `Giá bán: ${money(row.price)} ₫`].filter(Boolean).join(' · ')}</small>}
+        </th>
+        {row.values.slice(start, end).map((v, c) => <td key={c} className={Number(v) === 0 ? 'is-zero' : undefined}>{money(v)}</td>)}<td className="pivot-total-col"><strong>{money(row.total)}</strong></td>
+      </tr>)}</tbody>
+      {table.totals.length > 0 && <tfoot><tr><th>Tổng cộng</th>{table.totals.slice(start, end).map((v, c) => <td key={c}>{money(v)}</td>)}<td className="pivot-total-col">{money(table.grandTotal)}</td></tr></tfoot>}
+    </table></div>
+    {sideChart && <PivotBarChart table={table} />}
+    {showProductChart && <aside className="product-report-sidebar"><ProductQuarterChart row={selectedRow} columns={table.columns.map(periodLabel)} period="quý" entity="sản phẩm" onClose={() => setSelectedRow(null)} /></aside>}
+    </div>
+  </>;
 }
 export function DailyInvoiceSummary({ onRefresh } = {}) {
   const [data, setData] = useState(null);
@@ -39,7 +60,7 @@ export function DailyInvoiceSummary({ onRefresh } = {}) {
   return <section className="invoice-report daily-invoices">
     <div className="report-toolbar"><h2>Hóa đơn hôm nay (giờ Việt Nam)</h2><button onClick={() => { load(); onRefresh?.(); }} disabled={loading}>{loading ? 'Đang tải…' : 'Làm mới'}</button></div>
     {error && <p role="alert" className="report-error">{error}</p>}
-    {data && <div className="report-kpis"><div>Tổng tiền trong ngày<strong>{money(data.revenue)} ₫</strong></div><div>Số hóa đơn đã thanh toán<strong>{data.invoiceCount}</strong></div></div>}
+    {data && <div className="report-kpis"><div className="kpi-blue">Tổng tiền trong ngày<strong>{money(data.revenue)} ₫</strong></div><div className="kpi-teal">Số hóa đơn đã thanh toán<strong>{data.invoiceCount}</strong></div></div>}
     <small className="report-note">Dữ liệu cache 10 phút; cập nhật lại sau thay đổi dữ liệu.</small>
   </section>;
 }
@@ -172,14 +193,17 @@ export default function InvoiceReports() {
   const isQuarter = selection.mode === 'quarter';
 
   return <section className="invoice-report">
-    <h1>Báo cáo thống kê hóa đơn</h1>
+    <header className="report-page-head">
+      <h1>Báo cáo thống kê hóa đơn</h1>
+      <p className="report-note">Tổng thu, chi, lợi nhuận và doanh thu theo sản phẩm, nhân viên, khách hàng. Tính theo giờ Việt Nam.</p>
+    </header>
     <div className="report-controls report-period-controls">
       <div role="radiogroup" aria-label="Kiểu lọc thời gian" className="report-segmented">
         <button type="button" role="radio" aria-checked={isQuarter} className={isQuarter ? 'is-active' : ''} onClick={() => switchMode('quarter')}>Theo năm (đủ 4 quý)</button>
         <button type="button" role="radio" aria-checked={!isQuarter} className={!isQuarter ? 'is-active' : ''} onClick={() => switchMode('range')}>Theo khoảng ngày</button>
       </div>
       {isQuarter ? <>
-        <label><select aria-label="Năm" value={selection.year} onChange={e => chooseYear(Number(e.target.value))}>{years.map(year => <option key={year} value={year}>{year}</option>)}</select></label>
+        <label>Năm<select aria-label="Năm" value={selection.year} onChange={e => chooseYear(Number(e.target.value))}>{years.map(year => <option key={year} value={year}>{year}</option>)}</select></label>
         </> : <form className="report-range" onSubmit={applyRange} noValidate>
         <label>Từ ngày<input type="date" value={draftRange.from} max={draftRange.to || undefined} aria-invalid={Boolean(rangeError) || undefined} onChange={e => { setDraftRange({ ...draftRange, from: e.target.value }); setRangeError(''); }} /></label>
         <label>Đến ngày<input type="date" value={draftRange.to} min={draftRange.from || undefined} aria-invalid={Boolean(rangeError) || undefined} onChange={e => { setDraftRange({ ...draftRange, to: e.target.value }); setRangeError(''); }} /></label>
@@ -188,7 +212,7 @@ export default function InvoiceReports() {
       </form>}
       <button type="button" onClick={resetToCurrent} disabled={reportStatus === 'loading'}>Về năm hiện tại</button>
       <span className="report-controls-spacer" />
-      <button type="button" disabled={!report || busy} onClick={exportExcel}>{exporting ? 'Đang xuất…' : 'Xuất Excel'}</button>
+      <button type="button" className="report-export" disabled={!report || busy} onClick={exportExcel}>{exporting ? 'Đang xuất…' : 'Xuất Excel'}</button>
       <button type="button" disabled={!report || busy} onClick={() => window.print()}>In / Lưu PDF</button>
     </div>
     {rangeError && <p role="alert" className="report-error">{rangeError}</p>}
@@ -201,10 +225,10 @@ export default function InvoiceReports() {
     {report && applied && <div className="invoice-report-print" aria-busy={reportStatus === 'loading' || undefined} style={{ opacity: reportStatus === 'loading' ? 0.6 : 1 }}>
       <h2>THỐNG KÊ HÓA ĐƠN · {applied.label}</h2>
       <div className="report-kpis">
-        <div>Tổng thu<strong>{money(report.revenue)} ₫</strong></div>
-        <div>Số hóa đơn<strong>{report.invoiceCount}</strong></div>
-        <div>Tổng chi nhập hàng<strong>{money(report.expense)} ₫</strong></div>
-        <div>Lợi nhuận (thu − chi)<strong>{money(report.profit)} ₫</strong></div>
+        <div className="kpi-blue">Tổng thu<strong>{money(report.revenue)} ₫</strong></div>
+        <div className="kpi-teal">Số hóa đơn<strong>{report.invoiceCount}</strong></div>
+        <div className="kpi-amber">Tổng chi nhập hàng<strong>{money(report.expense)} ₫</strong></div>
+        <div className={report.profit < 0 ? 'kpi-rose' : 'kpi-green'}>Lợi nhuận (thu − chi)<strong>{money(report.profit)} ₫</strong></div>
       </div>
       <p className="report-policy">{report.policy}</p>
       {report.invoiceCount === 0 && <p>Không có hóa đơn đủ điều kiện trong khoảng thời gian đã chọn.</p>}
@@ -212,9 +236,9 @@ export default function InvoiceReports() {
       {report.tables.map(table => <section key={table.title} className="report-table-section">
         <div className="report-screen-only">
           {table.title.startsWith('Sản phẩm') && <PivotBarChart table={table} />}
-          <h2>{table.title}</h2>
+          <h2 className="report-section-title">{table.title}</h2>
           {table.title.startsWith('Sản phẩm') && <>
-            <p>Chỉ áp dụng cho bảng sản phẩm. Có thể sắp xếp theo tổng doanh thu của từng sản phẩm trong toàn kỳ đang xem. Nhấn Áp dụng hoặc Enter để cập nhật.</p>
+            <p className="report-note">Chỉ áp dụng cho bảng sản phẩm. Có thể sắp xếp theo tổng doanh thu của từng sản phẩm trong toàn kỳ đang xem. Nhấn Áp dụng hoặc Enter để cập nhật.</p>
             <form className="product-report-filters" onSubmit={applyProducts}>
               <label>Tìm sản phẩm / SKU<input value={productSearch} onChange={e => setProductSearch(e.target.value)} placeholder="Tên có dấu, không dấu hoặc SKU" /></label>
               <label>Danh mục<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Tất cả danh mục</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
@@ -223,7 +247,7 @@ export default function InvoiceReports() {
               <button type="button" disabled={busy} onClick={clearProducts}>Xóa lọc</button>
             </form>
             {(productError || categoryError) && <p role="alert" className="report-error">{productError || categoryError}</p>}
-            <p role="status">Tìm thấy {table.rows.length} dòng sản phẩm. Tổng sau lọc: {money(table.grandTotal)} ₫.</p>
+            <p role="status" className="report-note">Tìm thấy {table.rows.length} dòng sản phẩm. Tổng sau lọc: {money(table.grandTotal)} ₫.</p>
           </>}
           {table.filterDescription && <p className="report-policy">{table.filterDescription}</p>}
           {table.rows.length === 0 && <p>Không có dữ liệu phù hợp bộ lọc.</p>}

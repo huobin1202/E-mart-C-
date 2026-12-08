@@ -332,7 +332,7 @@ namespace backend.Services
                 UnitName = p.Unit?.Name,
                 UnitCode = p.Unit?.Code,
                 Description = p.Description,
-                ImageUrl = backend.Helpers.ProductImageCatalog.Resolve(p.Id, p.ImageUrl),
+                ImageUrl = backend.Helpers.ProductImageCatalog.Resolve(p.Id, p.Sku, p.ImageUrl),
                 IsActive = p.IsActive,
                 CreatedAt = p.CreatedAt,
                 UpdatedAt = p.UpdatedAt,
