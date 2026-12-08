@@ -40,7 +40,9 @@ export default function AppLayout() {
         {topbarEl}
 
         {/* main area: Outlet is where router will render the active route content */}
-        <main className="admin-main min-h-0 min-w-0 flex-1 overflow-auto p-3 sm:p-5">
+        {/* `relative`: phần tử absolute bên trong (vd. chữ ẩn sr-only) nằm gọn trong khung cuộn này,
+            không thoát ra làm cả trang web dài thêm (thanh cuộn thứ hai + khoảng trắng cuối trang). */}
+        <main className="admin-main relative min-h-0 min-w-0 flex-1 overflow-auto p-3 sm:p-5">
           <Outlet />
         </main>
       </div>

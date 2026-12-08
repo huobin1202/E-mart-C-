@@ -132,11 +132,9 @@
   .invoice-report .report-scroll { width:fit-content; max-width:100%; }
   .invoice-report-print > .report-table-section { max-width:none; }
   /* Bảng không có biểu đồ đi kèm (vd. Thu–Chi–Lợi nhuận): thẻ co vừa bảng, không kéo trống cả hàng. */
-  .invoice-report-print > .report-table-section:not(.top-products):not(:has(.pivot-bar-chart, .product-report-layout)) { width:fit-content; max-width:100%; }
-  /* Chỉ cột tên (ô đầu của tbody/tfoot và hàng header đầu). Header 2 tầng (bảng Top) có ô đầu hàng 2 là "Quý 1", không được áp. */
+  .invoice-report-print > .report-table-section:not(:has(.pivot-bar-chart, .product-report-layout)) { width:fit-content; max-width:100%; }
+  /* Chỉ cột tên: ô đầu của tbody/tfoot và của hàng header đầu tiên. */
   .invoice-report :is(tbody, tfoot) > tr > :first-child, .invoice-report thead > tr:first-child > :first-child { min-width:11rem; max-width:18rem; white-space:normal; overflow-wrap:anywhere; }
-  /* Bảng Top: các cột số rộng đều nhau, cột tên nhận phần dư. */
-  .invoice-report .top-products-table :is(tbody, tfoot) > tr > td { width:8.5rem; min-width:7rem; }
 }
 
 .product-report-row { cursor:pointer; }
@@ -166,51 +164,8 @@
 .product-report-sidebar > section { width:100%; max-width:none; }
 @media (max-width:1000px) { .product-report-layout.has-chart { grid-template-columns:minmax(0,1fr); } .product-report-sidebar { position:static; } }
 
-/* Tiền bán sản phẩm theo quý (Top 5/10/20) */
-.invoice-report-print > .top-products.report-table-section { max-width:none; width:auto; }
-.top-products { margin:20px 0; padding:20px 22px; border-radius:14px; box-shadow:0 1px 3px rgb(15 23 42 / .05); }
-.top-products-head h2 { margin:0 0 4px; font-size:1.125rem; color:#0f172a; }
-.top-products-head .report-note { font-size:13px; margin:0; }
-.top-products-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:16px 0 20px; padding:14px 16px; background:#f5f8fd; border:1px solid #dbe4f3; border-radius:10px; }
-.top-products-filters label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; color:#334155; }
-.invoice-report .top-products-filters select { width:100%; padding:10px 12px; border-color:#cbd5e1; color:#0f172a; }
-.top-products-filters select:focus-visible { outline:2px solid #2856a6; outline-offset:1px; }
-.top-products-skeleton { height:360px; }
-.top-products-empty { padding:32px 0; text-align:center; }
-
-.top-products-grid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr); gap:24px; align-items:start; padding-top:20px; border-top:1px solid #e2e8f0; }
-@media (max-width:1100px) { .top-products-grid { grid-template-columns:minmax(0,1fr); } }
-.top-products-left { min-width:0; }
-
-/* Bảng: header xanh đậm 2 tầng, chỉ kẻ ngang */
-.invoice-report .top-products-table.report-scroll { width:auto; max-height:none; border:1px solid #c7d3e8; border-radius:10px; }
-.invoice-report .top-products-table table { width:100%; font-size:14px; }
-.invoice-report .top-products-table th, .invoice-report .top-products-table td { border:0; border-bottom:1px solid #e5e9f0; padding:12px 16px; font-variant-numeric:tabular-nums; color:#334155; }
-.invoice-report .top-products-table table > thead > tr > th { position:static; background:#2856a6; color:#fff; font-weight:700; font-size:13px; border-bottom:0; }
-.invoice-report .top-products-table table > thead > tr > th:is(.top-products-corner, .top-products-group) { background:#1d3f7e; }
-.invoice-report .top-products-table thead th.top-products-group { text-align:center; padding:9px 14px; }
-.invoice-report .top-products-table thead th.top-products-corner { text-align:left; vertical-align:middle; }
-.invoice-report .top-products-table table > thead > tr > th.is-ranked { background:#173468; box-shadow:inset 0 -3px 0 #93c5fd; }
-.invoice-report .top-products-table tbody th { text-align:left; white-space:normal; min-width:13rem; font-weight:500; }
-.invoice-report .top-products-table tbody tr:hover > * { background:#f5f8fd; }
-.invoice-report .top-products-table td.is-ranked { background:#f3f6fc; }
-.invoice-report .top-products-table td.top-products-total { font-weight:700; color:#0f172a; }
-.invoice-report .top-products-table td.top-products-share { color:#64748b; }
-.invoice-report .top-products-table tfoot { background:#e8eef8; }
-.invoice-report .top-products-table tfoot th, .invoice-report .top-products-table tfoot td { border-top:2px solid #b6c6e3; border-bottom:0; color:#1d3f7e; font-weight:700; }
-.top-products-name { display:flex; align-items:center; gap:8px; font-weight:600; color:#0f172a; }
-.top-rank-badge { flex:none; display:inline-flex; width:22px; height:22px; align-items:center; justify-content:center; border-radius:999px; background:#eef2f7; color:#475569; font-size:11px; font-weight:700; }
-.top-rank-badge.is-podium { background:#dbe6fa; color:#1d3f7e; }
 .top-products-muted { display:block; font-size:12px; font-weight:400; color:#64748b; }
-.top-products-name + .top-products-muted { padding-left:30px; }
-.top-products-unit { font-size:12px; margin:10px 0 0; }
-.invoice-report button.top-products-more { margin-top:14px; padding:10px 18px; border-color:#cbd5e1; border-radius:8px; color:#1d3f7e; font-weight:600; }
 
-/* Biểu đồ bên phải */
-.top-products-chart { margin:0; min-width:0; padding-left:24px; border-left:1px solid #e2e8f0; }
-@media (max-width:1100px) { .top-products-chart { padding-left:0; border-left:0; padding-top:20px; border-top:1px solid #e2e8f0; } }
-.top-products-chart h3 { margin:18px 0 2px; font-size:15px; font-weight:700; color:#0f172a; }
-.top-products-chart > .report-note { font-size:12px; margin:0; }
 .top-products-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
 .top-products-kpis > div { padding:12px 14px; border-radius:10px; font-size:12px; color:#475569; }
 .top-products-kpis strong { display:block; margin-top:4px; font-size:18px; font-variant-numeric:tabular-nums; }
@@ -218,10 +173,8 @@
 .top-products-kpis .is-blue { background:#eef4fd; } .top-products-kpis .is-blue strong { color:#1d3f7e; }
 .top-products-kpis .is-green { background:#ecf7f4; } .top-products-kpis .is-green strong { color:#11695a; }
 .top-products-kpis .is-amber { background:#fdf4ea; } .top-products-kpis .is-amber strong { color:#8a4f12; }
-.top-products-chart-body { min-height:120px; }
-.top-products-chart-empty { min-height:200px; }
 /* Biểu đồ dùng chung "Top N theo quý" (QuarterTopChart) */
-.quarter-top-chart-scroll { overflow-x:auto; margin-top:8px; }
+.quarter-top-chart-body { margin-top:8px; min-width:0; }
 .quarter-top-legend { display:grid; gap:14px; margin-top:12px; padding-top:12px; border-top:1px solid #e2e8f0; font-size:12px; color:#334155; }
 @media (max-width:560px) { .quarter-top-legend { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } }
 .quarter-top-legend > div { min-width:0; }
@@ -229,29 +182,37 @@
 .quarter-top-legend strong { display:block; margin-bottom:6px; font-size:13px; color:#0f172a; }
 .quarter-top-legend ol { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
 .quarter-top-legend li { display:flex; align-items:flex-start; gap:6px; line-height:1.35; }
-.quarter-top-legend li > span { min-width:0; overflow-wrap:anywhere; }
+.quarter-top-legend li > span:first-of-type { flex:1; min-width:0; overflow-wrap:anywhere; }
+.quarter-top-legend-value { flex:none; margin-left:6px; font-weight:700; color:#0f172a; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .quarter-top-legend li i { flex:none; width:10px; height:10px; margin-top:2px; border-radius:2px; display:inline-block; }
-.top-products-chart figcaption { font-size:12px; margin-top:10px; }
-@media print {
-  .top-products { break-inside:avoid; border:none; padding:0; box-shadow:none; }
-  .top-products-filters, .top-products-chart, .top-products-more { display:none; }
-  .top-products-grid { display:block; border-top:0; padding-top:0; }
-  .invoice-report .top-products-table thead th { background:#e8eef8 !important; color:#0f172a; }
-}
 
 /* Ranh giới ô rõ ràng: kẻ ngang đậm hơn, vạch dọc chia cột, dòng xen kẽ, để mắt thấy cột nào kết thúc ở đâu. */
 @media screen {
-  .invoice-report :is(table.pivot-table, .top-products-table table) > :is(tbody, tfoot) > tr > :is(th, td) { border-bottom:1px solid #d6deea; }
-  .invoice-report :is(table.pivot-table, .top-products-table table) > :is(tbody, tfoot) > tr > :is(th, td) + :is(th, td) { border-left:1px solid #e1e7f0; }
-  .invoice-report :is(table.pivot-table, .top-products-table table) > thead > tr > th + th { border-left:1px solid rgb(255 255 255 / .22); }
-  .invoice-report .top-products-table table > thead > tr:nth-child(2) > th:first-child { border-left:1px solid rgb(255 255 255 / .22); }
-  .invoice-report :is(table.pivot-table, .top-products-table table) > tbody > tr:nth-child(even):not(.is-profit):not(.is-selected) > * { background:#f7f9fc; }
-  .invoice-report :is(table.pivot-table, .top-products-table table) > tbody > tr:not(.is-profit):hover > * { background:#e9f0fb; }
-  .invoice-report :is(table.pivot-table, .top-products-table table) > tbody > tr:last-child > * { border-bottom:0; }
-  /* Cột đang xếp hạng (bảng Top) vẫn nổi bật trên mọi dòng. */
-  .invoice-report .top-products-table table > tbody > tr > td.is-ranked { background:#e8effa; font-weight:600; color:#0f172a; }
+  .invoice-report table.pivot-table > :is(tbody, tfoot) > tr > :is(th, td) { border-bottom:1px solid #d6deea; }
+  .invoice-report table.pivot-table > :is(tbody, tfoot) > tr > :is(th, td) + :is(th, td) { border-left:1px solid #e1e7f0; }
+  .invoice-report table.pivot-table > thead > tr > th + th { border-left:1px solid rgb(255 255 255 / .22); }
+  .invoice-report table.pivot-table > tbody > tr:nth-child(even):not(.is-profit):not(.is-selected) > * { background:#f7f9fc; }
+  .invoice-report table.pivot-table > tbody > tr:not(.is-profit):hover > * { background:#e9f0fb; }
+  .invoice-report table.pivot-table > tbody > tr:last-child > * { border-bottom:0; }
 }
 
 .chart-tip li.is-zero { color:#94a3b8; }
 .chart-tip li.is-zero .chart-tip-value { font-weight:500; color:#94a3b8; }
 .chart-tip li.is-active { font-weight:700; color:#0f172a; background:#eef4fd; border-radius:4px; margin:0 -4px; padding:1px 4px; }
+
+.pivot-chart-kpis { margin-bottom:16px; }
+.pivot-chart-kpis strong { overflow-wrap:anywhere; }
+.top-products-kpis .is-slate { background:#f1f4f8; } .top-products-kpis .is-slate strong { color:#334155; }
+
+/* Bảng sản phẩm: khung lọc gộp (lọc bảng + điều khiển tổng hợp/biểu đồ), ô tổng hợp và biểu đồ Top theo quý */
+.product-filter-panel { margin:12px 0; padding:14px 16px; background:var(--rp-soft); border:1px solid var(--rp-soft-line); border-radius:10px; }
+.product-filter-panel > .product-report-filters { margin:0; padding:0; background:none; border:0; border-radius:0; }
+.product-overview-controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin-top:12px; padding-top:12px; border-top:1px dashed #c7d3e8; }
+.product-overview-controls label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; color:var(--rp-text); }
+.product-overview-controls-title { align-self:center; margin-right:8px; font-size:13px; font-weight:700; color:var(--rp-navy); }
+.product-overview-controls-title small { display:block; font-size:11px; font-weight:500; color:var(--rp-muted); }
+.product-overview { margin:16px 0 20px; padding-bottom:20px; border-bottom:1px solid var(--rp-line); }
+.product-overview h3 { margin:16px 0 2px; font-size:15px; font-weight:700; color:#0f172a; }
+.product-overview > .report-note { font-size:12px; margin:0; }
+.product-table-title { margin:0 0 8px; font-size:15px; font-weight:700; color:#0f172a; }
+@media print { .product-filter-panel, .product-overview, .product-table-title { display:none; } }

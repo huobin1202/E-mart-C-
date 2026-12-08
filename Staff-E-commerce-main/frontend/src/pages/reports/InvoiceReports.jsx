@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import FinancialBarChart from './FinancialBarChart';
 import PivotBarChart from './PivotBarChart';
-import TopProductsByQuarter from './TopProductsByQuarter';
+import ProductQuarterOverview from './ProductQuarterOverview';
 import ProductQuarterChart from './ProductQuarterChart';
 import { useLatestRequest } from '../../hook/useLatestRequest';
 import { MAX_YEAR_SPAN, currentQuarter, financialSeries, formatViDate, periodLabel, validateDateRange, yearRange } from '../../utils/reportPeriods';
@@ -232,22 +232,22 @@ export default function InvoiceReports() {
       </div>
       <p className="report-policy">{report.policy}</p>
       {report.invoiceCount === 0 && <p>Không có hóa đơn đủ điều kiện trong khoảng thời gian đã chọn.</p>}
-      <TopProductsByQuarter years={years} defaultYear={isQuarter ? selection.year : initial.year} todayIso={today} />
       {report.tables.map(table => <section key={table.title} className="report-table-section">
         <div className="report-screen-only">
-          {table.title.startsWith('Sản phẩm') && <PivotBarChart table={table} />}
           <h2 className="report-section-title">{table.title}</h2>
           {table.title.startsWith('Sản phẩm') && <>
-            <p className="report-note">Chỉ áp dụng cho bảng sản phẩm. Có thể sắp xếp theo tổng doanh thu của từng sản phẩm trong toàn kỳ đang xem. Nhấn Áp dụng hoặc Enter để cập nhật.</p>
-            <form className="product-report-filters" onSubmit={applyProducts}>
+            <p className="report-note">Tìm / lọc / sắp xếp áp dụng cho bảng, các ô tổng hợp và biểu đồ bên dưới; nhấn Áp dụng hoặc Enter để cập nhật. Chọn năm, xếp hạng, Top N thì đổi ngay.</p>
+            <ProductQuarterOverview table={table} todayIso={today} filters={<form className="product-report-filters" onSubmit={applyProducts}>
               <label>Tìm sản phẩm / SKU<input value={productSearch} onChange={e => setProductSearch(e.target.value)} placeholder="Tên có dấu, không dấu hoặc SKU" /></label>
               <label>Danh mục<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Tất cả danh mục</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
               <label>Sắp xếp<select aria-label="Sắp xếp sản phẩm" value={productSort} onChange={e => setProductSort(e.target.value)}><option value="name">Tên sản phẩm A–Z</option><option value="total_asc">Tổng toàn kỳ tăng dần</option><option value="total_desc">Tổng toàn kỳ giảm dần</option></select></label>
               <button type="submit" className="report-primary" disabled={busy}>Áp dụng</button>
               <button type="button" disabled={busy} onClick={clearProducts}>Xóa lọc</button>
-            </form>
-            {(productError || categoryError) && <p role="alert" className="report-error">{productError || categoryError}</p>}
-            <p role="status" className="report-note">Tìm thấy {table.rows.length} dòng sản phẩm. Tổng sau lọc: {money(table.grandTotal)} ₫.</p>
+            </form>} afterFilters={<>
+              {(productError || categoryError) && <p role="alert" className="report-error">{productError || categoryError}</p>}
+              <p role="status" className="report-note">Tìm thấy {table.rows.length} dòng sản phẩm. Tổng sau lọc: {money(table.grandTotal)} ₫.</p>
+            </>} />
+            <h3 className="product-table-title">Bảng chi tiết theo quý</h3>
           </>}
           {table.filterDescription && <p className="report-policy">{table.filterDescription}</p>}
           {table.rows.length === 0 && <p>Không có dữ liệu phù hợp bộ lọc.</p>}
