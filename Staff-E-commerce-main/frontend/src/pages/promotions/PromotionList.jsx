@@ -120,17 +120,27 @@ export default function PromotionList() {
   // Không cần filter ở FE nữa vì đã filter ở BE
   const filteredItems = items;
 
-  const StatCard = ({ icon, label, value, color }) => (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 hover:shadow-md transition-shadow h-full">
-      <div className="flex items-center">
-        <div className={`shrink-0 ${color} rounded-lg p-2`}>{icon}</div>
-        <div className="ml-3">
-          <p className="text-xs font-medium text-gray-600">{label}</p>
-          <p className="text-xl font-semibold text-gray-900">{value}</p>
+  // Each card filters the list by its status; clicking the selected card again shows everything.
+  const StatCard = ({ icon, label, value, color, status }) => {
+    const selected = filterStatus === status;
+    return (
+      <button
+        type="button"
+        aria-pressed={selected}
+        title={status === "all" ? "Bấm để xem tất cả" : `Bấm để lọc: ${label}`}
+        onClick={() => setFilterStatus(selected ? "all" : status)}
+        className={`w-full text-left rounded-lg shadow-sm border p-4 transition h-full ${selected ? "border-primary-300 bg-primary-50 ring-2 ring-primary-200" : "bg-white border-gray-200 hover:shadow-md"}`}
+      >
+        <div className="flex items-center">
+          <div className={`shrink-0 ${color} rounded-lg p-2`}>{icon}</div>
+          <div className="ml-3">
+            <p className="text-xs font-medium text-gray-600">{label}</p>
+            <p className="text-xl font-semibold text-gray-900">{value}</p>
+          </div>
         </div>
-      </div>
-    </div>
-  );
+      </button>
+    );
+  };
 
   return (
     <div>
@@ -190,6 +200,7 @@ export default function PromotionList() {
                 </svg>
               }
               label="Tổng số"
+              status="all"
               value={statsLocal?.total ?? stats?.total ?? 0}
               color="bg-primary-100"
             />
@@ -212,6 +223,7 @@ export default function PromotionList() {
                 </svg>
               }
               label="Đang hoạt động"
+              status="active"
               value={statsLocal?.active ?? stats?.active ?? 0}
               color="bg-emerald-100"
             />
@@ -234,6 +246,7 @@ export default function PromotionList() {
                 </svg>
               }
               label="Chưa bắt đầu"
+              status="scheduled"
               value={statsLocal?.scheduled ?? stats?.scheduled ?? 0}
               color="bg-amber-100"
             />
@@ -256,6 +269,7 @@ export default function PromotionList() {
                 </svg>
               }
               label="Hết hạn"
+              status="expired"
               value={statsLocal?.expired ?? stats?.expired ?? 0}
               color="bg-red-100"
             />
@@ -278,6 +292,7 @@ export default function PromotionList() {
                 </svg>
               }
               label="Không hoạt động"
+              status="inactive"
               value={statsLocal?.inactive ?? stats?.inactive ?? 0}
               color="bg-gray-100"
             />

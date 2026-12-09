@@ -60,8 +60,9 @@ namespace backend.Services
                     "active" => filtered.Where(item => item.Status == "active" &&
                         (!item.StartDate.HasValue || item.StartDate.Value.Date <= today) &&
                         (!item.EndDate.HasValue || item.EndDate.Value.Date >= today) &&
-                        (item.Type == "voucher" || !item.UsageLimit.HasValue || item.UsedCount < item.UsageLimit)),
-                    "inactive" => filtered.Where(item => item.Status != "active"),
+                        (item.Type == "voucher" || !item.UsageLimit.HasValue || item.UsedCount < item.UsageLimit) &&
+                        !IsClaimExhausted(item)),
+                    "inactive" => filtered.Where(item => item.Status == "disabled" || !item.Active),
                     "expired" => filtered.Where(item => item.EndDate.HasValue && item.EndDate.Value.Date < today),
                     "scheduled" => filtered.Where(item => item.Status == "active" && item.StartDate.HasValue && item.StartDate.Value.Date > today),
                     _ => filtered
@@ -253,6 +254,11 @@ namespace backend.Services
         public async Task<bool> DeletePromotionAsync(int id)
         {
             if (id <= 0) throw new ArgumentException("ID must be greater than 0", nameof(id));
+            // An order still waiting for the store keeps its discount; deleting the promotion would leave it
+            // pointing at a hidden promotion (the admin then sees "-" instead of the code).
+            var openOrders = await _promotionRepository.CountOpenOrdersUsingAsync(id);
+            if (openOrders > 0)
+                throw new ArgumentException($"Không thể xóa: khuyến mãi đang được áp dụng cho {openOrders} đơn hàng chưa hoàn tất. Hãy tắt khuyến mãi hoặc xử lý xong các đơn đó trước.");
             var deleted = await _promotionRepository.DeleteAsync(id);
             if (deleted) _cache.Clear();
             return deleted;
@@ -455,7 +461,8 @@ namespace backend.Services
             var active = allPromotions.Count(p => p.Active && 
                 (!p.StartDate.HasValue || p.StartDate.Value.Date <= vnToday) &&
                 (!p.EndDate.HasValue || p.EndDate.Value.Date >= vnToday) &&
-                (p.Type == "voucher" || !p.UsageLimit.HasValue || p.UsedCount < p.UsageLimit));
+                (p.Type == "voucher" || !p.UsageLimit.HasValue || p.UsedCount < p.UsageLimit) &&
+                !(p.Type == "voucher" && p.VoucherDetails?.ClaimLimit is int limit && p.VoucherDetails.ClaimedCount >= limit));
             var scheduled = allPromotions.Count(p => p.Active && 
                 p.StartDate.HasValue && p.StartDate.Value.Date > vnToday);
             var expired = allPromotions.Count(p => p.EndDate.HasValue && p.EndDate.Value.Date < vnToday);
@@ -498,6 +505,14 @@ namespace backend.Services
             };
         }
 
+        // A voucher whose claim limit is used up can no longer be handed out, so it is not counted as running.
+        private static bool IsClaimExhausted(PromotionDTO item) =>
+            item.Type == "voucher" && item.ClaimLimit.HasValue && item.ClaimedCount >= item.ClaimLimit.Value;
+
+        // The stored status stays "active" after the end date; report the effective status instead.
+        private static string EffectiveStatus(Promotion p) =>
+            p.Status == "active" && p.EndDate.HasValue && p.EndDate.Value.Date < DateTimeHelper.VietnamToday ? "expired" : p.Status;
+
         // Map Promotion to PromotionDTO
         public static PromotionDTO MapToDTO(Promotion p)
         {
@@ -524,7 +539,7 @@ namespace backend.Services
                 UsageLimit = p.Type == "voucher" ? null : p.UsageLimit,
                 UsedCount = p.UsedCount,
                 Active = p.Active,
-                Status = p.Status,
+                Status = EffectiveStatus(p),
                 Description = p.Description,
                 CreatedAt = p.CreatedAt,
                 UpdatedAt = p.UpdatedAt

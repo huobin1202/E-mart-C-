@@ -18,7 +18,11 @@ export const useOrders = () => {
   const latestRequest = useRef(0);
   const detailRequest = useRef(0);
   const invalidDates = selectedStartDate && selectedEndDate && selectedStartDate > selectedEndDate;
+  const inFlight = useRef(0);
   const loadOrdersAdvanced = useCallback(async ({ silent = false } = {}) => {
+    // Background refreshes (3s timer, focus, realtime) wait for the running request instead of
+    // replacing it: otherwise a slow response is discarded and requests pile up on the server.
+    if (silent && inFlight.current > 0) return;
     const sequence = ++latestRequest.current;
     if (invalidDates) { if (!silent) setLoading(false); return; }
     const params = new URLSearchParams({ pageNumber: currentPage, pageSize });
@@ -29,6 +33,7 @@ export const useOrders = () => {
     if (selectedEndDate) params.set("endDate", selectedEndDate);
     if (!silent) setLoading(true);
     setError("");
+    inFlight.current++;
     try {
       const result = await request(`/orders/search?${params}`);
       if (sequence !== latestRequest.current) return;
@@ -36,7 +41,10 @@ export const useOrders = () => {
       setListOrders(result.items || []); setTotalPages(pages);
       if (currentPage > pages) setCurrentPage(pages);
     } catch (e) { if (sequence === latestRequest.current) setError(e.message || "Không thể tải đơn hàng."); }
-    finally { if (sequence === latestRequest.current) setLoading(false); }
+    finally {
+      inFlight.current--;
+      if (sequence === latestRequest.current) setLoading(false);
+    }
   }, [currentPage, pageSize, selectedStatus, selectedOrderType, searchKeyword, selectedStartDate, selectedEndDate, invalidDates]);
   useEffect(() => { const requests = latestRequest; loadOrdersAdvanced(); return () => { requests.current++; }; }, [loadOrdersAdvanced]);
   const showOrderById = useCallback(async (id) => {

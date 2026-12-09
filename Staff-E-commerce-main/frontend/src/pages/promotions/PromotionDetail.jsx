@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import PromotionProducts from "../../components/promotions/PromotionProducts";
 import { getPromotionById, getPromotionRedemptions, getPromotionStats } from "../../api/promotionApi";
+import { getPromotionStatus } from "../../utils/dateTimeHelper";
 
 export default function PromotionDetail({ promotionId, onClose, onEdit }) {
   const [promotion, setPromotion] = useState(null);
@@ -100,17 +101,11 @@ export default function PromotionDetail({ promotionId, onClose, onEdit }) {
     );
   }
 
+  // Same rules as the list, so the end day still counts as running and claim-exhausted vouchers are flagged.
   const getStatusBadge = () => {
-    const now = new Date();
-    if (!promotion.active) 
-      return <span className="px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800">Không hoạt động</span>;
-    if (promotion.endDate && new Date(promotion.endDate) < now) 
-      return <span className="px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">Hết hạn</span>;
-    if (promotion.startDate && new Date(promotion.startDate) > now) 
-      return <span className="px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800">Chưa bắt đầu</span>;
-    if (promotion.usageLimit && promotion.usedCount >= promotion.usageLimit) 
-      return <span className="px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800">Hết lượt</span>;
-    return <span className="px-3 py-1 rounded-full text-sm font-medium bg-emerald-100 text-emerald-800">Đang hoạt động</span>;
+    const { label, color } = getPromotionStatus(promotion);
+    const tone = { gray: "bg-gray-100 text-gray-800", red: "bg-red-100 text-red-800", yellow: "bg-amber-100 text-amber-800", orange: "bg-amber-100 text-amber-800", green: "bg-emerald-100 text-emerald-800" }[color];
+    return <span className={`px-3 py-1 rounded-full text-sm font-medium ${tone}`}>{label}</span>;
   };
 
   return (

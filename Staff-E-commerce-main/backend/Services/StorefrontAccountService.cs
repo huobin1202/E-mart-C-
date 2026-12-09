@@ -110,16 +110,16 @@ public sealed class StorefrontAccountService(
             throw new BusinessRuleException(LoginThrottle.Message(wait), 429);
         if (user?.Customer == null || user.RoleEntity == null ||
             !string.Equals(user.RoleEntity.Name, "customer", StringComparison.OrdinalIgnoreCase) ||
-            !user.IsActive || user.IsLocked || !user.RoleEntity.IsActive ||
             !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
         {
             throttle.RegisterFailure("customer", throttleKey, ip);
             throw new BusinessRuleException("Số điện thoại/email hoặc mật khẩu không đúng.", 401);
         }
-        if (!user.Customer.IsActive)
+        // Only someone who knows the password learns the account is locked, and is told so instead of "sai mật khẩu".
+        if (!user.IsActive || user.IsLocked || !user.RoleEntity.IsActive || !user.Customer.IsActive)
         {
             throttle.RegisterFailure("customer", throttleKey, ip);
-            throw new BusinessRuleException("Tài khoản khách hàng đã bị khóa.", 401);
+            throw new BusinessRuleException("Tài khoản đã bị khóa. Vui lòng liên hệ cửa hàng để được hỗ trợ.", 403);
         }
 
         var now = DateTime.UtcNow;

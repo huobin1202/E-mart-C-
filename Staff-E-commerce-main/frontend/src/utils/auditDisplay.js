@@ -25,7 +25,13 @@ export function auditEntityLabel(value) {
 export function auditActionLabel(log) {
   const action = log.action || "";
   if (/_unknown$/i.test(action)) return "Chưa xác định (nhật ký cũ)";
-  const legacy = { PAYMENT_SUCCESS: "Thanh toán thành công", PAYMENT_REFUND_REQUIRED: "Cần hoàn tiền", payment_received: "Đã nhận thanh toán" };
+  const legacy = { PAYMENT_SUCCESS: "Thanh toán thành công", PAYMENT_REFUND_REQUIRED: "Cần hoàn tiền", payment_received: "Đã nhận thanh toán",
+    // Order lifecycle actions written by OrderService / POS / purchase orders.
+    order_confirmed: "Xác nhận đơn hàng", order_delivered: "Hoàn tất giao đơn", order_refunded: "Xác nhận hoàn tiền",
+    order_rejected: "Cửa hàng từ chối đơn", order_cancelled_by_customer: "Khách hủy đơn",
+    online_transfer_confirmed: "Xác nhận chuyển khoản", pos_checkout: "Chốt đơn tại quầy", pos_cancelled: "Hủy đơn tại quầy",
+    pos_cash_confirmed: "Xác nhận tiền mặt", pos_payment_confirmed: "Xác nhận thanh toán",
+    complete_purchase_order: "Hoàn tất phiếu nhập", cancel_purchase_order: "Hủy phiếu nhập" };
   if (legacy[action]) return legacy[action];
   const entity = log.entityType || "";
   const suffix = `_${entity}`;

@@ -122,6 +122,10 @@ export const getPromotionStatus = (promotion) => {
   if (promotion.usageLimit && promotion.usedCount >= promotion.usageLimit) {
     return { status: 'exhausted', label: 'Hết lượt', color: 'orange' };
   }
+
+  if (promotion.type === 'voucher' && promotion.claimLimit && (promotion.claimedCount || 0) >= promotion.claimLimit) {
+    return { status: 'exhausted', label: 'Hết lượt nhận', color: 'orange' };
+  }
   
   return { status: 'active', label: 'Đang hoạt động', color: 'green' };
 };

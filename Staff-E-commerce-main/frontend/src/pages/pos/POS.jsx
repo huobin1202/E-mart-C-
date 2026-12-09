@@ -31,13 +31,13 @@ import OrderHistoryTimeline from "../../components/orders/OrderHistoryTimeline";
 import { useAuth } from "../../hook/useAuth";
 import { paymentStatusLabels } from "../../utils/orderStatus";
 import { mergeLatestCart, hasUnavailableItems, getPosCartQuantity } from "../../utils/posCart";
-import { pendingCheckoutKey, readPendingCheckout, savePendingCheckout, isDefiniteCheckoutFailure } from "../../utils/posCheckoutSession";
+import { pendingCheckoutKey, readPendingCheckout, savePendingCheckout, isDefiniteCheckoutFailure, posDraftKey, readPosDraft, savePosDraft } from "../../utils/posCheckoutSession";
 
 const STATUS_CONFIG = {
   pending:    { label: "Chờ xác nhận", color: "bg-amber-100 text-amber-800",    dot: "bg-amber-500"  },
   processing: { label: "Đang xử lý",   color: "bg-primary-100 text-primary-800",      dot: "bg-primary-500"   },
   completed:  { label: "Hoàn thành",   color: "bg-emerald-100 text-emerald-800", dot: "bg-emerald-500"},
-  cancelled:  { label: "Đã huỷ",       color: "bg-red-100 text-red-800",         dot: "bg-red-500"    },
+  cancelled:  { label: "Đã hủy",       color: "bg-red-100 text-red-800",         dot: "bg-red-500"    },
 };
 
 function CartQuantityInput({ item, onChange }) {
@@ -195,6 +195,8 @@ export default function POS() {
   const [openOrderError, setOpenOrderError] = useState("");
   const [refreshingCart, setRefreshingCart] = useState(false);
   const [sessionKey] = useState(() => pendingCheckoutKey(getCurrentUserId()));
+  const [draftKey] = useState(() => posDraftKey(getCurrentUserId()));
+  const draftRestored = useRef(false);
   const [pendingCheckout, setPendingCheckout] = useState(null);
   const [sessionError, setSessionError] = useState("");
   const checkoutKey = useRef(null);
@@ -225,10 +227,33 @@ export default function POS() {
           setSelectedCustomer(customer);
         }).catch(() => { /* Recovery still retries the exact persisted payload, even if catalog refresh fails. */ })
           .finally(() => { if (active) setRefreshingCart(false); });
+      } else {
+        // No checkout in flight: bring back the cart being built before the page was reloaded.
+        const draft = readPosDraft(window.sessionStorage, draftKey);
+        if (draft) {
+          setActiveTab("pos");
+          setPosCart(draft.cart);
+          setSelectedCustomer(draft.customer || null);
+          setOrderNote(draft.note || ""); setPointsToUse(draft.pointsToUse || 0);
+          setCashGiven(draft.cashGiven ?? ""); setPaymentMethod(draft.paymentMethod || "cash");
+          // Prices and stock may have changed meanwhile.
+          setRefreshingCart(true);
+          Promise.all(draft.cart.map((line) => request(`/products/${line.id}`).catch((error) => { if (error.status === 404) return null; throw error; })))
+            .then((products) => { if (active) setPosCart((current) => mergeLatestCart(current, products.filter(Boolean))); })
+            .catch(() => { /* keep the saved lines; "Cập nhật giỏ" can retry */ })
+            .finally(() => { if (active) setRefreshingCart(false); });
+        }
       }
     } catch (e) { setSessionError(e.message || "Không thể khôi phục yêu cầu POS."); }
     return () => { active = false; };
-  }, [sessionKey]);
+  }, [sessionKey, draftKey]);
+
+  useEffect(() => {
+    // The first run still sees the empty initial cart (the restored one arrives next render); do not overwrite the draft with it.
+    if (!draftRestored.current) { draftRestored.current = true; return; }
+    if (pendingCheckout) return;
+    savePosDraft(window.sessionStorage, draftKey, { cart: posCart, customer: selectedCustomer, note: orderNote, pointsToUse, cashGiven, paymentMethod });
+  }, [draftKey, pendingCheckout, posCart, selectedCustomer, orderNote, pointsToUse, cashGiven, paymentMethod]);
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
@@ -754,16 +779,27 @@ export default function POS() {
             {/* Stats row */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
               {[
-                { label: "Tổng đơn online", value: meta.totalItems, color: "border-primary-500", text: "text-primary-700" },
-                { label: "Chờ xác nhận", value: pendingCount, color: "border-amber-500", text: "text-amber-700" },
-                { label: "Đang xử lý", value: processingCount, color: "border-primary-500", text: "text-primary-700" },
-                { label: "Cần phục vụ gấp", value: pendingCount, color: "border-red-500", text: "text-red-700" },
-              ].map((s) => (
-                <div key={s.label} className={`bg-white rounded-2xl p-4 shadow-sm border-l-4 ${s.color}`}>
-                  <div className="text-xs text-gray-500 font-medium">{s.label}</div>
-                  <div className={`text-2xl font-black mt-1 ${s.text}`}>{s.value}</div>
-                </div>
-              ))}
+                { label: "Tổng đơn online", status: "", value: meta.totalItems, color: "border-primary-500", text: "text-primary-700", ring: "ring-primary-300 bg-primary-50" },
+                { label: "Chờ xác nhận", status: "pending", value: pendingCount, color: "border-amber-500", text: "text-amber-700", ring: "ring-amber-300 bg-amber-50" },
+                { label: "Đang xử lý", status: "processing", value: processingCount, color: "border-primary-500", text: "text-primary-700", ring: "ring-primary-300 bg-primary-50" },
+                { label: "Cần phục vụ gấp", status: "pending", value: pendingCount, color: "border-red-500", text: "text-red-700", ring: "ring-red-300 bg-red-50" },
+              ].map((s) => {
+                // Each card filters the order list by its status; the total card clears the filter.
+                const selected = filterStatus === s.status;
+                return (
+                  <button
+                    key={s.label}
+                    type="button"
+                    aria-pressed={selected}
+                    title={s.status ? `Bấm để lọc: ${s.label}` : "Bấm để xem tất cả đơn"}
+                    onClick={() => { setFilterStatus(selected ? "" : s.status); setPage(1); }}
+                    className={`text-left rounded-2xl p-4 shadow-sm border-l-4 transition ${s.color} ${selected ? `ring-2 ${s.ring}` : "bg-white hover:shadow-md"}`}
+                  >
+                    <div className="text-xs text-gray-500 font-medium">{s.label}</div>
+                    <div className={`text-2xl font-black mt-1 ${s.text}`}>{s.value}</div>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Filter bar */}
@@ -787,7 +823,7 @@ export default function POS() {
                 <option value="pending">Chờ xác nhận</option>
                 <option value="processing">Đang xử lý</option>
                 <option value="completed">Hoàn thành</option>
-                <option value="cancelled">Đã huỷ</option>
+                <option value="cancelled">Đã hủy</option>
               </select>
               <label className="flex items-center gap-1 text-xs text-gray-500">
                 Từ
@@ -900,7 +936,7 @@ export default function POS() {
                               disabled={actionLoading || !canWriteOrders}
                               className="px-3 py-1.5 text-xs bg-red-100 hover:bg-red-200 text-red-700 rounded-lg font-semibold transition disabled:opacity-50"
                             >
-                              ✕ Huỷ
+                              ✕ Hủy
                             </button>
                           </>
                         )}
@@ -1172,8 +1208,9 @@ export default function POS() {
                             type="number"
                             min="0"
                             max={maxRedeemablePoints}
-                            value={pointsToUse}
-                            onChange={(e) => setPointsToUse(Math.max(0, parseInt(e.target.value) || 0))}
+                            value={effectivePointsUsed}
+                            // Capped right away, so the box shows the points that will really be used.
+                            onChange={(e) => setPointsToUse(Math.min(maxRedeemablePoints, Math.max(0, parseInt(e.target.value) || 0)))}
                             className="w-24 px-2 py-1 border rounded text-xs font-bold text-emerald-800"
                           />
                           <button
@@ -1255,6 +1292,11 @@ export default function POS() {
                           className="flex-1 px-3 py-1.5 border rounded-lg text-xs font-bold text-right"
                         />
                       </div>
+                      {cashGiven !== "" && Number(cashGiven) < posTotalPayable && (
+                        <p role="alert" className="rounded-lg bg-red-50 px-2 py-1.5 font-semibold text-red-700">
+                          Khách đưa còn thiếu {formatPrice(posTotalPayable - (Number(cashGiven) || 0))}.
+                        </p>
+                      )}
                       <div className="flex justify-between text-gray-600">
                         <span>Tiền thừa trả khách:</span>
                         <span className="font-bold text-emerald-600">{formatPrice(changeDue)}</span>
@@ -1382,7 +1424,7 @@ export default function POS() {
       {rejectModal.open && (
         <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
-            <h2 className="font-bold text-lg mb-4">Từ chối / Huỷ đơn hàng</h2>
+            <h2 className="font-bold text-lg mb-4">Từ chối / Hủy đơn hàng</h2>
             <textarea
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}

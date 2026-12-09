@@ -116,6 +116,7 @@ builder.Services.AddSingleton<InvoiceDetailCache>();
 builder.Services.AddScoped<PosCheckoutService>();
 builder.Services.AddScoped<StorefrontService>();
 builder.Services.AddScoped<StorefrontAccountService>();
+builder.Services.AddScoped<CustomerCartService>();
 builder.Services.AddScoped<StorefrontCheckoutService>();
 builder.Services.AddSingleton<GuestCheckoutAccess>();
 builder.Services.AddScoped<BankTransferService>();
@@ -167,6 +168,7 @@ builder.Services.AddAuthentication(options =>
     options.Events = new JwtBearerEvents
     {
         OnTokenValidated = SessionValidator.ValidateAsync,
+        OnChallenge = SessionValidator.ChallengeAsync,
         OnMessageReceived = context =>
         {
             var accessToken = context.Request.Query["access_token"];
@@ -267,7 +269,11 @@ app.UseStaticFiles(new StaticFileOptions
     FileProvider = new PhysicalFileProvider(
         Path.Combine(Directory.GetCurrentDirectory(), "wwwroot")),
     RequestPath = "", // Serve /assets/... directly.
-    ServeUnknownFileTypes = false
+    ServeUnknownFileTypes = false,
+    // Uploaded images get a unique file name, so the browser/app can keep them instead of downloading
+    // every product photo again on each visit.
+    OnPrepareResponse = context =>
+        context.Context.Response.Headers.CacheControl = "public,max-age=604800"
 });
 
 // -------------------------

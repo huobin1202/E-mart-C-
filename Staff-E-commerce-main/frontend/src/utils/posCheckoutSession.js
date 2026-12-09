@@ -17,3 +17,20 @@ export function savePendingCheckout(storage, key, payload) {
 // Authorization or routing can change after a lost response; they do not prove
 // that the original transaction failed. Retain the key in those cases.
 export const isDefiniteCheckoutFailure = (error) => [400, 409, 422].includes(error?.status);
+
+// The counter cart that has not been submitted yet, so F5 does not lose what the cashier scanned.
+export const posDraftKey = (userId) => `pos.draft-cart.v1.${userId || "unknown"}`;
+export function readPosDraft(storage, key) {
+  try {
+    const draft = JSON.parse(storage.getItem(key) || "null");
+    return Array.isArray(draft?.cart) && draft.cart.length ? draft : null;
+  } catch {
+    return null;
+  }
+}
+export function savePosDraft(storage, key, draft) {
+  try {
+    if (draft.cart.length || draft.customer) storage.setItem(key, JSON.stringify(draft));
+    else storage.removeItem(key);
+  } catch { /* storage full or unavailable: the cart still works, it just is not kept across reloads */ }
+}

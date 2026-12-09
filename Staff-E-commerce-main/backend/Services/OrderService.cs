@@ -309,7 +309,7 @@ namespace backend.Services
         /// Trả về false nếu đơn không thuộc khách này.
         /// </summary>
         public Task<bool> CancelByCustomerAsync(int orderId, int customerId, string? reason) =>
-            CancelOnlineOrderAsync(orderId, string.IsNullOrWhiteSpace(reason) ? "Khách hủy đơn" : reason, customerId);
+            CancelOnlineOrderAsync(orderId, reason, customerId);
 
         private async Task<bool> CancelOnlineOrderAsync(int orderId, string? reason, int? customerId)
         {
@@ -360,8 +360,12 @@ namespace backend.Services
             if (!customerId.HasValue) order.UserId = GetCurrentUserId();
             order.UpdatedAt = now;
             var label = customerId.HasValue ? "Khách hủy" : "Từ chối";
-            if (!string.IsNullOrWhiteSpace(reason))
-                order.Note = string.IsNullOrWhiteSpace(order.Note) ? $"{label}: {reason}" : $"{order.Note} | {label}: {reason}";
+            // A customer who gives no reason gets a plain "Khách hủy trên ứng dụng" note, not "Khách hủy: Khách hủy ...".
+            var cancelNote = !string.IsNullOrWhiteSpace(reason) ? $"{label}: {reason.Trim()}"
+                : customerId.HasValue ? "Khách hủy trên ứng dụng" : null;
+            if (cancelNote != null)
+                order.Note = string.IsNullOrWhiteSpace(order.Note) ? cancelNote : $"{order.Note} | {cancelNote}";
+            reason = string.IsNullOrWhiteSpace(reason) ? cancelNote : reason;
             LogOrderChange(order, customerId.HasValue ? "order_cancelled_by_customer" : "order_rejected", reason);
             // Paid cancellations remain paid until the refund transaction is confirmed.
             await _orderRepo.SaveChangesAsync();

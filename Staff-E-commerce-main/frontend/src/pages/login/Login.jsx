@@ -5,6 +5,7 @@ import {
   getAuthToken,
   isTokenExpired,
   logout,
+  LOGIN_NOTICE_KEY,
 } from "../../api/apiClient";
 
 export default function LoginPage() {
@@ -13,7 +14,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  // A message left by apiClient when the server ended the session (e.g. the account was locked).
+  const [error, setError] = useState(() => {
+    try {
+      const notice = window.sessionStorage.getItem(LOGIN_NOTICE_KEY) || "";
+      window.sessionStorage.removeItem(LOGIN_NOTICE_KEY);
+      return notice;
+    } catch {
+      return "";
+    }
+  });
 
   // Nếu đã login rồi thì redirect về dashboard
   const existingToken = getAuthToken();

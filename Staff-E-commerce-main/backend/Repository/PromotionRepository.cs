@@ -218,6 +218,12 @@ namespace backend.Repository
 
         #region Xóa và lấy khuyến mãi đang hoạt động
         // Soft delete promotion
+        // Orders that still hold this promotion: placed with it, or holding a claimed voucher of it, and not yet finished.
+        public Task<int> CountOpenOrdersUsingAsync(int promotionId) =>
+            _context.Orders.CountAsync(o => o.Status != "completed" && o.Status != "cancelled" && o.Status != "refunded" &&
+                (o.PromotionId == promotionId ||
+                 _context.CustomerVouchers.IgnoreQueryFilters().Any(c => c.OrderId == o.Id && c.PromotionId == promotionId)));
+
         public async Task<bool> DeleteAsync(int id)
         {
             var promotion = await _context.Promotions.FirstOrDefaultAsync(p => p.Id == id);

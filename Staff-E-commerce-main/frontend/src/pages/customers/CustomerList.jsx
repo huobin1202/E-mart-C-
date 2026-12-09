@@ -256,8 +256,10 @@ const CustomerList = () => {
       {/* Statistics */}
       <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <div
-          className="grid grid-cols-[auto_1fr] items-center gap-x-3 p-3 bg-white border border-gray-200 rounded-lg shadow-sm cursor-pointer hover:shadow-md transition-shadow"
-          onClick={() => handleStatusFilter("all")}
+          role="button"
+          aria-pressed={filters.status === "all"}
+          className={`grid grid-cols-[auto_1fr] items-center gap-x-3 p-3 rounded-lg shadow-sm border rounded-lg cursor-pointer transition ${filters.status === "all" ? "border-primary-300 bg-primary-50 ring-2 ring-primary-200" : "bg-white border-gray-200 hover:shadow-md"}`}
+          onClick={() => handleStatusFilter(filters.status === "all" && "all" !== "all" ? "all" : "all")}
         >
           <div className="row-span-2">
             <div className="p-2 bg-primary-100 rounded-lg">
@@ -268,8 +270,10 @@ const CustomerList = () => {
           <p className="text-xl font-bold text-gray-800">{stats.total}</p>
         </div>
         <div
-          className="grid grid-cols-[auto_1fr] items-center gap-x-3 p-3 bg-white border border-gray-200 rounded-lg shadow-sm cursor-pointer hover:shadow-md transition-shadow"
-          onClick={() => handleStatusFilter("active")}
+          role="button"
+          aria-pressed={filters.status === "active"}
+          className={`grid grid-cols-[auto_1fr] items-center gap-x-3 p-3 rounded-lg shadow-sm border rounded-lg cursor-pointer transition ${filters.status === "active" ? "border-primary-300 bg-primary-50 ring-2 ring-primary-200" : "bg-white border-gray-200 hover:shadow-md"}`}
+          onClick={() => handleStatusFilter(filters.status === "active" && "active" !== "all" ? "all" : "active")}
         >
           <div className="row-span-2">
             <div className="p-2 bg-emerald-100 rounded-lg">
@@ -279,7 +283,7 @@ const CustomerList = () => {
           <p className="text-sm text-gray-600">Đang hoạt động</p>
           <p className="text-xl font-bold text-gray-800">{stats.active}</p>
         </div>
-        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 p-3 bg-white border border-gray-200 rounded-lg shadow-sm cursor-pointer hover:shadow-md transition-shadow">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 p-3 bg-white border border-gray-200 rounded-lg shadow-sm" title="Chỉ để xem">
           <div className="row-span-2">
             <div className="p-2 bg-red-100 rounded-lg">
               <Clock className="w-5 h-5 text-red-600" />
@@ -289,8 +293,10 @@ const CustomerList = () => {
           <p className="text-xl font-bold text-gray-800">0</p>
         </div>
         <div
-          className="grid grid-cols-[auto_1fr] items-center gap-x-3 p-3 bg-white border border-gray-200 rounded-lg shadow-sm cursor-pointer hover:shadow-md transition-shadow"
-          onClick={() => handleStatusFilter("inactive")}
+          role="button"
+          aria-pressed={filters.status === "inactive"}
+          className={`grid grid-cols-[auto_1fr] items-center gap-x-3 p-3 rounded-lg shadow-sm border rounded-lg cursor-pointer transition ${filters.status === "inactive" ? "border-primary-300 bg-primary-50 ring-2 ring-primary-200" : "bg-white border-gray-200 hover:shadow-md"}`}
+          onClick={() => handleStatusFilter(filters.status === "inactive" && "inactive" !== "all" ? "all" : "inactive")}
         >
           <div className="row-span-2">
             <div className="p-2 bg-gray-100 rounded-lg">

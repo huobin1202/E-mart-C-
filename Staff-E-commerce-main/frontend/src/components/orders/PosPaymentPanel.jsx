@@ -22,9 +22,13 @@ export default function PosPaymentPanel({ order, onChange }) {
   useEffect(() => {
     if (order.paymentStatus !== "pending" || order.status !== "pending" || order.paymentMethod !== "e_wallet") return;
     let active = true;
+    let polling = false;
     const timer = window.setInterval(async () => {
+      if (polling) return; // A slow answer must finish before the next poll, so requests never pile up.
+      polling = true;
       try { const latest = await getPosCheckout(order.id); if (active) listener.current?.(latest); }
       catch { /* Manual refresh remains available after a transient error. */ }
+      finally { polling = false; }
     }, 3000);
     return () => { active = false; window.clearInterval(timer); };
   }, [order.id, order.paymentStatus, order.paymentMethod, order.status]);

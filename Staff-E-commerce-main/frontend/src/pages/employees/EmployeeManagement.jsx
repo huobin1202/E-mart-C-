@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createEmployee, deleteEmployee, getEmployees, updateEmployee } from "../../api/apiClient";
 import { Edit2, Plus, Search, Trash2, X } from "lucide-react";
+import { phoneError, staffBirthDateError, latestStaffBirthDate } from "../../utils/contactValidation";
 const formatDob = (value) => {
   const [year, month, day] = String(value || "").slice(0, 10).split("-");
   return year && month && day ? `${day}/${month}/${year}` : "—";
@@ -105,6 +106,8 @@ export default function EmployeeManagement() {
   async function save(event) {
     event.preventDefault();
     if (saving) return;
+    const invalid = phoneError(form.phone) || staffBirthDateError(form.dateOfBirth);
+    if (invalid) { setFormError(invalid); return; }
     setSaving(true); setFormError("");
     try {
       const nameFromParts = `${form.familyMiddleName || ""} ${form.givenName || ""}`.trim();
@@ -147,9 +150,9 @@ export default function EmployeeManagement() {
       {formOpen && <EmployeeDialog title={editingId ? "Chỉnh sửa nhân viên" : "Thêm nhân viên"} onClose={closeForm}><form onSubmit={save} aria-busy={saving} className="flex min-h-0 flex-col"><fieldset disabled={saving} className="min-h-0 overflow-y-auto px-6 py-5">{formError && <div role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{formError}</div>}<div className="grid gap-4 sm:grid-cols-2">
         <Field name="familyMiddleName" label="Họ và tên lót" form={form} change={change} autofocus />
         <Field name="givenName" label="Tên" form={form} change={change} required />
-        <Field name="phone" label="Số điện thoại" form={form} change={change} type="tel" />
+        <Field name="phone" label="Số điện thoại" form={form} change={change} type="tel" inputMode="numeric" maxLength={15} placeholder="VD: 0901234567" />
         <Field name="email" label="Email" form={form} change={change} type="email" />
-        <Field name="dateOfBirth" label="Ngày sinh" form={form} change={change} type="date" />
+        <Field name="dateOfBirth" label="Ngày sinh" form={form} change={change} type="date" max={latestStaffBirthDate()} />
         <Field name="address" label="Địa chỉ" form={form} change={change} wide />
         <label className="block text-sm font-medium text-gray-700 sm:col-span-2">Ghi chú<textarea name="note" rows={3} value={form.note} onChange={change} className="mt-1 block w-full rounded-lg border px-3 py-2 font-normal" /></label>
         <label className="flex items-start gap-2 text-sm text-gray-700 sm:col-span-2"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))} className="mt-1" /><span>Đang làm việc<span className="mt-1 block text-xs text-gray-500">Bỏ chọn sẽ khóa tài khoản và thu hồi phiên đăng nhập.</span></span></label>

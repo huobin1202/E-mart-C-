@@ -412,22 +412,44 @@ export default function ProductList() {
         </div>
 
         <div className="flex gap-1 mb-3 bg-gray-100 rounded-xl p-1 w-fit">
-          <button onClick={() => setActiveTab("products")} className={`px-5 py-2 rounded-lg text-sm font-semibold ${activeTab === "products" ? "bg-white text-primary-700 shadow-sm" : "text-gray-600"}`}>📦 Danh sách sản phẩm</button>
-          <button onClick={() => setActiveTab("history")} className={`px-5 py-2 rounded-lg text-sm font-semibold ${activeTab === "history" ? "bg-white text-primary-700 shadow-sm" : "text-gray-600"}`}>📋 Lịch sử biến động</button>
+          <button type="button" onClick={() => setActiveTab("products")} className={`cursor-pointer select-none px-5 py-2 rounded-lg text-sm font-semibold ${activeTab === "products" ? "bg-white text-primary-700 shadow-sm" : "text-gray-600"}`}>📦 Danh sách sản phẩm</button>
+          <button type="button" onClick={() => setActiveTab("history")} className={`cursor-pointer select-none px-5 py-2 rounded-lg text-sm font-semibold ${activeTab === "history" ? "bg-white text-primary-700 shadow-sm" : "text-gray-600"}`}>📋 Lịch sử biến động</button>
         </div>
 
         {activeTab === "history" ? <InventoryHistory /> : <>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
-          <div className="bg-white px-3 py-2 rounded-md shadow-sm border-l-4 border-primary-500"><div className="text-sm text-gray-600">Tổng sản phẩm</div><div className="text-xl font-bold text-gray-800">{stats.total}</div></div>
-          <div className="bg-white px-3 py-2 rounded-md shadow-sm border-l-4 border-red-500"><div className="text-sm text-gray-600">Hết hàng</div><div className="text-xl font-bold text-red-600">{stats.outOfStock}</div></div>
-          <div className="bg-white px-3 py-2 rounded-md shadow-sm border-l-4 border-amber-500"><div className="text-sm text-gray-600">Sắp hết hàng</div><div className="text-xl font-bold text-amber-600">{stats.lowStock}</div></div>
-          <div className="bg-white px-3 py-2 rounded-md shadow-sm border-l-4 border-emerald-500"><div className="text-sm text-gray-600">Còn hàng</div><div className="text-xl font-bold text-emerald-600">{stats.inStock}</div></div>
+          {[
+            { key: "all", label: "Tổng sản phẩm", value: stats.total, border: "border-primary-500", text: "text-gray-800", active: "bg-primary-50 ring-2 ring-primary-300", hover: "hover:bg-primary-50" },
+            { key: "out_of_stock", label: "Hết hàng", value: stats.outOfStock, border: "border-red-500", text: "text-red-600", active: "bg-red-50 ring-2 ring-red-300", hover: "hover:bg-red-50" },
+            { key: "low_stock", label: "Sắp hết hàng", value: stats.lowStock, border: "border-amber-500", text: "text-amber-600", active: "bg-amber-50 ring-2 ring-amber-300", hover: "hover:bg-amber-50" },
+            { key: "in_stock", label: "Còn hàng", value: stats.inStock, border: "border-emerald-500", text: "text-emerald-600", active: "bg-emerald-50 ring-2 ring-emerald-300", hover: "hover:bg-emerald-50" },
+          ].map((card) => {
+            // Each card is a quick filter; one card is selected at a time, "Tổng sản phẩm" shows everything.
+            const selected = card.key === "all" ? !stockStatus : stockStatus === card.key;
+            return (
+              <button
+                key={card.key}
+                type="button"
+                aria-pressed={selected}
+                title={card.key === "all" ? "Bấm để xem tất cả sản phẩm" : selected ? "Bấm lần nữa để bỏ lọc" : `Bấm để lọc: ${card.label}`}
+                onClick={() => {
+                  const clear = card.key === "all" || selected;
+                  setStockStatus(clear ? "" : card.key);
+                  setPage(1);
+                }}
+                className={`cursor-pointer select-none text-left px-3 py-2 rounded-md shadow-sm border-l-4 transition-colors ${card.border} ${selected ? card.active : `bg-white ${card.hover}`}`}
+              >
+                <div className="text-sm text-gray-600">{card.label}</div>
+                <div className={`text-xl font-bold ${card.text}`}>{card.value}</div>
+              </button>
+            );
+          })}
         </div>
 
         {/* BỘ LỌC */}
         <div className="bg-white p-4 rounded-md shadow-sm mb-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-8 gap-3">
             {/* Danh mục */}
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
@@ -665,6 +687,11 @@ export default function ProductList() {
                         <div className="mt-1 text-red-600 font-semibold">
                           Giảm: {formatPrice(getDiscountPrice(p))}
                         </div>
+                      )}
+                      {p.promotionName && getDiscountPrice(p) != null && getDiscountPrice(p) < getPrice(p) && (
+                        <span className="mt-1 inline-flex max-w-[12rem] truncate rounded bg-rose-50 px-1.5 py-0.5 text-xs font-medium text-rose-700" title={p.promotionName}>
+                          {p.promotionName}
+                        </span>
                       )}
                     </td>
                     <td className="cell-nowrap px-4 py-3 text-sm text-center text-gray-600">

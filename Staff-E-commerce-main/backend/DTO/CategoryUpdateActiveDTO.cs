@@ -4,7 +4,7 @@ namespace backend.DTO
 {
     public class CategoryUpdateActiveDTO
     {
-        [Required(ErrorMessage = "IsActive is required")]
+        [Required(ErrorMessage = "Vui lòng chọn trạng thái.")]
         public bool IsActive { get; set; }
     }
 }

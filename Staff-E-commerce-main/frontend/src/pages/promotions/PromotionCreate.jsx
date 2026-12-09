@@ -179,7 +179,7 @@ export default function PromotionCreate({ onCancel, onSuccess }) {
 
               {formData.type === "voucher" ? <VoucherDistributionFields formData={formData} onChange={handleChange} /> : <FormSection title="Số lượng và trạng thái">
                 <Field label={<>Giới hạn lượt sử dụng <span className="text-sm font-normal text-gray-500">(để trống = không giới hạn)</span></>} htmlFor="promo-usage-limit">
-                  <input id="promo-usage-limit" type="number" name="usageLimit" value={formData.usageLimit} onChange={handleChange} min="0" className={inputClass} />
+                  <input id="promo-usage-limit" type="number" name="usageLimit" value={formData.usageLimit} onChange={handleChange} min="1" className={inputClass} />
                 </Field>
                 <label className="flex items-center gap-2 text-sm text-gray-700">
                   <input type="checkbox" name="active" checked={formData.active} onChange={handleChange} className="h-4 w-4 rounded border-gray-300" />

@@ -1,4 +1,5 @@
 using backend.DTO;
+using backend.Helpers;
 using backend.Models;
 using backend.Repository;
 
@@ -24,6 +25,8 @@ public sealed class EmployeeService // Lớp "bếp trưởng" Nhân viên: ki�
     public async Task<EmployeeDTO> CreateAsync(EmployeeDTO request) // Hàm thêm nhân viên mới
     {
         if (request.BaseSalary < 0) throw new ArgumentException("Lương cơ bản không được âm."); // Lương âm → báo lỗi (trả 400)
+        request.Phone = ContactRules.NormalizeOptionalPhone(request.Phone); // Số điện thoại phải đúng 10 số VN
+        ContactRules.EnsureValidStaffBirthDate(request.DateOfBirth); // Ngày sinh không ở tương lai, đủ 15 tuổi
         var (familyMiddleName, givenName) = ResolveNameParts(request); // Tự tách họ tên đầy đủ thành "họ + tên đệm" và "tên"
         var now = DateTime.UtcNow; // Lấy thời điểm hiện tại
         var employee = new Employee // Tạo hồ sơ nhân viên mới từ dữ liệu gửi lên
@@ -52,6 +55,8 @@ public sealed class EmployeeService // Lớp "bếp trưởng" Nhân viên: ki�
         var employee = await _repository.GetByIdAsync(id); // Tìm nhân viên trong database
         if (employee is null) return null; // Không có thì trả null
         if (request.BaseSalary < 0) throw new ArgumentException("Lương cơ bản không được âm."); // Lương âm → báo lỗi 400
+        request.Phone = ContactRules.NormalizeOptionalPhone(request.Phone); // Số điện thoại phải đúng 10 số VN
+        ContactRules.EnsureValidStaffBirthDate(request.DateOfBirth); // Ngày sinh không ở tương lai, đủ 15 tuổi
         var (familyMiddleName, givenName) = ResolveNameParts(request); // Tách lại họ và tên
 
         employee.FullName = request.FullName.Trim(); // Gán họ tên mới

@@ -4,12 +4,12 @@ namespace backend.DTO
 {
     public class CategoryCreateDTO
     {
-        [Required(ErrorMessage = "Name is required")]
-        [MaxLength(191, ErrorMessage = "Name must be at most 191 characters long")]
-        [MinLength(2, ErrorMessage = "Name must be at least 2 characters long")]
+        [Required(ErrorMessage = "Vui lòng nhập tên danh mục.")]
+        [MaxLength(191, ErrorMessage = "Tên danh mục tối đa 191 ký tự.")]
+        [MinLength(2, ErrorMessage = "Tên danh mục phải có ít nhất 2 ký tự.")]
         public string Name { get; set; } = string.Empty;
 
-        [MaxLength(500, ErrorMessage = "Description must be at most 500 characters long")]
+        [MaxLength(500, ErrorMessage = "Mô tả tối đa 500 ký tự.")]
         public string? Description { get; set; }
     }
 }

@@ -83,6 +83,30 @@ body {
     cursor: not-allowed;
   }
 
+  /*
+   * Plain text (cards, labels, headings) keeps the arrow instead of the text
+   * I-beam, so the admin UI reads as an app. Only fields that take typing
+   * show the I-beam. Text stays selectable, so table data can still be copied.
+   */
+  body {
+    cursor: default;
+    /* Hide the blinking caret that browser caret browsing (F7) puts in plain text. */
+    caret-color: transparent;
+  }
+
+  :is(input, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"], [type="reset"]):not(:disabled),
+  [contenteditable="true"] {
+    cursor: text;
+    caret-color: auto;
+  }
+
+  /* Clicking tabs and buttons quickly should not highlight their labels. */
+  button,
+  [role="button"],
+  [role="tab"] {
+    user-select: none;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-primary-500);
     outline-offset: 2px;

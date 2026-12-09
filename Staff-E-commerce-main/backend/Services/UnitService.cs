@@ -39,15 +39,16 @@ namespace backend.Services
         {
             // Validate
             if (string.IsNullOrWhiteSpace(dto.Code))
-                throw new ArgumentException("Code is required");
+                throw new ArgumentException("Vui lòng nhập mã đơn vị.");
 
             if (string.IsNullOrWhiteSpace(dto.Name))
-                throw new ArgumentException("Name is required");
+                throw new ArgumentException("Vui lòng nhập tên đơn vị.");
 
             // Check duplicate
             var existing = await _unitRepo.GetByCodeAsync(dto.Code);
             if (existing != null)
-                throw new InvalidOperationException("Unit code already exists");
+                throw new InvalidOperationException("Mã đơn vị đã tồn tại.");
+            await EnsureNameIsFreeAsync(dto.Name, null);
 
             var unit = new Unit
             {
@@ -66,15 +67,16 @@ namespace backend.Services
         public async Task<UnitDTO?> UpdateUnitAsync(int id, UnitDTO dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Code))
-                throw new ArgumentException("Code is required");
+                throw new ArgumentException("Vui lòng nhập mã đơn vị.");
 
             if (string.IsNullOrWhiteSpace(dto.Name))
-                throw new ArgumentException("Name is required");
+                throw new ArgumentException("Vui lòng nhập tên đơn vị.");
 
             // Check duplicate (exclude current)
             var existingByCode = await _unitRepo.GetByCodeAsync(dto.Code);
             if (existingByCode != null && existingByCode.Id != id)
-                throw new InvalidOperationException("Unit code already exists");
+                throw new InvalidOperationException("Mã đơn vị đã tồn tại.");
+            await EnsureNameIsFreeAsync(dto.Name, id);
 
             var unit = new Unit
             {
@@ -89,6 +91,15 @@ namespace backend.Services
             var result = Map(updated, (await GetAllUnitsAsync()).FirstOrDefault(x => x.Id == id)?.ProductCount ?? 0);
             _cache.AddOrUpdate(result, unit => unit.Id);
             return result;
+        }
+
+        // Two units with the same name (e.g. two "Chai") cannot be told apart in the product form.
+        private async Task EnsureNameIsFreeAsync(string name, int? exceptId)
+        {
+            var wanted = name.Trim();
+            var clash = (await GetAllUnitsAsync()).Any(u => u.Id != exceptId
+                && string.Equals(u.Name?.Trim(), wanted, StringComparison.OrdinalIgnoreCase));
+            if (clash) throw new InvalidOperationException("Tên đơn vị đã tồn tại.");
         }
 
         public async Task<bool> DeleteUnitAsync(int id)

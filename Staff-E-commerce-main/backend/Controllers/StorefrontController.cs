@@ -17,7 +17,8 @@ public sealed class StorefrontController(
     VoucherWalletService vouchers,
     OrderService orders,
     LoginThrottle throttle,
-    GuestCheckoutAccess guestAccess) : ControllerBase
+    GuestCheckoutAccess guestAccess,
+    CustomerCartService carts) : ControllerBase
 {
     #region Khuyến mãi & Voucher
 
@@ -168,6 +169,22 @@ public sealed class StorefrontController(
         if (!TryGetCustomerId(out var customerId)) return InvalidSession();
         try { return Ok(await accounts.UpdateAsync(customerId, request)); }
         catch (BusinessRuleException exception) { return BusinessError(exception); }
+    }
+
+    [HttpGet("cart")]
+    [Authorize(Roles = "customer")]
+    public async Task<IActionResult> GetCart()
+    {
+        if (!TryGetCustomerId(out var customerId)) return InvalidSession();
+        return Ok(await carts.GetAsync(customerId));
+    }
+
+    [HttpPut("cart")]
+    [Authorize(Roles = "customer")]
+    public async Task<IActionResult> SaveCart([FromBody] List<CustomerCartLine>? items)
+    {
+        if (!TryGetCustomerId(out var customerId)) return InvalidSession();
+        return Ok(await carts.SaveAsync(customerId, items));
     }
 
     [HttpGet("orders")]

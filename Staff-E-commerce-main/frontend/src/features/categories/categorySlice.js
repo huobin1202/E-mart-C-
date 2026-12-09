@@ -170,9 +170,10 @@ const categorySlice = createSlice({
           state.pagination.totalItems += 1;
         }
       })
-      .addCase(createNewCategory.rejected, (state, action) => {
+      .addCase(createNewCategory.rejected, (state) => {
+        // Save errors are shown by the form or notice that ran the action;
+        // state.error is only for a failed list load, which replaces the whole page.
         state.loading = false;
-        state.error = action.payload;
       });
 
     // Update Category
@@ -191,9 +192,10 @@ const categorySlice = createSlice({
         }
         state.currentCategory = category;
       })
-      .addCase(updateCategoryInfo.rejected, (state, action) => {
+      .addCase(updateCategoryInfo.rejected, (state) => {
+        // Save errors are shown by the form or notice that ran the action;
+        // state.error is only for a failed list load, which replaces the whole page.
         state.loading = false;
-        state.error = action.payload;
       });
 
     // Toggle Status
@@ -211,9 +213,10 @@ const categorySlice = createSlice({
           state.items[index] = action.payload.data || action.payload;
         }
       })
-      .addCase(toggleStatus.rejected, (state, action) => {
+      .addCase(toggleStatus.rejected, (state) => {
+        // Save errors are shown by the form or notice that ran the action;
+        // state.error is only for a failed list load, which replaces the whole page.
         state.loading = false;
-        state.error = action.payload;
       });
 
   },

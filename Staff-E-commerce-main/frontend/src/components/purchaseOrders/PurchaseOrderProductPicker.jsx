@@ -141,9 +141,9 @@ export default function PurchaseOrderProductPicker({ existingIds, onConfirm, onC
         </div>
 
         {!loading && !error && <nav aria-label="Phân trang sản phẩm" className="flex items-center justify-center gap-3 pb-2 text-sm">
-          <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)} className="rounded bg-primary-600 px-4 py-2 text-white enabled:hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50">Prev</button>
+          <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)} className="rounded bg-primary-600 px-4 py-2 text-white enabled:hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50">Trước</button>
           <span className="min-w-16 text-center">{page} / {totalPages}</span>
-          <button type="button" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)} className="rounded bg-primary-600 px-4 py-2 text-white enabled:hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50">Next</button>
+          <button type="button" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)} className="rounded bg-primary-600 px-4 py-2 text-white enabled:hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50">Sau</button>
         </nav>}
 
         <footer className="flex justify-end border-t bg-white px-5 py-3">

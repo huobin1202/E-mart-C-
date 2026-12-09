@@ -34,7 +34,7 @@ public sealed class RoleService // Lớp "bếp trưởng" Vai trò: kiểm tra 
     public async Task<(RoleDTO? Result, string? Error, int StatusCode)> CreateAsync(RoleDTO request) // Hàm tạo vai trò mới
     {
         request.Name = request.Name.Trim().ToLowerInvariant(); // Chuẩn hóa tên: cắt khoảng trắng, đổi hết sang chữ thường
-        if (await _repository.ExistsByNameAsync(request.Name)) return (null, "Role already exists.", 409); // Tên vai trò đã có → 409
+        if (await _repository.ExistsByNameAsync(request.Name)) return (null, "Tên vai trò đã tồn tại.", 409); // Tên vai trò đã có → 409
         var permissions = await _repository.GetPermissionsByIdsAsync(request.PermissionIds); // Lấy các mã quyền được chọn từ database
         if (permissions.Count != request.PermissionIds.Distinct().Count()) return (null, "One or more permissions do not exist.", 400); // Có mã quyền không tồn tại → 400
         var grantIssue = await _actor.GrantIssueAsync(permissions.Select(permission => permission.Code)); // Kiểm tra người tạo có đủ các quyền mình định cấp không
@@ -55,7 +55,7 @@ public sealed class RoleService // Lớp "bếp trưởng" Vai trò: kiểm tra 
             return (null, "Chỉ quản trị viên được thay đổi vai trò admin.", 403); // ...→ 403
         if (role.Name == "customer") return (null, "Quyền khách hàng được áp dụng cố định, không cấu hình trong phân quyền nội bộ.", 409); // Vai trò khách hàng là cố định, không cho sửa → 409
         request.Name = request.Name.Trim().ToLowerInvariant(); // Chuẩn hóa tên mới
-        if (await _repository.ExistsByNameAsync(request.Name, id)) return (null, "Role already exists.", 409); // Tên mới trùng vai trò KHÁC → 409
+        if (await _repository.ExistsByNameAsync(request.Name, id)) return (null, "Tên vai trò đã tồn tại.", 409); // Tên mới trùng vai trò KHÁC → 409
         if (role.Name is "admin" or "staff" or "customer" && role.Name != request.Name) return (null, "Không thể đổi mã vai trò hệ thống.", 409); // Không cho đổi tên 3 vai trò hệ thống → 409
         if (role.Name == "admin" && !request.IsActive) return (null, "Không thể ngừng hoạt động vai trò quản trị hệ thống.", 409); // Không cho tắt vai trò admin → 409
         var permissions = await _repository.GetPermissionsByIdsAsync(request.PermissionIds); // Lấy các mã quyền được chọn

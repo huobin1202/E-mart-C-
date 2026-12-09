@@ -197,10 +197,10 @@ export default function InvoicePage() {
       {listError && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{listError}</div>}
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-white p-3 shadow-sm">
         <label className="min-w-0 flex-1 basis-64 text-sm text-gray-600">
-          Khách hàng
+          Tìm kiếm
           <input className="mt-1 block w-full rounded-lg border px-3 py-2" type="search"
             value={customerInput} onChange={(event) => setCustomerInput(event.target.value)}
-            placeholder="Tên, số điện thoại hoặc email" />
+            placeholder="Số hóa đơn, mã đơn, tên, số điện thoại hoặc email" />
         </label>
         <label className="text-sm text-gray-600">
           Từ ngày

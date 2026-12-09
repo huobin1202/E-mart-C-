@@ -128,7 +128,8 @@ namespace backend.Services // Ngăn chứa các Service (bếp trưởng)
                 Email = createDto.Email, // Email
                 Address = createDto.Address, // Địa chỉ
                 IsActive = true, // Khách mới mặc định đang hoạt động
-                CreatedAt = DateTime.UtcNow // Ghi lại thời điểm tạo
+                CreatedAt = DateTime.UtcNow, // Ghi lại thời điểm tạo
+                UpdatedAt = DateTime.UtcNow // Cột updated_at kiểu datetime không nhận giá trị mặc định năm 0001
             };
             //Cắt khoảng trắng thừa (Trim); email rỗng thì để null
             customer.FullName = customer.FullName.Trim(); // Cắt khoảng trắng thừa ở họ tên

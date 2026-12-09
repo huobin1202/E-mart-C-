@@ -36,7 +36,7 @@ const roleBadgeClass = (role) =>
       : "bg-sky-50 text-sky-700";
 
 const roleLabel = (role) =>
-  ({ admin: "Admin", staff: "Nhân viên", customer: "Khách hàng" }[
+  ({ admin: "Quản trị viên", staff: "Nhân viên", customer: "Khách hàng" }[
     role?.toLowerCase()
   ] ?? role);
 
@@ -399,7 +399,7 @@ export default function UserManagement() {
             Quản lý tài khoản
           </h1>
           <p className="text-sm text-gray-500">
-            CRUD tài khoản, active/inactive và phân role admin, nhân viên, khách hàng.
+            Thêm, sửa, khóa/mở khóa tài khoản và phân vai trò quản trị viên, nhân viên, khách hàng.
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">
@@ -648,7 +648,7 @@ export default function UserManagement() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700">
-                  Vai tro
+                  Vai trò
                 </label>
                 <select
                   className="mt-1 w-full rounded-md border px-3 py-2"
@@ -664,7 +664,7 @@ export default function UserManagement() {
                 >
                   {(accountGroup === "customers" ? [{ name: "customer" }] : roles).map((role) => (
                     <option key={role.id ?? role.name} value={role.name}>
-                      {role.name}
+                      {roleLabel(role.name)}
                     </option>
                   ))}
                 </select>
@@ -695,7 +695,7 @@ export default function UserManagement() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700">
-                  Trang thai
+                  Trạng thái
                 </label>
                 <select
                   className="mt-1 w-full rounded-md border px-3 py-2"
@@ -707,13 +707,13 @@ export default function UserManagement() {
                     }))
                   }
                 >
-                  <option value="true">Dang hoat dong</option>
-                  <option value="false">Khoa</option>
+                  <option value="true">Đang hoạt động</option>
+                  <option value="false">Khóa</option>
                 </select>
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Mat khau</label>
+              <label className="block text-sm font-medium text-gray-700">Mật khẩu</label>
               <div className="relative">
                 <input
                   type={showCreatePassword ? "text" : "password"}
@@ -808,7 +808,7 @@ export default function UserManagement() {
                 >
                   {(accountGroup === "customers" ? [{ name: "customer" }] : roles).map((role) => (
                     <option key={role.id ?? role.name} value={role.name}>
-                      {role.name}
+                      {roleLabel(role.name)}
                     </option>
                   ))}
                 </select>

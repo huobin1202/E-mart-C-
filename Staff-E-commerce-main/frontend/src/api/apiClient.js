@@ -12,6 +12,8 @@ const USER_ID_STORAGE_KEY = "currentUserId";
 const AUTH_TOKEN_KEY = "auth_token";
 const AUTH_REFRESH_KEY = "auth_refresh_token";
 
+export const LOGIN_NOTICE_KEY = "login_notice";
+
 let cachedAuthToken = null;
 let onUnauthorizedCallback = null;
 let cachedUserId = null;
@@ -182,6 +184,10 @@ export async function request(path, options = {}) {
       }
 
       clearAuthToken();
+      // The login page shows why the user was signed out (account locked, session revoked...).
+      if (typeof window !== "undefined") {
+        try { window.sessionStorage.setItem(LOGIN_NOTICE_KEY, displayMessage); } catch { /* storage unavailable */ }
+      }
 
       if (typeof onUnauthorizedCallback === "function") {
         onUnauthorizedCallback();
@@ -202,6 +208,9 @@ export async function request(path, options = {}) {
         if (parsed) {
           if (typeof parsed === "string") {
             displayMessage = parsed;
+          } else if (Array.isArray(parsed)) {
+            // Some endpoints answer with a list of messages, e.g. ["Tên danh mục đã tồn tại."]
+            displayMessage = parsed.filter((item) => typeof item === "string").join(" ") || displayMessage;
           } else if (parsed.message) {
             displayMessage = parsed.message;
           } else if (parsed.errors && typeof parsed.errors === "object") {

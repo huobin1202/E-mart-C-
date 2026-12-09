@@ -99,12 +99,13 @@ namespace backend.Services
         public async Task<SupplierDTO> CreateSupplierAsync(Supplier supplier)
         {
             if (string.IsNullOrWhiteSpace(supplier.Name))
-                throw new ArgumentException("Supplier name is required");
+                throw new ArgumentException("Vui lòng nhập tên nhà cung cấp.");
 
             var exists = await _repo.ExistsByNameAsync(supplier.Name);
             if (exists)
-                throw new ArgumentException("Supplier name already exists");
+                throw new ArgumentException("Tên nhà cung cấp đã tồn tại.");
 
+            supplier.Phone = ContactRules.NormalizeOptionalPhone(supplier.Phone);
             supplier.Region = SupplierRegion.Require(supplier.Region);
             supplier.CreatedAt = DateTime.UtcNow;
             supplier.UpdatedAt = DateTime.UtcNow;
@@ -119,18 +120,18 @@ namespace backend.Services
         {
             var existing = await _repo.GetByIdAsync(supplier.Id);
             if (existing == null)
-                throw new ArgumentException("Supplier not found");
+                throw new ArgumentException("Không tìm thấy nhà cung cấp.");
 
             if (string.IsNullOrWhiteSpace(supplier.Name))
-                throw new ArgumentException("Supplier name is required");
+                throw new ArgumentException("Vui lòng nhập tên nhà cung cấp.");
 
             var duplicate = await _repo.ExistsByNameAsync(supplier.Name, supplier.Id);
             if (duplicate)
-                throw new ArgumentException("Supplier name already exists");
+                throw new ArgumentException("Tên nhà cung cấp đã tồn tại.");
 
             existing.Name = supplier.Name;
             existing.ContactName = supplier.ContactName;
-            existing.Phone = supplier.Phone;
+            existing.Phone = ContactRules.NormalizeOptionalPhone(supplier.Phone);
             existing.Email = supplier.Email;
             existing.Address = supplier.Address;
             existing.Region = SupplierRegion.Require(supplier.Region);

@@ -58,10 +58,10 @@ namespace backend.Controllers
                 return ValidationProblem(ModelState); // ...→ 400
 
             if (await _userService.UserExistsUsernameAsync(request.Username, userId.Value)) // Tên đăng nhập đã có người KHÁC dùng...
-                return Conflict("Username already exists."); // ...→ 409
+                return Conflict("Tên đăng nhập đã tồn tại."); // ...→ 409
 
             if (await _userService.UserExistsEmailAsync(request.Email, userId.Value)) // Email đã có người KHÁC dùng...
-                return Conflict("Email already exists."); // ...→ 409
+                return Conflict("Email đã được sử dụng."); // ...→ 409
 
             var updated = await _userService.UpdateProfileAsync(userId.Value, request); // Nhờ Service sửa hồ sơ
             if (updated == null) // Không có tài khoản...

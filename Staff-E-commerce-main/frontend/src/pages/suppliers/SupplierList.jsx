@@ -5,6 +5,7 @@ import PanelCloseButton from "../../components/ui/PanelCloseButton";
 import TableDisplayControls from "../../components/ui/TableDisplayControls";
 import { useAuth } from "../../hook/useAuth";
 import { SUPPLIER_REGIONS, UNCLASSIFIED_REGION, matchesSupplierRegion, supplierRegionLabel } from "../../utils/supplierRegion";
+import { phoneError } from "../../utils/contactValidation";
 
 const emptyForm = { name: "", contactName: "", phone: "", email: "", address: "", region: "", isActive: true };
 const regionBadge = { "Bắc": "bg-sky-50 text-sky-700", "Trung": "bg-amber-50 text-amber-700", "Nam": "bg-emerald-50 text-emerald-700" };
@@ -64,6 +65,8 @@ export default function SupplierList() {
     event.preventDefault();
     if (!form.name.trim()) { setError("Tên nhà cung cấp không được để trống."); return; }
     if (!form.region) { setError("Vui lòng chọn miền cho nhà cung cấp."); return; }
+    const invalidPhone = phoneError(form.phone);
+    if (invalidPhone) { setError(invalidPhone); return; }
     setSaving(true);
     try {
       const payload = { name: form.name.trim(), contactName: form.contactName?.trim() || null, phone: form.phone?.trim() || null, email: form.email?.trim() || null, address: form.address?.trim() || null, region: form.region || null, isActive: Boolean(form.isActive) };

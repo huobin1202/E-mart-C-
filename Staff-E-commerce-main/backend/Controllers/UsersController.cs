@@ -74,10 +74,10 @@ namespace backend.Controllers
                 return ValidationProblem(ModelState); // ...→ 400
 
             if (await _userService.UserExistsUsernameAsync(request.Username)) // Tên đăng nhập đã có người dùng...
-                return Conflict("Username already exists."); // ...→ 409
+                return Conflict("Tên đăng nhập đã tồn tại."); // ...→ 409
 
             if (!string.IsNullOrWhiteSpace(request.Email) && await _userService.UserExistsEmailAsync(request.Email)) // Có email mà email đã có người dùng...
-                return Conflict("Email already exists."); // ...→ 409
+                return Conflict("Email đã được sử dụng."); // ...→ 409
 
             UserDTO? createdUser; // Biến chứa tài khoản sẽ tạo
             try // Thử tạo; Service báo lỗi dữ liệu thì nhảy xuống catch
@@ -115,10 +115,10 @@ namespace backend.Controllers
                 return ValidationProblem(ModelState); // ...→ 400
 
             if (await _userService.UserExistsUsernameAsync(request.Username, id)) // Tên đăng nhập trùng với tài khoản KHÁC (truyền id để bỏ qua chính nó)...
-                return Conflict("Username already exists."); // ...→ 409
+                return Conflict("Tên đăng nhập đã tồn tại."); // ...→ 409
 
             if (!string.IsNullOrWhiteSpace(request.Email) && await _userService.UserExistsEmailAsync(request.Email, id)) // Email trùng với tài khoản KHÁC...
-                return Conflict("Email already exists."); // ...→ 409
+                return Conflict("Email đã được sử dụng."); // ...→ 409
 
             UserDTO? updatedUser; // Biến chứa tài khoản sau khi sửa
             try // Thử sửa; Service báo lỗi thì nhảy xuống catch

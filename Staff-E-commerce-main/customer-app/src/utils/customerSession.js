@@ -30,7 +30,9 @@ export async function loadCustomerProfile(fetcher, url, token, cachedProfile) {
   try {
     const response = await fetcher(url, { headers: { Authorization: `Bearer ${token}` } });
     if (response.status === 401 || response.status === 403) {
-      const error = new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+      // The server says why (account locked / session revoked); fall back to a generic expiry message.
+      const body = await response.json().catch(() => null);
+      const error = new Error(body?.message || "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
       error.invalidSession = true;
       throw error;
     }

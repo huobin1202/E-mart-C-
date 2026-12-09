@@ -139,7 +139,7 @@ namespace backend.Services
             var category = (await GetAllAsync()).FirstOrDefault(c => c.Id == id);
             if (category == null)
             {
-                return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(404, "Category not found.");
+                return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(404, "Không tìm thấy danh mục.");
             }
 
             return ServiceResultDTO<CategoryResponseDTO>.CreateSuccessResult(new CategoryResponseDTO
@@ -157,11 +157,12 @@ namespace backend.Services
         // Tạo category mới với ServiceResultDTO
         public async Task<ServiceResultDTO<CategoryResponseDTO>> CreateCategoryWithDtoAsync(CategoryCreateDTO createDto)
         {
-            // Kiểm tra trùng tên
-            var exists = await _repo.ExistsByNameAsync(createDto.Name);
+            // Kiểm tra trùng tên (so cả slug, vì database chặn trùng slug)
+            createDto.Name = createDto.Name?.Trim() ?? string.Empty;
+            var exists = await _repo.ExistsByNameAsync(createDto.Name) || await _repo.ExistsBySlugAsync(GenerateSlug(createDto.Name));
             if (exists)
             {
-                return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(409, "Category name already exists.");
+                return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(409, "Tên danh mục đã tồn tại.");
             }
 
             var category = new Category
@@ -185,18 +186,19 @@ namespace backend.Services
             var category = await _repo.GetByIdAsync(id);
             if (category == null)
             {
-                return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(404, "Category not found.");
+                return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(404, "Không tìm thấy danh mục.");
             }
 
             var hasChanges = false;
 
+            if (updateDto.Name != null) updateDto.Name = updateDto.Name.Trim();
             if (updateDto.Name != null && updateDto.Name != category.Name)
             {
-                // Kiểm tra trùng tên
-                var duplicate = await _repo.ExistsByNameAsync(updateDto.Name, id);
+                // Kiểm tra trùng tên (so cả slug, vì database chặn trùng slug)
+                var duplicate = await _repo.ExistsByNameAsync(updateDto.Name, id) || await _repo.ExistsBySlugAsync(GenerateSlug(updateDto.Name), id);
                 if (duplicate)
                 {
-                    return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(409, "Category name already exists.");
+                    return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(409, "Tên danh mục đã tồn tại.");
                 }
 
                 category.Name = updateDto.Name;
@@ -212,7 +214,7 @@ namespace backend.Services
 
             if (!hasChanges)
             {
-                return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(400, "No changes detected.");
+                return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(400, "Không có thay đổi nào để lưu.");
             }
 
             category.UpdatedAt = DateTime.UtcNow;
@@ -231,12 +233,12 @@ namespace backend.Services
             var category = await _repo.GetByIdAsync(id);
             if (category == null)
             {
-                return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(404, "Category not found.");
+                return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(404, "Không tìm thấy danh mục.");
             }
 
             if (category.IsActive == isActive)
             {
-                return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(400, "No changes detected.");
+                return ServiceResultDTO<CategoryResponseDTO>.CreateFailureResult(400, "Không có thay đổi nào để lưu.");
             }
 
             category.IsActive = isActive;

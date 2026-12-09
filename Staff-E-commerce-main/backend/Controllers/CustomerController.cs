@@ -71,7 +71,7 @@ namespace backend.Controllers // Khai báo "ngăn chứa" các Controller (ngư�
                 var result = await _service.CreateCustomerAsync(createDto); //Gọi Service xử lý, chờ kết quả
                 return result.Success ? StatusCode(201, result.Data) : Failure(result); //Thành công → 201 + dữ liệu. Thất bại → trả mã lỗi Service báo lỗi
             }
-            catch (DbUpdateException) //Lỡ Database báo trùng → 409
+            catch (DbUpdateException exception) when (IsUniqueViolation(exception)) // Chỉ khi database thật sự báo trùng mới trả 409
             {
                 return Conflict(new { message = "Số điện thoại hoặc email đã được dùng cho khách hàng khác." }); // Trả 409: số điện thoại hoặc email bị trùng
             }
@@ -86,7 +86,7 @@ namespace backend.Controllers // Khai báo "ngăn chứa" các Controller (ngư�
                 var result = await _service.UpdateCustomerAsync(id, updateDto); // Nhờ Service sửa khách
                 return result.Success ? Ok(result.Data) : Failure(result); // Thành công trả 200; thất bại trả mã lỗi Service báo (404 hoặc 409)
             }
-            catch (DbUpdateException) // Phòng hờ: database báo trùng dữ liệu
+            catch (DbUpdateException exception) when (IsUniqueViolation(exception)) // Phòng hờ: database báo trùng dữ liệu
             {
                 return Conflict(new { message = "Số điện thoại hoặc email đã được dùng cho khách hàng khác." }); // Trả 409: số điện thoại hoặc email bị trùng
             }
@@ -126,5 +126,9 @@ namespace backend.Controllers // Khai báo "ngăn chứa" các Controller (ngư�
 
         private ObjectResult Failure<T>(ServiceResultDTO<T> result) => // Hàm phụ: đổi lỗi do Service báo thành câu trả lời có mã lỗi
             StatusCode(result.StatusCode, new { message = result.Errors.FirstOrDefault() ?? "Yêu cầu không hợp lệ.", errors = result.Errors }); // Trả đúng mã lỗi (VD 404, 409) kèm câu thông báo lỗi đầu tiên
+
+        // SQL Server error 2601/2627 = unique index/constraint violation. Other save errors must not be reported as "trùng".
+        private static bool IsUniqueViolation(DbUpdateException exception) =>
+            exception.InnerException is Microsoft.Data.SqlClient.SqlException sql && (sql.Number == 2601 || sql.Number == 2627);
     }
 }

@@ -153,7 +153,10 @@ public sealed class InvoiceService
             filtered = filtered.Where(i =>
                 (i.CustomerName?.Contains(keyword, StringComparison.OrdinalIgnoreCase) ?? false) ||
                 (i.CustomerPhone?.Contains(keyword, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (i.CustomerEmail?.Contains(keyword, StringComparison.OrdinalIgnoreCase) ?? false));
+                (i.CustomerEmail?.Contains(keyword, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                // Staff also look an invoice up by its number (HD-...) or by the order it belongs to (DH-...).
+                (i.InvoiceNumber?.Contains(keyword, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (i.OrderNumber?.Contains(keyword, StringComparison.OrdinalIgnoreCase) ?? false));
         }
 
         var ordered = filtered.OrderByDescending(i => i.IssuedAt).ToList();

@@ -203,9 +203,10 @@ const customerSlice = createSlice({
           state.pagination.totalItems += 1;
         }
       })
-      .addCase(createNewCustomer.rejected, (state, action) => {
+      .addCase(createNewCustomer.rejected, (state) => {
+        // Save errors are shown by the form or notice that ran the action;
+        // state.error is only for a failed list load, which replaces the whole page.
         state.loading = false;
-        state.error = action.payload;
       });
 
     // Update Customer
@@ -224,9 +225,10 @@ const customerSlice = createSlice({
         }
         state.currentCustomer = customer;
       })
-      .addCase(updateCustomerInfo.rejected, (state, action) => {
+      .addCase(updateCustomerInfo.rejected, (state) => {
+        // Save errors are shown by the form or notice that ran the action;
+        // state.error is only for a failed list load, which replaces the whole page.
         state.loading = false;
-        state.error = action.payload;
       });
 
     // Toggle Status
@@ -245,9 +247,10 @@ const customerSlice = createSlice({
           state.items[index] = action.payload.data || action.payload;
         }
       })
-      .addCase(toggleStatus.rejected, (state, action) => {
+      .addCase(toggleStatus.rejected, (state) => {
+        // Save errors are shown by the form or notice that ran the action;
+        // state.error is only for a failed list load, which replaces the whole page.
         state.loading = false;
-        state.error = action.payload;
       });
 
     // Delete Customer
@@ -263,9 +266,10 @@ const customerSlice = createSlice({
         state.items = state.items.filter((item) => item.id !== customerId);
         if (hadCustomer) state.pagination.totalItems = Math.max(0, state.pagination.totalItems - 1);
       })
-      .addCase(removeCustomer.rejected, (state, action) => {
+      .addCase(removeCustomer.rejected, (state) => {
+        // Save errors are shown by the form or notice that ran the action;
+        // state.error is only for a failed list load, which replaces the whole page.
         state.loading = false;
-        state.error = action.payload;
       });
   },
 });

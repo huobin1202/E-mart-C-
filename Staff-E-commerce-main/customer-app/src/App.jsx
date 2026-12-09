@@ -62,6 +62,8 @@ import {
 } from "./components/Icons";
 
 const CART_KEY = "e-mart-mobile-cart";
+// Last catalogue received, shown immediately on the next start while the fresh one downloads.
+const CATALOG_CACHE_KEY = "e-mart-catalog-cache-v1";
 const CUSTOMER_KEY = "e-mart-mobile-customer";
 const CUSTOMER_TOKEN_KEY = "e-mart-mobile-customer-token";
 const ADDRESS_KEY = "e-mart-mobile-delivery-address";
@@ -154,6 +156,34 @@ const normalizeSearch = (value) => String(value || "")
   .toLowerCase()
   .trim();
 
+// Short notices ("hết hàng", "chỉ còn N") shown above every screen, including the product/category modals.
+const toastListeners = new Set();
+let currentToast = null;
+let toastTimer = null;
+const showToast = (message) => {
+  currentToast = { id: Date.now(), message };
+  toastListeners.forEach((listener) => listener(currentToast));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    currentToast = null;
+    toastListeners.forEach((listener) => listener(null));
+  }, 2600);
+};
+const OUT_OF_STOCK_MESSAGE = "Sản phẩm này đã hết hàng, bạn vui lòng chọn sản phẩm khác nhé.";
+function ToastHost() {
+  const [toast, setToast] = useState(currentToast);
+  useEffect(() => {
+    toastListeners.add(setToast);
+    return () => { toastListeners.delete(setToast); };
+  }, []);
+  if (!toast) return null;
+  return <View pointerEvents="none" style={styles.toastWrap}>
+    <View key={toast.id} style={styles.toastBox} accessibilityLiveRegion="polite" accessibilityRole="alert">
+      <Text style={styles.toastText}>{toast.message}</Text>
+    </View>
+  </View>;
+}
+
 function ProductStock({ product, reservedQuantity = 0, style = styles.stockLabel }) {
   if (product.stockQuantity == null) return null;
   if (stockLimit(product) === 0) return <Text style={[style, { color: BHX_RED, fontWeight: "700" }]}>Hết hàng</Text>;
@@ -237,8 +267,24 @@ const ProductImage = memo(function ProductImage({ imagePath, productId, category
 });
 
 async function readError(response) {
-  const body = await response.json().catch(() => ({}));
-  return body.message || body.title || "Không kết nối được cửa hàng. Hãy kiểm tra backend và địa chỉ API.";
+  // The server answers errors as JSON ({ message }, a list, or validation details) or as plain text,
+  // e.g. "Mật khẩu hiện tại sai." from change-password; show whichever it sent.
+  const text = await response.text().catch(() => "");
+  let body = null;
+  try { body = text ? JSON.parse(text) : null; } catch { body = null; }
+  if (typeof body === "string" && body.trim()) return body;
+  if (Array.isArray(body)) {
+    const joined = body.filter((item) => typeof item === "string").join(" ");
+    if (joined) return joined;
+  }
+  if (body && typeof body === "object") {
+    if (body.message) return body.message;
+    const firstField = body.errors && Object.values(body.errors)[0];
+    if (Array.isArray(firstField) && firstField[0]) return firstField[0];
+    if (body.title) return body.title;
+  }
+  if (!body && text.trim() && !text.trim().startsWith("<")) return text.trim();
+  return "Không kết nối được cửa hàng. Hãy kiểm tra backend và địa chỉ API.";
 }
 
 function AppButton({ title, onPress, secondary = false, disabled = false, style }) {
@@ -281,17 +327,48 @@ function FlyingProduct({ flight, onComplete }) {
 
 function QuantityInput({ quantity, onCommit, style }) {
   const [text, setText] = useState(String(quantity));
+  const inputRef = useRef(null);
+  const quantityRef = useRef(quantity);
+  quantityRef.current = quantity;
   useEffect(() => setText(String(quantity)), [quantity]);
+  // Web: the browser drops the "select all on focus" selection when the mouse button is released, so typed
+  // digits were appended to the old number (20 → "2015") instead of replacing it. Keep the selection.
+  useEffect(() => {
+    const element = inputRef.current;
+    if (Platform.OS !== "web" || !element?.addEventListener) return undefined;
+    let justFocused = false;
+    const onFocus = () => { justFocused = true; element.select(); };
+    const onMouseUp = (event) => { if (justFocused) event.preventDefault(); justFocused = false; };
+    const onBlur = () => { justFocused = false; };
+    element.addEventListener("focus", onFocus);
+    element.addEventListener("mouseup", onMouseUp);
+    element.addEventListener("blur", onBlur);
+    return () => {
+      element.removeEventListener("focus", onFocus);
+      element.removeEventListener("mouseup", onMouseUp);
+      element.removeEventListener("blur", onBlur);
+    };
+  }, []);
+  // Runs once per edit, on blur. Enter only blurs the box: committing on both Enter and the blur that follows
+  // made the second call read the old quantity and put it back.
   const commit = () => {
+    if (text === String(quantity)) return;
     const value = Number(text);
+    if (text && Number.isSafeInteger(value) && value > 0) {
+      onCommit(value);
+      // Show what the cart really holds (it may cap the value to the stock) once it has updated.
+      requestAnimationFrame(() => setText(String(quantityRef.current)));
+      return;
+    }
     setText(String(quantity));
-    if (text && Number.isSafeInteger(value) && value > 0) onCommit(value);
+    showToast("Số lượng tối thiểu là 1. Muốn bỏ sản phẩm, hãy bấm nút xóa.");
   };
   return <TextInput
+    ref={inputRef}
     value={text}
     onChangeText={(value) => setText(value.replace(/[^0-9]/g, ""))}
     onBlur={commit}
-    onSubmitEditing={commit}
+    onSubmitEditing={() => inputRef.current?.blur()}
     keyboardType="number-pad"
     returnKeyType="done"
     selectTextOnFocus
@@ -353,10 +430,21 @@ const ProductCard = memo(function ProductCard({ product, cartQty = 0, onAdd, onQ
   const originalPrice = product.originalPrice ?? product.price;
   const isHot = Boolean(product.isBestSeller); // top sellers of the last 30 days, computed by the server
   const discountPercent = originalPrice > 0 ? Math.max(0, Math.round(((originalPrice - product.price) / originalPrice) * 100)) : 0;
+  const [hovered, setHovered] = useState(false);
 
   return (
-    <View style={[styles.productCard, cardWidthStyle, cartQty > 0 && styles.productCardActive]}>
-      <Pressable style={styles.productImageBox} onPress={() => onOpen(product)} accessibilityRole="button" accessibilityLabel={`Xem chi tiết ${product.productName}`}>
+    // Picture, name and price open the product. The buy/quantity controls sit outside that area so the
+    // quantity box keeps its own keys (Enter) and taps.
+    <View style={[styles.productCard, cardWidthStyle, hovered && styles.productCardHover, cartQty > 0 && styles.productCardActive]}>
+      <Pressable
+        onPress={() => onOpen(product)}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        accessibilityRole="button"
+        accessibilityLabel={`Xem chi tiết ${product.productName}`}
+        style={[styles.productOpenArea, Platform.OS === "web" && { cursor: "pointer" }]}
+      >
+      <View style={styles.productImageBox}>
         <ProductImage
           imagePath={product.imageUrl}
           productId={product.id}
@@ -375,7 +463,7 @@ const ProductCard = memo(function ProductCard({ product, cartQty = 0, onAdd, onQ
             </View>
           )}
         </View>
-      </Pressable>
+      </View>
 
       <View style={styles.productBody}>
         <Text style={styles.productCategory} numberOfLines={1}>{product.categoryName || "BÁCH HÓA"}</Text>
@@ -388,18 +476,31 @@ const ProductCard = memo(function ProductCard({ product, cartQty = 0, onAdd, onQ
         </View>
 
         <ProductStock product={product} reservedQuantity={cartQty} />
+      </View>
+      </Pressable>
         {/* Smart Stepper Control */}
         <View style={styles.stepperContainer}>
           {cartQty === 0 ? (
+            stockLimit(product) === 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: true }}
+                accessibilityLabel={`${product.productName} đã hết hàng`}
+                onPress={() => showToast(OUT_OF_STOCK_MESSAGE)}
+                style={[styles.addCartBtn, styles.soldOutBtn]}
+              >
+                <Text style={[styles.addCartBtnText, styles.soldOutBtnText]}>HẾT HÀNG</Text>
+              </Pressable>
+            ) : (
             <Pressable
               accessibilityLabel={`Thêm ${product.productName} vào giỏ`}
               onPress={(event) => onAdd(product, event)}
-              disabled={stockLimit(product) === 0}
-              style={[styles.addCartBtn, stockLimit(product) === 0 && styles.buttonDisabled]}
+              style={styles.addCartBtn}
             >
               <IconCart size={13} color="#ffffff" />
               <Text style={styles.addCartBtnText}>CHỌN MUA</Text>
             </Pressable>
+            )
           ) : (
             <View style={styles.stepperBox}>
               <Pressable
@@ -413,7 +514,6 @@ const ProductCard = memo(function ProductCard({ product, cartQty = 0, onAdd, onQ
               <Pressable
                 accessibilityLabel={`Thêm ${product.productName}`}
                 onPress={() => onQuantityChange(product.id, 1)}
-                disabled={cartQty >= stockLimit(product)}
                 style={[styles.stepperBtn, styles.stepperBtnPlus, cartQty >= stockLimit(product) && styles.buttonDisabled]}
               >
                 <IconPlus size={12} color="#ffffff" />
@@ -421,7 +521,6 @@ const ProductCard = memo(function ProductCard({ product, cartQty = 0, onAdd, onQ
             </View>
           )}
         </View>
-      </View>
     </View>
   );
 });
@@ -483,11 +582,15 @@ function ProductDetails({ product, products = [], quantity, getCartQuantity, onC
               <IconMinus size={20} color={BHX_GREEN} />
             </Pressable>
             <QuantityInput quantity={quantity} onCommit={(value) => onQuantitySet(product.id, value)} style={styles.productDetailQuantityValue} />
-            <Pressable onPress={() => onQuantityChange(product.id, 1)} disabled={quantity >= stockLimit(product)} style={[styles.productDetailQuantityButton, quantity >= stockLimit(product) && styles.buttonDisabled]} accessibilityRole="button" accessibilityLabel="Tăng số lượng">
+            <Pressable onPress={() => onQuantityChange(product.id, 1)} style={[styles.productDetailQuantityButton, quantity >= stockLimit(product) && styles.buttonDisabled]} accessibilityRole="button" accessibilityLabel="Tăng số lượng">
               <IconPlus size={20} color={BHX_GREEN} />
             </Pressable>
           </View>
-        ) : <AppButton title="Thêm vào giỏ hàng" disabled={stockLimit(product) === 0} onPress={(event) => onAdd(product, event)} />}
+        ) : stockLimit(product) === 0
+          ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: true }} onPress={() => showToast(OUT_OF_STOCK_MESSAGE)} style={[styles.addCartBtn, styles.soldOutBtn, styles.soldOutDetailBtn]}>
+              <Text style={[styles.addCartBtnText, styles.soldOutBtnText]}>HẾT HÀNG</Text>
+            </Pressable>
+          : <AppButton title="Thêm vào giỏ hàng" onPress={(event) => onAdd(product, event)} />}
         {quantity > 0 && quantity >= stockLimit(product) && <Text style={styles.stateText}>Đã chọn tối đa số lượng còn trong kho.</Text>}
         {quantity > 0 && <AppButton title="Xem giỏ hàng" onPress={onViewCart} />}
       </View>
@@ -544,6 +647,7 @@ function CategorySlideModal({ visible, onRequestClose, children }) {
       >
         {children}
       </Animated.View>
+      <ToastHost />
     </Modal>
   );
 }
@@ -639,6 +743,8 @@ export default function App() {
 
   const [catalogProducts, setProducts] = useState([]);
   const products = catalogProducts;
+  const productsRef = useRef(products);
+  productsRef.current = products;
   const [categories, setCategories] = useState([]);
   const [cart, setCart] = useState([]);
   const [cartLoaded, setCartLoaded] = useState(false);
@@ -819,7 +925,10 @@ export default function App() {
   const loadStore = useCallback(async (silent = false) => {
     const sequence = ++storeRequest.current;
     const headers = customerToken ? { Authorization: `Bearer ${customerToken}` } : {};
-    if (!silent) {
+    // Once products are on screen (cache or an earlier load) refresh them in place instead of
+    // replacing the list with a spinner.
+    const quiet = silent || productsRef.current.length > 0;
+    if (!quiet) {
       setLoading(true);
       setLoadError("");
     }
@@ -837,14 +946,29 @@ export default function App() {
       // object for every unchanged product so memoised cards do not re-render on each refresh.
       setProducts((current) => mergeProducts(current, Array.isArray(incoming) ? incoming : []));
       setCategories((current) => sameJson(current, categoryData) ? current : (Array.isArray(categoryData) ? categoryData : []));
+      setLoadError("");
+      if (Array.isArray(incoming) && Array.isArray(categoryData))
+        AsyncStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ products: incoming, categories: categoryData })).catch(() => {});
     } catch (error) {
-      if (!silent && sequence === storeRequest.current) setLoadError(error.message || "Không thể tải sản phẩm.");
+      if (!quiet && sequence === storeRequest.current) setLoadError(error.message || "Không thể tải sản phẩm.");
     } finally {
-      if (!silent && sequence === storeRequest.current) setLoading(false);
+      if (sequence === storeRequest.current) setLoading(false);
     }
   }, [customerToken]);
 
   const loadFlashSale = useCallback(() => loadStore(true), [loadStore]);
+
+  // Show the last known catalogue at once; loadStore replaces it with live data a moment later.
+  useEffect(() => {
+    AsyncStorage.getItem(CATALOG_CACHE_KEY).then((stored) => {
+      if (!stored || productsRef.current.length) return;
+      const cached = JSON.parse(stored);
+      if (!Array.isArray(cached?.products) || !cached.products.length) return;
+      setProducts((current) => current.length ? current : cached.products);
+      setCategories((current) => current.length ? current : (Array.isArray(cached.categories) ? cached.categories : []));
+      setLoading(false);
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     loadStore();
@@ -920,6 +1044,8 @@ export default function App() {
         return {
           ...item,
           name: product.productName ?? item.name,
+          image: item.image ?? product.imageUrl,
+          unitName: product.unitName ?? item.unitName,
           price: product.price,
           originalPrice: product.originalPrice,
           discountAmount: productDiscountAmount(product),
@@ -931,6 +1057,88 @@ export default function App() {
         item.originalPrice === current[index].originalPrice && item.name === current[index].name) ? current : adjusted;
     });
   }, [products, cartLoaded, loading, loadError, pendingCheckout]);
+
+  // ---- Cart saved on the server per account: follows the customer to other devices, never shared between accounts.
+  const cartSyncToken = useRef("");
+  const lastSyncedCart = useRef("");
+  const cartLines = (items) => JSON.stringify(items.map((item) => ({ productId: item.id, quantity: item.quantity })));
+  const cartWithServerLines = (current, lines, replace) => {
+    const byId = new Map(productsRef.current.map((product) => [product.id, product]));
+    const result = replace ? [] : current.map((item) => ({ ...item }));
+    for (const line of Array.isArray(lines) ? lines : []) {
+      const product = byId.get(line.productId);
+      const cap = (quantity) => product ? Math.min(quantity, stockLimit(product)) : quantity;
+      const existing = result.find((item) => item.id === line.productId);
+      if (existing) { existing.quantity = cap(Math.max(existing.quantity, line.quantity)); continue; }
+      const known = current.find((item) => item.id === line.productId);
+      const quantity = cap(line.quantity);
+      if (quantity <= 0) continue;
+      if (known) { result.push({ ...known, quantity }); continue; }
+      result.push(product ? {
+        id: product.id, name: product.productName, price: product.price, unitName: product.unitName,
+        originalPrice: product.originalPrice, discountAmount: productDiscountAmount(product), image: product.imageUrl, quantity,
+      } : { id: line.productId, name: "", price: 0, quantity });
+    }
+    return result.filter((item) => item.quantity > 0);
+  };
+  const fetchServerCart = (token) => fetch(`${API_URL}/storefront/cart`, { cache: "no-store", headers: { Authorization: `Bearer ${token}` } })
+    .then((response) => response.ok ? response.json() : Promise.reject(new Error("cart")));
+
+  // Signing in: merge what was put in the cart on this device with the account's saved cart.
+  useEffect(() => {
+    cartSyncToken.current = "";
+    if (!customerToken || !cartLoaded) return undefined;
+    let active = true;
+    const token = customerToken;
+    const session = customerSession.current.capture();
+    fetchServerCart(token).then((lines) => {
+      if (!active || !customerSession.current.isCurrent(session)) return;
+      if (!pendingCheckoutRef.current) setCart((current) => cartWithServerLines(current, lines, false));
+      lastSyncedCart.current = JSON.stringify(lines);
+      cartSyncToken.current = token;
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [customerToken, cartLoaded]);
+
+  // Every change is saved for the account (debounced).
+  useEffect(() => {
+    if (!customerToken || cartSyncToken.current !== customerToken) return undefined;
+    const body = cartLines(cart);
+    if (body === lastSyncedCart.current) return undefined;
+    const token = customerToken;
+    const timer = setTimeout(() => {
+      fetch(`${API_URL}/storefront/cart`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body })
+        .then((response) => { if (response.ok && cartSyncToken.current === token) lastSyncedCart.current = body; })
+        .catch(() => {});
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [cart, customerToken]);
+
+  // Back on this device: pick up changes made on another one, unless this device has unsaved edits.
+  useEffect(() => {
+    if (!customerToken) return undefined;
+    const token = customerToken;
+    const refresh = () => {
+      if (cartSyncToken.current !== token || pendingCheckoutRef.current) return;
+      if (cartLines(cartSnapshot.current.cart) !== lastSyncedCart.current) return;
+      fetchServerCart(token).then((lines) => {
+        if (cartSyncToken.current !== token || cartLines(cartSnapshot.current.cart) !== lastSyncedCart.current) return;
+        const json = JSON.stringify(lines);
+        if (json === lastSyncedCart.current) return;
+        lastSyncedCart.current = json;
+        setCart((current) => cartWithServerLines(current, lines, true));
+      }).catch(() => {});
+    };
+    const subscription = AppState.addEventListener?.("change", (state) => { if (state === "active") refresh(); });
+    const onFocus = () => refresh();
+    if (Platform.OS === "web" && typeof window !== "undefined") window.addEventListener("focus", onFocus);
+    const timer = setInterval(() => { if (AppState.currentState === "active") refresh(); }, 15000);
+    return () => {
+      subscription?.remove?.();
+      if (Platform.OS === "web" && typeof window !== "undefined") window.removeEventListener("focus", onFocus);
+      clearInterval(timer);
+    };
+  }, [customerToken]);
 
   useEffect(() => {
     let active = true;
@@ -956,7 +1164,7 @@ export default function App() {
       } catch (error) {
         if (!active || !customerSession.current.isCurrent(session)) return;
         if (error.invalidSession) {
-          const clearing = clearCustomerSession();
+          const clearing = clearCustomerSession({ keepCart: true });
           const loggedOut = customerSession.current.capture();
           await clearing;
           if (active && customerSession.current.isCurrent(loggedOut)) setAccountError(error.message);
@@ -970,6 +1178,46 @@ export default function App() {
     restoreAccount();
     return () => { active = false; };
   }, []);
+
+  // Reward points (and the rest of the profile) change on the server when the store completes an order or a
+  // cancelled order gives points back. Re-read the profile instead of waiting for a page reload.
+  const profileRequest = useRef(0);
+  const customerRef = useRef(customer);
+  customerRef.current = customer;
+  const refreshCustomerProfile = useCallback(async () => {
+    if (!customerToken) return;
+    const sequence = ++profileRequest.current;
+    const session = customerSession.current.capture();
+    try {
+      const response = await fetch(`${API_URL}/storefront/account`, { cache: "no-store", headers: { Authorization: `Bearer ${customerToken}` } });
+      if (!response.ok) return;
+      const profile = await response.json();
+      if (sequence !== profileRequest.current || !customerSession.current.isCurrent(session)) return;
+      const current = customerRef.current;
+      if (!current || current.id !== profile.id) return;
+      const next = { ...current, ...profile };
+      if (sameJson(current, next)) return;
+      setCustomer(next);
+      await customerSession.current.write(session, () => AsyncStorage.setItem(CUSTOMER_KEY, JSON.stringify(next)));
+    } catch { /* offline: keep what is shown */ }
+  }, [customerToken]);
+
+  useEffect(() => {
+    if (!customerToken) return undefined;
+    const timer = setInterval(() => { if (AppState.currentState === "active") refreshCustomerProfile(); }, 15000);
+    const subscription = AppState.addEventListener?.("change", (state) => { if (state === "active") refreshCustomerProfile(); });
+    const onFocus = () => refreshCustomerProfile();
+    if (Platform.OS === "web" && typeof window !== "undefined") window.addEventListener("focus", onFocus);
+    return () => {
+      clearInterval(timer);
+      subscription?.remove?.();
+      if (Platform.OS === "web" && typeof window !== "undefined") window.removeEventListener("focus", onFocus);
+    };
+  }, [customerToken, refreshCustomerProfile]);
+
+  // Opening the account, orders or cart (where points are shown or spent), or an order list refresh
+  // (e.g. after cancelling), also re-reads the points.
+  useEffect(() => { refreshCustomerProfile(); }, [tab, ordersRefreshKey, refreshCustomerProfile]);
 
   useEffect(() => {
     if (tab !== "orders" || !customerToken) return undefined;
@@ -1160,7 +1408,7 @@ export default function App() {
       const response = await fetch(`${API_URL}/storefront/orders/${order.id}/cancel`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${customerToken}` },
-        body: JSON.stringify({ reason: "Khách hủy trên ứng dụng" }),
+        body: JSON.stringify({}),
       });
       if (!response.ok) throw new Error(await readError(response));
       if (!customerSession.current.isCurrent(session)) return;
@@ -1324,10 +1572,11 @@ export default function App() {
     }
   };
 
-  const clearCustomerSession = async () => {
+  // keepCart: a session the server ended (locked/revoked) should not throw away what the customer had in the cart.
+  const clearCustomerSession = async ({ keepCart = false } = {}) => {
     customerSession.current.begin();
     const customerAddressKey = customer?.id ? `${ADDRESS_KEY}:${customer.id}` : null;
-    const sessionKeys = [CUSTOMER_TOKEN_KEY, CUSTOMER_KEY, ADDRESS_KEY, CART_KEY, customerAddressKey].filter(Boolean);
+    const sessionKeys = [CUSTOMER_TOKEN_KEY, CUSTOMER_KEY, ADDRESS_KEY, keepCart ? null : CART_KEY, customerAddressKey].filter(Boolean);
     setCustomer(null);
     setCustomerToken("");
     setAccountName("");
@@ -1350,8 +1599,10 @@ export default function App() {
     setCheckoutAddress(parseDeliveryAddress(""));
     pendingCheckoutRef.current = null;
     setPendingCheckout(null);
-    setCart([]);
-    cartSnapshot.current = { cart: [], loaded: true };
+    if (!keepCart) {
+      setCart([]);
+      cartSnapshot.current = { cart: [], loaded: true };
+    }
     setAppliedVoucher(null);
     setDraftVoucher(null);
     setUseRewardPoints(false);
@@ -1669,7 +1920,7 @@ export default function App() {
       <View style={styles.voucherDiscoverInfo}>
         <Text style={styles.voucherDiscoverName}>{voucher.name || `Giảm ${voucher.discountType === "percent" ? `${voucher.value}%` : money(voucher.value)}`}</Text>
         {voucher.maxDiscount ? <Text style={styles.voucherDiscoverDetail}>Giảm tối đa {money(voucher.maxDiscount)}</Text> : null}
-        <Text style={styles.voucherDiscoverDetail}>Đơn tối thiểu {money(voucher.minOrderAmount || 0)}</Text>
+        <Text style={styles.voucherDiscoverDetail}>{Number(voucher.minOrderAmount) > 0 ? `Đơn tối thiểu ${money(voucher.minOrderAmount)}` : "Áp dụng cho mọi đơn hàng"}</Text>
         {isClaimableVoucher ? <>
           <Pressable accessibilityRole="button" disabled={cannotClaim} onPress={save} style={[styles.voucherDiscoverSave, cannotClaim && styles.voucherDiscoverSaveDisabled]}>
             <Text style={[styles.voucherDiscoverSaveText, cannotClaim && styles.voucherDiscoverSaveTextDisabled]}>{voucher.isClaimed ? "Đã lưu" : voucher.claimIssue ? "Chưa thể lưu" : voucherBusy ? "Đang lưu..." : "Lưu mã"}</Text>
@@ -1677,7 +1928,7 @@ export default function App() {
           {voucher.claimIssue && !voucher.isClaimed ? <Text style={styles.voucherUnavailableText}>{voucher.claimIssue}</Text> : null}
           <Text style={styles.voucherDiscoverConditions}>Mã: {voucher.voucherCode} · Mỗi khách 1 lần · Đã nhận {voucher.claimedCount || 0}/{voucher.claimLimit ?? "∞"}</Text>
           <Text style={styles.voucherDiscoverConditions}>Nhận đến {new Date(voucher.claimEndDate).toLocaleDateString("vi-VN")} · Dùng đến {new Date(voucher.endDate).toLocaleDateString("vi-VN")}</Text>
-        </> : <Text style={styles.voucherDiscoverConditions}>Ưu đãi tự áp dụng khi đơn hàng đáp ứng điều kiện · Đến {new Date(voucher.endDate).toLocaleDateString("vi-VN")}</Text>}
+        </> : <Text style={styles.voucherDiscoverConditions}>Chọn ưu đãi này ở bước thanh toán khi đơn hàng đáp ứng điều kiện · Đến {new Date(voucher.endDate).toLocaleDateString("vi-VN")}</Text>}
       </View>
     </View>;
   };
@@ -1727,8 +1978,11 @@ export default function App() {
     if (pendingCheckout) return;
     if (loading || loadError) return;
     const available = stockLimit(products.find((item) => item.id === product.id));
-    if (available === 0) return;
-    if ((cartSnapshot.current.cart.find((item) => item.id === product.id)?.quantity || 0) >= available) return;
+    if (available === 0) { showToast(OUT_OF_STOCK_MESSAGE); return; }
+    if ((cartSnapshot.current.cart.find((item) => item.id === product.id)?.quantity || 0) >= available) {
+      showToast(`Chỉ còn ${available} sản phẩm trong kho, bạn đã chọn tối đa.`);
+      return;
+    }
     flyProductToCart(product, event);
     setCart((current) => {
       const found = current.find((item) => item.id === product.id);
@@ -1759,10 +2013,18 @@ export default function App() {
     setCart((current) => current.filter((item) => item.id !== id));
   }, [pendingCheckout]);
 
-  const changeQuantity = useCallback((id, amount) => {
+  const changeQuantity = useCallback(async (id, amount) => {
     if (pendingCheckout) return;
     if (amount > 0 && (loading || loadError)) return;
     const available = stockLimit(products.find((product) => product.id === id));
+    const line = cartSnapshot.current.cart.find((item) => item.id === id);
+    if (amount > 0 && line && line.quantity >= available) {
+      showToast(available === 0 ? OUT_OF_STOCK_MESSAGE : `Chỉ còn ${available} sản phẩm trong kho, bạn đã chọn tối đa.`);
+      return;
+    }
+    // Going below 1 removes the product, so ask first instead of silently dropping it.
+    if (amount < 0 && line && line.quantity + amount <= 0
+      && !(await confirmDialog("Xóa sản phẩm", `Bỏ ${line.name || "sản phẩm này"} khỏi giỏ hàng?`))) return;
     setCart((current) => {
       const index = current.findIndex((item) => item.id === id);
       if (index < 0) return current;
@@ -1781,7 +2043,8 @@ export default function App() {
     if (loading || loadError) return;
     if (!Number.isSafeInteger(quantity) || quantity < 1) return;
     const available = Math.min(1000, stockLimit(products.find((product) => product.id === id)));
-    if (available < 1) return;
+    if (available < 1) { showToast(OUT_OF_STOCK_MESSAGE); return; }
+    if (quantity > available) showToast(`Chỉ còn ${available} sản phẩm trong kho, số lượng đã được điều chỉnh về ${available}.`);
     setCart((current) => {
       const index = current.findIndex((item) => item.id === id);
       const nextQuantity = Math.min(quantity, available);
@@ -2027,7 +2290,7 @@ export default function App() {
     <FlatList
       ref={homeListRef}
       key={isWide ? "wide" : isDesktop ? "desktop" : "mobile"}
-      data={loading || loadError ? [] : visibleProducts}
+      data={(loading || loadError) && !products.length ? [] : visibleProducts}
       keyExtractor={(product) => String(product.id)}
       renderItem={renderHomeProduct}
       numColumns={isWide ? 5 : isDesktop ? 4 : 2}
@@ -2192,7 +2455,7 @@ export default function App() {
   const renderCart = () => (
     <ScrollView contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
       <View style={styles.responsiveContainer}>
-        <Text style={styles.pageTitle}>{itemCount} mặt hàng trong giỏ</Text>
+        <Text style={styles.pageTitle}>{cart.length} mặt hàng trong giỏ{itemCount > cart.length ? ` (${itemCount} sản phẩm)` : ""}</Text>
 
         {!cart.length ? (
           <View style={styles.emptyState}>
@@ -2223,7 +2486,7 @@ export default function App() {
                         <IconMinus size={12} color="#334155" />
                       </Pressable>
                       <QuantityInput quantity={item.quantity} onCommit={(value) => setProductQuantity(item.id, value)} style={styles.cartStepperQty} />
-                      <Pressable onPress={() => changeQuantity(item.id, 1)} disabled={loading || !!loadError || item.quantity >= stockLimit(products.find((product) => product.id === item.id))} style={[styles.cartStepperBtn, styles.cartStepperBtnPlus, (loading || !!loadError || item.quantity >= stockLimit(products.find((product) => product.id === item.id))) && styles.buttonDisabled]}>
+                      <Pressable onPress={() => changeQuantity(item.id, 1)} disabled={loading || !!loadError} style={[styles.cartStepperBtn, styles.cartStepperBtnPlus, (loading || !!loadError || item.quantity >= stockLimit(products.find((product) => product.id === item.id))) && styles.buttonDisabled]}>
                         <IconPlus size={12} color="#ffffff" />
                       </Pressable>
                     </View>
@@ -2325,6 +2588,14 @@ export default function App() {
     canceled: "Đã hủy",
   }[String(status || "").toLowerCase()] || status || "Đang xử lý");
 
+  const orderStatusColor = (status) => ({
+    pending: BHX_ORANGE,
+    processing: "#1d4ed8",
+    completed: BHX_GREEN,
+    cancelled: BHX_RED,
+    canceled: BHX_RED,
+  }[String(status || "").toLowerCase()] || TEXT_MUTED);
+
   const visibleOrders = customerOrders.filter((order) => {
     const status = String(order.status || "").toLowerCase();
     if (orderFilter === "store") return order.orderType === "pos";
@@ -2370,8 +2641,17 @@ export default function App() {
                   <Text style={styles.orderInfoDate}>{purchasedAt}</Text>
                 </View>
                 {!!selectedOrder.note && <Text style={styles.orderStatusText}>Ghi chú: {selectedOrder.note}</Text>}
-                <Text style={styles.orderStatusText}>Trạng thái: {orderStatusLabel(selectedOrder.status)}</Text>
+                <Text style={styles.orderStatusText}>Trạng thái: <Text style={{ color: orderStatusColor(selectedOrder.status) }}>{orderStatusLabel(selectedOrder.status)}</Text></Text>
               </View>
+
+              {selectedOrder.orderType !== "pos" && (selectedOrder.recipientName || selectedOrder.recipientPhone || selectedOrder.shippingAddress) && (
+                <View style={styles.orderInfoCard}>
+                  <Text style={styles.orderInfoLabel}>Thông tin nhận hàng</Text>
+                  {!!selectedOrder.recipientName && <Text style={styles.orderRecipientText}>Người nhận: {selectedOrder.recipientName}</Text>}
+                  {!!selectedOrder.recipientPhone && <Text style={styles.orderRecipientText}>Số điện thoại: {selectedOrder.recipientPhone}</Text>}
+                  {!!selectedOrder.shippingAddress && <Text style={styles.orderRecipientText}>Địa chỉ: {selectedOrder.shippingAddress}</Text>}
+                </View>
+              )}
 
               <View style={styles.orderItemsCard}>
                 {orderItems.map((item, index) => (
@@ -2477,7 +2757,7 @@ export default function App() {
                       {!items.length && <Text style={styles.orderItemQuantity}>Không có sản phẩm</Text>}
                     </Pressable>
                     <View style={styles.orderListTotals}>
-                      <Text style={styles.orderListStatus}>{orderStatusLabel(order.status)}</Text>
+                      <Text style={[styles.orderListStatus, { color: orderStatusColor(order.status) }]}>{orderStatusLabel(order.status)}</Text>
                       <Text style={styles.orderListTotal}>Tổng tiền: {money(order.totalAmount)}</Text>
                     </View>
                     {String(order.status).toLowerCase() === "completed" && <>
@@ -2575,7 +2855,7 @@ export default function App() {
               key={registerMode ? "register-password" : "login-password"}
               value={loginPassword}
               onChangeText={setLoginPassword}
-              placeholder="Mật khẩu"
+              placeholder={registerMode ? "Mật khẩu (ít nhất 6 ký tự) *" : "Mật khẩu"}
               style={styles.formInput}
               autoCapitalize="none"
               autoComplete="password"
@@ -2603,7 +2883,6 @@ export default function App() {
             <Pressable onPress={() => { setRegisterMode((mode) => !mode); setAccountError(""); setAccountMessage(""); }}>
               <Text style={styles.accountLink}>{registerMode ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Đăng ký ngay"}</Text>
             </Pressable>
-            {accountMessage ? <Text style={styles.accountMessage}>{accountMessage}</Text> : null}
           </View>
         </>}
       </>}
@@ -2893,6 +3172,7 @@ export default function App() {
 
       <Modal visible={!!selectedProduct && !categoryModalOpen} animationType="slide" onRequestClose={() => setSelectedProduct(null)}>
         {!categoryModalOpen && renderProductDetails()}
+        <ToastHost />
       </Modal>
 
       {/* MODAL CHECKOUT & THANH TOÁN */}
@@ -2911,7 +3191,7 @@ export default function App() {
                     ? "ĐƠN HÀNG ĐANG CHỜ THANH TOÁN"
                     : "ĐẶT HÀNG THÀNH CÔNG"}
                 </Text>
-                <Text style={styles.successTitle}>Cảm ơn bạn đã mua sắm tại Bách Hóa Xanh!</Text>
+                <Text style={styles.successTitle}>Cảm ơn bạn đã mua sắm tại E-Mart!</Text>
 
                 <Text style={styles.inputLabel}>MÃ ĐƠN HÀNG</Text>
                 <Text selectable style={styles.successCode}>{completedOrder.orderNumber}</Text>
@@ -3106,7 +3386,7 @@ export default function App() {
 
                 <View style={styles.checkoutTotal}>
                   <Text style={styles.summaryLabel}>
-                    {itemCount} món{useRewardPoints ? ` · giảm ${money(pointsDiscount)} điểm` : ""}
+                    {cart.length} mặt hàng · {itemCount} sản phẩm{useRewardPoints ? ` · giảm ${money(pointsDiscount)} điểm` : ""}
                   </Text>
                   <Text style={styles.summaryTotalValue}>{money(payable)}</Text>
                 </View>
@@ -3217,8 +3497,10 @@ export default function App() {
                 const usagePercent = Number(voucher.usageLimit) > 0
                   ? Math.min(100, Math.max(0, Math.round((Number(voucher.usedCount) || 0) / Number(voucher.usageLimit) * 100)))
                   : null;
+                const toggleVoucher = () => { if (selected) { setDraftVoucher(null); setVoucherMessage(""); } else { applyVoucher(voucher.type === "voucher" ? voucher.voucherCode : "", voucher.type === "event" ? voucher.id : null); } };
+                const cardSelectable = voucherContext !== "account" && !disabled;
                 return (
-                <View key={voucher.id} style={styles.voucherCard}>
+                <Pressable key={voucher.id} disabled={!cardSelectable} onPress={toggleVoucher} accessible={false} style={styles.voucherCard}>
                   <View style={styles.voucherCardTop}>
                     <View style={[styles.voucherBadge, !!issue && styles.voucherBadgeUnavailable]}>
                       {[12, 30, 48, 66, 84, 102].map((top) => <View key={top} style={[styles.voucherPerforation, { top }]} />)}
@@ -3228,19 +3510,19 @@ export default function App() {
                     </View>
                     <View style={styles.voucherInfo}>
                       <Text style={[styles.voucherName, !!issue && styles.voucherMuted]}>Giảm {voucher.discountType === "percent" ? `${voucher.value}%` : money(voucher.value)}</Text>
-                      <Text style={styles.voucherMinimum}>Đơn tối thiểu {money(voucher.minOrderAmount || 0)}</Text>
+                      <Text style={styles.voucherMinimum}>{Number(voucher.minOrderAmount) > 0 ? `Đơn tối thiểu ${money(voucher.minOrderAmount)}` : "Áp dụng cho mọi đơn hàng"}</Text>
                       <Text style={styles.voucherPromotionName} numberOfLines={2}>{voucher.name || "Ưu đãi sự kiện"}</Text>
                       {voucher.endDate && <Text style={styles.voucherExpiry}>Hạn {new Date(voucher.endDate).toLocaleDateString("vi-VN")}</Text>}
                       <Text style={styles.voucherUsage}>{voucher.type === "voucher" ? `Mã: ${voucher.voucherCode} · Dùng 1 lần` : usagePercent !== null ? `Đã dùng ${usagePercent}%` : `Đã dùng ${voucher.usedCount || 0} lượt · Không giới hạn`}</Text>
                     </View>
-                    {voucherContext === "account" ? <View style={styles.voucherSaveLater}><Text style={styles.voucherSaveLaterText}>Dùng sau</Text></View> : <Pressable disabled={disabled} accessibilityRole="radio" accessibilityLabel={`Chọn ${voucher.name || "ưu đãi sự kiện"}`} accessibilityState={{ disabled, checked: selected }} onPress={() => { if (selected) { setDraftVoucher(null); setVoucherMessage(""); } else { applyVoucher(voucher.type === "voucher" ? voucher.voucherCode : "", voucher.type === "event" ? voucher.id : null); } }} style={styles.voucherSelectTarget}>
+                    {voucherContext === "account" ? <View style={styles.voucherSaveLater}><Text style={styles.voucherSaveLaterText}>Dùng sau</Text></View> : <Pressable disabled={disabled} accessibilityRole="radio" accessibilityLabel={`Chọn ${voucher.name || "ưu đãi sự kiện"}`} accessibilityState={{ disabled, checked: selected }} onPress={toggleVoucher} style={styles.voucherSelectTarget}>
                       <View style={[styles.voucherRadio, selected && styles.voucherRadioSelected, !!issue && styles.voucherRadioUnavailable]}>
                         {selected && <Text style={styles.voucherRadioCheck}>✓</Text>}
                       </View>
                     </Pressable>}
                   </View>
                   {!!issue && <Text style={styles.voucherUnavailableText}>{issue}</Text>}
-                </View>
+                </Pressable>
                 );
                 })}</View>;
               })}
@@ -3253,13 +3535,14 @@ export default function App() {
 
             {voucherContext === "checkout" && voucherView === "available" && <View style={styles.voucherFooter}>
               <Text style={styles.voucherFooterHint}>{draftVoucher ? "1 voucher đã được chọn." : "Chưa chọn voucher."}</Text>
-              {currentDraftVoucher && <Text style={styles.voucherFooterSaving}>Giảm <Text style={styles.voucherSavingAmount}>-{money(currentDraftVoucher.discountAmount)}</Text></Text>}
+              {currentDraftVoucher && <Text style={styles.voucherFooterSaving}>Giảm <Text style={styles.voucherSavingAmount}>{money(Math.abs(Number(currentDraftVoucher.discountAmount) || 0))}</Text></Text>}
               <AppButton title={voucherBusy ? "Đang kiểm tra..." : "Đồng ý"} disabled={voucherBusy} style={styles.voucherConfirm} onPress={() => { setAppliedVoucher(currentDraftVoucher); setVoucherOpen(false); }} />
             </View>}
           </View>
         </View>
       </Modal>
       {cartFlight && !selectedProduct && !categoryModalOpen && <FlyingProduct key={cartFlight.id} flight={cartFlight} onComplete={finishCartFlight} />}
+      <ToastHost />
     </SafeAreaView>
   );
 }
@@ -3462,6 +3745,8 @@ const styles = StyleSheet.create({
   refreshText: { color: BHX_GREEN, fontSize: 10, fontWeight: "800" },
   productGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
   productCard: { width: "48.5%", backgroundColor: "#fff", borderColor: "#edf0ec", borderWidth: 1, borderRadius: 13, padding: 9 },
+  productCardHover: { borderColor: "#9fd5b6" },
+  productOpenArea: { flex: 1 },
   productCardActive: { borderColor: BHX_GREEN },
   badgeRow: { position: "absolute", top: 0, left: 0, right: 0, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   discountBadgeText: { color: "#fff", fontSize: 12, fontWeight: "800" },
@@ -3549,7 +3834,14 @@ const styles = StyleSheet.create({
   orderInfoLabel: { color: "#59636f", fontSize: 13, fontWeight: "900" },
   orderInfoDate: { color: "#67717d", fontSize: 10, textAlign: "right" },
   orderAddress: { color: TEXT_DARK, fontSize: 14, lineHeight: 20 },
-  orderStatusText: { color: BHX_GREEN, fontSize: 11, fontWeight: "800", marginTop: 10 },
+  orderStatusText: { color: TEXT_DARK, fontSize: 11, fontWeight: "800", marginTop: 10 },
+  orderRecipientText: { color: TEXT_DARK, fontSize: 12, marginTop: 6, lineHeight: 17 },
+  soldOutBtn: { backgroundColor: "#e2e8f0" },
+  soldOutBtnText: { color: "#64748b" },
+  soldOutDetailBtn: { minHeight: 46, borderRadius: 10 },
+  toastWrap: { position: "absolute", left: 0, right: 0, bottom: 90, alignItems: "center", paddingHorizontal: 16, zIndex: 9999, elevation: 30 },
+  toastBox: { maxWidth: 420, backgroundColor: "rgba(15, 23, 42, 0.92)", borderRadius: 10, paddingHorizontal: 16, paddingVertical: 11 },
+  toastText: { color: "#ffffff", fontSize: 13, fontWeight: "600", textAlign: "center", lineHeight: 18 },
   orderItemsCard: { backgroundColor: "#fff", borderRadius: 13, paddingHorizontal: 12, paddingTop: 5, paddingBottom: 12, marginBottom: 12 },
   orderItemRow: { flexDirection: "row", alignItems: "center", minHeight: 92, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#edf0ec", gap: 10 },
   orderItemImageBox: { width: 65, height: 72, alignItems: "center", justifyContent: "center", backgroundColor: "#fff", borderRadius: 7, overflow: "hidden" },

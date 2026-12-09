@@ -14,5 +14,6 @@ public static class AuthorizationSchemaInitializer
         await VoucherWalletSchemaMigration.MigrateAsync(db);
         await UnicodeTextSchemaMigration.MigrateAsync(db);
         await CustomerUsernameMigration.MigrateAsync(db);
+        await CustomerCartSchemaMigration.MigrateAsync(db);
     }
 }
