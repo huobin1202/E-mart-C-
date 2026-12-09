@@ -438,6 +438,21 @@ namespace backend.Services
                 });
             }
 
+            // Cùng quy tắc với form thêm khách: SĐT Việt Nam 10 số; "+84..." được chuẩn hóa về "0..." trước khi tìm trùng.
+            try
+            {
+                row.Phone = backend.Helpers.ContactRules.NormalizeOptionalPhone(row.Phone);
+            }
+            catch (ArgumentException ex)
+            {
+                errors.Add(new ImportErrorDTO
+                {
+                    RowNumber = rowNumber,
+                    Field = nameof(row.Phone),
+                    Message = ex.Message
+                });
+            }
+
             if (!string.IsNullOrWhiteSpace(row.Email) && !IsValidEmail(row.Email))
             {
                 errors.Add(new ImportErrorDTO
