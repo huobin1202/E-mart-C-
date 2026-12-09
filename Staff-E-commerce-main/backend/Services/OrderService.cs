@@ -82,6 +82,8 @@ namespace backend.Services
 
         #region Đơn hàng POS & Tra cứu phân trang
 
+        #region Tra cứu và chuyển đổi DTO
+
         // Chuyển Order sang OrderDTO đầy đủ
         public async Task<OrderDTO> MapToDTOAsync(int orderId)
         {
@@ -143,6 +145,11 @@ namespace backend.Services
                 TotalPages = (int)Math.Ceiling(totalItems / (double)pageSize)
             };
         }
+
+        #endregion
+
+        #region Hủy và hoàn tất đơn POS
+
         public async Task<bool> CancelOrderAsync(int orderId)
         {
             if (await _orderRepo.IsPosOrderAsync(orderId))
@@ -175,7 +182,11 @@ namespace backend.Services
 
         #endregion
 
+        #endregion
+
         #region Xử lý đơn hàng Online
+
+        #region Truy vấn danh sách và chi tiết đơn Online
 
         public async Task<PagedResult<OnlineOrderDTO>> GetOnlineOrdersAsync(
             int pageNumber, int pageSize, string? status, string? search, int? orderId = null,
@@ -237,6 +248,16 @@ namespace backend.Services
                 TotalPages = (int)Math.Ceiling(totalItems / (double)pageSize)
             };
         }
+
+        /// <summary>Lấy danh sách items của đơn hàng</summary>
+        public async Task<List<OnlineOrderItemDTO>> GetOrderItemsAsync(int orderId)
+        {
+            return await _orderRepo.GetOrderItemsAsync(orderId);
+        }
+
+        #endregion
+
+        #region Cập nhật trạng thái và thanh toán đơn Online
 
         /// <summary>Xác nhận đơn: pending -> processing</summary>
         public async Task<bool> ConfirmOnlineOrderAsync(int orderId)
@@ -500,11 +521,7 @@ namespace backend.Services
             return true;
         }
 
-        /// <summary>Lấy danh sách items của đơn hàng</summary>
-        public async Task<List<OnlineOrderItemDTO>> GetOrderItemsAsync(int orderId)
-        {
-            return await _orderRepo.GetOrderItemsAsync(orderId);
-        }
+        #endregion
 
         #endregion
     }  // end class OrderService
