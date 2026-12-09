@@ -31,30 +31,26 @@ namespace backend.Controllers
                     var sheet = package.Workbook.Worksheets.Add($"Pivot {package.Workbook.Worksheets.Count + 1}"); // ...tạo 1 trang tính riêng
                     sheet.Cells[1, 1].Value = table.Title; // Dòng 1: tên bảng
                     sheet.Cells[2, 1].Value = $"{report.From:dd/MM/yyyy} - {report.To:dd/MM/yyyy}"; // Dòng 2: khoảng ngày
-                    sheet.Cells[3, 1].Value = report.Policy; // Dòng 3: cách tính số liệu
-                    sheet.Cells[3, 1, 3, table.Columns.Length + 2].Merge = true; // Gộp các ô dòng 3 thành 1 ô dài
+                    sheet.Cells[3, 1].Value = table.FilterDescription; // Dòng 3: mô tả bộ lọc đang dùng
+                    sheet.Cells[3, 1, 3, table.Columns.Length + 2].Merge = true; // Gộp ô dòng 3
                     sheet.Cells[3, 1].Style.WrapText = true; // Cho chữ tự xuống dòng
-                    sheet.Row(3).Height = 60; // Tăng chiều cao dòng 3
-                    sheet.Cells[4, 1].Value = table.FilterDescription; // Dòng 4: mô tả bộ lọc đang dùng
-                    sheet.Cells[4, 1, 4, table.Columns.Length + 2].Merge = true; // Gộp ô dòng 4
-                    sheet.Cells[4, 1].Style.WrapText = true; // Cho chữ tự xuống dòng
-                    sheet.Row(4).Height = 35; // Tăng chiều cao dòng 4
-                    sheet.Cells[5, 1].Value = "Chỉ tiêu / Đối tượng"; // Dòng 5: tiêu đề cột đầu tiên
-                    for (var c = 0; c < table.Columns.Length; c++) sheet.Cells[5, c + 2].Value = table.Columns[c]; // Dòng 5: tên các cột (tháng / quý / năm)
-                    sheet.Cells[5, table.Columns.Length + 2].Value = "TC"; // Cột cuối: TC = tổng cộng
+                    sheet.Row(3).Height = 35; // Tăng chiều cao dòng 3
+                    sheet.Cells[4, 1].Value = "Chỉ tiêu / Đối tượng"; // Dòng 4: tiêu đề cột đầu tiên
+                    for (var c = 0; c < table.Columns.Length; c++) sheet.Cells[4, c + 2].Value = table.Columns[c]; // Dòng 4: tên các cột (tháng / quý / năm)
+                    sheet.Cells[4, table.Columns.Length + 2].Value = "TC"; // Cột cuối: TC = tổng cộng
                     var rows = table.Rows.ToList(); // Lấy các dòng dữ liệu
                     if (table.Totals.Length > 0) rows.Add(new PivotRow("Tổng cộng", table.Totals, table.GrandTotal)); // Thêm dòng "Tổng cộng" ở cuối (nếu có)
-                    for (var r = 0; r < rows.Count; r++) // Từ dòng 6 trở đi, ghi từng dòng dữ liệu:
+                    for (var r = 0; r < rows.Count; r++) // Từ dòng 5 trở đi, ghi từng dòng dữ liệu:
                     {
-                        sheet.Cells[r + 6, 1].Value = rows[r].Label; // tên dòng
-                        for (var c = 0; c < rows[r].Values.Length; c++) sheet.Cells[r + 6, c + 2].Value = rows[r].Values[c]; // các con số
-                        sheet.Cells[r + 6, table.Columns.Length + 2].Value = rows[r].Total; // tổng của dòng
+                        sheet.Cells[r + 5, 1].Value = rows[r].Label; // tên dòng
+                        for (var c = 0; c < rows[r].Values.Length; c++) sheet.Cells[r + 5, c + 2].Value = rows[r].Values[c]; // các con số
+                        sheet.Cells[r + 5, table.Columns.Length + 2].Value = rows[r].Total; // tổng của dòng
                     }
-                    sheet.Cells[5, 1, 5, table.Columns.Length + 2].Style.Font.Bold = true; // In đậm dòng tiêu đề
-                    sheet.Cells[6, 2, Math.Max(6, rows.Count + 5), table.Columns.Length + 2].Style.Numberformat.Format = "#,##0.00"; // Định dạng số tiền có dấu phẩy ngăn cách
+                    sheet.Cells[4, 1, 4, table.Columns.Length + 2].Style.Font.Bold = true; // In đậm dòng tiêu đề
+                    sheet.Cells[5, 2, Math.Max(5, rows.Count + 4), table.Columns.Length + 2].Style.Numberformat.Format = "#,##0.00"; // Định dạng số tiền có dấu phẩy ngăn cách
                     sheet.Column(1).Width = 35; // Cột đầu rộng 35
                     for (var c = 2; c <= table.Columns.Length + 2; c++) sheet.Column(c).Width = 20; // Các cột số rộng 20
-                    sheet.View.FreezePanes(6, 2); // Cố định tiêu đề khi cuộn
+                    sheet.View.FreezePanes(5, 2); // Cố định tiêu đề khi cuộn
                 }
                 return File(package.GetAsByteArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "thong-ke-hoa-don.xlsx"); // Trả file Excel về để tải
             }

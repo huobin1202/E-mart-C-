@@ -35,9 +35,9 @@ function yearSlice(table, year) {
  * (xuất đúng bảng đang xem). Mọi số liệu tính từ chính bảng được truyền vào.
  *
  * entity: { noun ('sản phẩm'), heading, allLabel, firstHeader, chartTitle, valueLabel ('tiền bán'),
- *           exclude?(label) – dòng không xếp hạng, excludedNote?, fileKey, extraColumns? [{ header, value(row) }] }
+ *           exclude?(label) – dòng không xếp hạng, fileKey, extraColumns? [{ header, value(row) }] }
  */
-export default function QuarterOverview({ entity, table, todayIso, filters, afterFilters, renderTable, yearOptions, onYearChange, status }) {
+export default function QuarterOverview({ entity, table, todayIso, renderTable, yearOptions, onYearChange, status }) {
   const titleId = useId();
   const years = useMemo(() => [...new Set(table.columns.map(column => column.split('/')[0]))], [table.columns]);
   const [chosenYear, setChosenYear] = useState('');
@@ -80,12 +80,10 @@ export default function QuarterOverview({ entity, table, todayIso, filters, afte
   const toggle = label => setSelectedLabel(current => (current === label ? null : label));
   const share = value => (yearRevenue > 0 ? value / yearRevenue : null);
 
-  const showAll = () => { setView('all'); setRankBy('year'); };
-  const showTop = key => { setView('top'); setRankBy(key); };
+  const showTop = key => setRankBy(key);
   const tabs = [
-    { key: 'all', label: entity.allLabel, active: view === 'all', onClick: showAll },
-    { key: 'year', label: 'Top cả năm', active: view === 'top' && rankBy === 'year', onClick: () => showTop('year') },
-    ...QUARTERS.map((_, i) => ({ key: i, label: `Quý ${i + 1}`, active: view === 'top' && rankBy === i, onClick: () => showTop(i), disabled: !available(i),
+    { key: 'year', label: 'Top cả năm', active: rankBy === 'year', onClick: () => showTop('year') },
+    ...QUARTERS.map((_, i) => ({ key: i, label: `Quý ${i + 1}`, active: rankBy === i, onClick: () => showTop(i), disabled: !available(i),
       title: isFuture(i) ? 'Quý chưa đến' : slice.index[i] < 0 ? 'Quý nằm ngoài kỳ báo cáo' : `Top ${topN} ${entity.noun} có ${entity.valueLabel} cao nhất trong quý ${i + 1}` })),
   ];
 
@@ -108,7 +106,7 @@ export default function QuarterOverview({ entity, table, todayIso, filters, afte
       fileName: `top-${topN}-${entity.fileKey}-${rankBy === 'year' ? 'ca-nam' : `quy-${rankBy + 1}`}-${year}`,
       sheetName: `Top ${topN} ${rankBy === 'year' ? 'ca nam' : `Q${rankBy + 1}`} ${year}`,
       title: `Top ${topN} ${entity.noun} · xếp theo ${scopeLabel}`,
-      notes: [subtitle, entity.excludedNote],
+      notes: [subtitle],
       header: ['Hạng', entity.firstHeader, ...QUARTERS.map((_, i) => periodLabel(`${year}/Q${i + 1}`)), 'Tổng năm', 'Tỷ trọng'],
       rows: top.map(row => [row.rank, row.label, ...row.quarters.map((v, i) => (isFuture(i) ? null : v)), row.total, percentCell(share(row.total))]),
       footer: [null, 'Tổng cộng', ...quarterTotals.map((v, i) => (isFuture(i) ? null : v)), quarterTotals.reduce((a, b) => a + b, 0), percentCell(share(quarterTotals.reduce((a, b) => a + b, 0)))],
@@ -138,10 +136,14 @@ export default function QuarterOverview({ entity, table, todayIso, filters, afte
           ? <label>Năm<select value={year} onChange={e => onYearChange(Number(e.target.value))}>{yearOptions.map(y => <option key={y} value={String(y)}>{y}</option>)}</select></label>
           : <label>Năm<select value={year} onChange={e => setChosenYear(e.target.value)} disabled={years.length < 2}
             title={years.length < 2 ? 'Khoảng ngày đang xem chỉ nằm trong một năm.' : undefined}>{years.map(y => <option key={y} value={y}>{y}</option>)}</select></label>}
-        <label>Hiển thị<select value={topN} onChange={e => setTopN(Number(e.target.value))}>{TOP_OPTIONS.map(n => <option key={n} value={n}>Top {n}</option>)}</select></label>
+        <label>Hiển thị<select value={view === 'all' ? 'all' : String(topN)} onChange={e => {
+          if (e.target.value === 'all') setView('all');
+          else { setTopN(Number(e.target.value)); setView('top'); }
+        }}>
+          <option value="all">{entity.allLabel}</option>
+          {TOP_OPTIONS.map(n => <option key={n} value={n}>Top {n}</option>)}
+        </select></label>
       </div>
-      {filters}
-      {afterFilters}
       {status}
 
       {view === 'all' ? renderTable({ table: yearTable, selected: selectedLabel, onSelect: toggle }) : top.length === 0
@@ -183,7 +185,6 @@ export default function QuarterOverview({ entity, table, todayIso, filters, afte
           <div className="is-amber">Quý cao nhất<strong>{bestQuarter >= 0 ? `Quý ${bestQuarter + 1}` : '—'}</strong>{bestQuarter >= 0 && <small>{vnd.format(quarterTotals[bestQuarter])}</small>}</div>
         </div>
         <ProductTopChart products={top} quarters={QUARTERS.map((_, i) => ({ label: `Quý ${i + 1}`, future: isFuture(i), dim: rankBy !== 'year' && rankBy !== i }))} />
-        <p className="report-note product-card-foot">{entity.valueLabel[0].toUpperCase() + entity.valueLabel.slice(1)} (đồng) của Top {top.length} {entity.noun} · năm {year}. Nhấn tên {entity.noun} trong bảng để xem biểu đồ riêng.{entity.excludedNote ? ` ${entity.excludedNote}` : ''}</p>
       </>}
     </section>
   </div>;

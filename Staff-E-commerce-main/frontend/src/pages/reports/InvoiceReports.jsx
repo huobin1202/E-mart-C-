@@ -7,7 +7,6 @@ import { MAX_YEAR_SPAN, currentQuarter, financialSeries, formatViDate, periodLab
 import { NO_DETAIL } from '../../utils/topProducts';
 import { downloadTableXlsx } from '../../utils/xlsxExport';
 import { invoiceStatistics, vietnamToday } from '../../api/invoiceStatisticsApi';
-import { getAllCategories } from '../../api/categoryApi';
 import './invoiceReports.css';
 
 const money = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(value);
@@ -57,12 +56,10 @@ const PARTY_ENTITIES = {
   'Nhân viên': {
     noun: 'nhân viên', heading: 'Doanh thu nhân viên theo quý', allLabel: 'Tất cả nhân viên', firstHeader: 'Nhân viên', chartTitle: 'Doanh thu theo quý',
     valueLabel: 'doanh thu', fileKey: 'nhan-vien', exclude: label => label === 'Chưa gán nhân viên',
-    excludedNote: 'Hóa đơn "Chưa gán nhân viên" không xếp hạng.',
   },
   'Khách hàng': {
     noun: 'khách hàng', heading: 'Khách hàng mua theo quý', allLabel: 'Tất cả khách hàng', firstHeader: 'Khách hàng', chartTitle: 'Tiền mua theo quý',
     valueLabel: 'tiền mua', fileKey: 'khach-hang', exclude: label => label === 'Khách lẻ',
-    excludedNote: '"Khách lẻ" (không đăng ký) không xếp hạng.',
   },
 };
 const partyPrefix = title => Object.keys(PARTY_ENTITIES).find(prefix => title.startsWith(prefix));
@@ -148,12 +145,6 @@ export default function InvoiceReports() {
   const [chartStatus, setChartStatus] = useState('loading');
   const [chartError, setChartError] = useState('');
   const [exporting, setExporting] = useState(false);
-  const [categories, setCategories] = useState([]);
-  const [productSearch, setProductSearch] = useState('');
-  const [categoryId, setCategoryId] = useState('');
-  const [productSort, setProductSort] = useState('name');
-  const [productError, setProductError] = useState('');
-  const [categoryError, setCategoryError] = useState('');
   const [partyYearChoice, setPartyYearChoice] = useState(null);
   const [parties, setParties] = useState({ status: 'idle', key: '', tables: null, error: '' });
   const runReport = useLatestRequest();
@@ -161,14 +152,14 @@ export default function InvoiceReports() {
   const runChart = useLatestRequest();
   const busy = reportStatus === 'loading' || exporting;
 
-  const loadReport = useCallback(async (next, productOnly = false) => {
-    setReportStatus('loading'); setError(''); setProductError('');
-    const { from, to, period, productSearch: search, categoryId: category, productSort: sort } = next;
-    const outcome = await runReport(signal => invoiceStatistics({ from, to, period, productSearch: search, categoryId: category, productSort: sort }, 'json', { signal }));
+  const loadReport = useCallback(async next => {
+    setReportStatus('loading'); setError('');
+    const { from, to, period } = next;
+    const outcome = await runReport(signal => invoiceStatistics({ from, to, period }, 'json', { signal }));
     if (outcome.stale) return;
     if (outcome.error) {
       setReportStatus('error');
-      if (productOnly) setProductError(outcome.error.message); else setError(outcome.error.message);
+      setError(outcome.error.message);
       return;
     }
     setReport(outcome.result); setApplied({ ...next }); setReportStatus('success');
@@ -189,18 +180,15 @@ export default function InvoiceReports() {
     setChartStatus('success');
   }, [runChart]);
 
-  const productFilters = () => ({ productSearch: productSearch.trim() || undefined, categoryId: categoryId || undefined, productSort });
-
-  const apply = (next, keepProductFilters = true) => {
-    const request = { mode: next.mode, year: next.year, quarter: next.quarter, ...reportRequest(next), ...(keepProductFilters ? productFilters() : { productSort: 'name' }) };
+  const apply = next => {
+    const request = { mode: next.mode, year: next.year, quarter: next.quarter, ...reportRequest(next) };
     setSelection(next);
     loadReport(request);
     if (next.mode === 'quarter') loadQuarterChart(next.year, next.quarter);
   };
 
   useEffect(() => {
-    apply(defaultSelection, false);
-    getAllCategories().then(setCategories).catch(() => setCategoryError('Không tải được danh mục. Vui lòng tải lại trang.'));
+    apply(defaultSelection);
     // Runs once on open; later loads are triggered by the filter controls.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -219,25 +207,15 @@ export default function InvoiceReports() {
     if (!message) apply({ ...selection, mode: 'range', ...draftRange });
   };
   const resetToCurrent = () => {
-    setProductSearch(''); setCategoryId(''); setProductSort('name'); setRangeError('');
+    setRangeError('');
     setDraftRange({ from: defaultSelection.from, to: defaultSelection.to, period: 'quarter' });
-    apply(defaultSelection, false);
+    apply(defaultSelection);
   };
-
-  function applyProducts(event) {
-    event.preventDefault();
-    if (!applied) return;
-    loadReport({ ...applied, productSearch: productSearch.trim(), categoryId: categoryId || undefined, productSort }, true);
-  }
-  function clearProducts() {
-    setProductSearch(''); setCategoryId(''); setProductSort('name');
-    if (applied) loadReport({ ...applied, productSearch: undefined, categoryId: undefined, productSort: 'name' }, true);
-  }
   async function exportExcel() {
     setExporting(true); setError('');
     try {
-      const { from, to, period, productSearch: search, categoryId: category, productSort: sort } = applied;
-      const blob = await invoiceStatistics({ from, to, period, productSearch: search, categoryId: category, productSort: sort, snapshotId: report.snapshotId }, 'xlsx');
+      const { from, to, period } = applied;
+      const blob = await invoiceStatistics({ from, to, period, snapshotId: report.snapshotId }, 'xlsx');
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = 'thong-ke-hoa-don.xlsx'; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -305,23 +283,14 @@ export default function InvoiceReports() {
       {report.invoiceCount === 0 && <p>Không có hóa đơn đủ điều kiện trong khoảng thời gian đã chọn.</p>}
       {report.tables.map(table => <section key={table.title} className="report-table-section">
         <div className="report-screen-only">
-          {table.title.startsWith('Sản phẩm') || partyPrefix(table.title) ? <h2 className="report-section-title">{table.title.replace(/× năm$/, '× quý')}</h2>
-            : <div className="report-section-head">
+          {!table.title.startsWith('Sản phẩm') && !partyPrefix(table.title) && <div className="report-section-head">
               <h2 className="report-section-title">{table.title}</h2>
               <button type="button" className="product-card-export" onClick={() => exportPivot(table, applied.label)} disabled={table.rows.length === 0}>
                 <FileSpreadsheet size={15} aria-hidden="true" />Xuất Excel
               </button>
             </div>}
           {table.title.startsWith('Sản phẩm') && <>
-                        <QuarterOverview entity={PRODUCT_ENTITY} table={table} todayIso={today} yearOptions={years} onYearChange={isQuarter ? chooseYear : undefined} filters={<form className="product-report-filters" onSubmit={applyProducts}>
-              <label>Tìm sản phẩm / SKU<input value={productSearch} onChange={e => setProductSearch(e.target.value)} placeholder="Tên có dấu, không dấu hoặc SKU" /></label>
-              <label>Danh mục<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Tất cả danh mục</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-              <label>Sắp xếp<select aria-label="Sắp xếp sản phẩm" value={productSort} onChange={e => setProductSort(e.target.value)}><option value="name">Tên sản phẩm A–Z</option><option value="total_asc">Tổng toàn kỳ tăng dần</option><option value="total_desc">Tổng toàn kỳ giảm dần</option></select></label>
-              <button type="submit" className="report-primary" disabled={busy}>Áp dụng</button>
-              <button type="button" disabled={busy} onClick={clearProducts}>Xóa lọc</button>
-            </form>} afterFilters={<>
-              {(productError || categoryError) && <p role="alert" className="report-error">{productError || categoryError}</p>}
-            </>} renderTable={({ table: yearTable, selected, onSelect }) => <>
+                        <QuarterOverview entity={PRODUCT_ENTITY} table={table} todayIso={today} yearOptions={years} onYearChange={isQuarter ? chooseYear : undefined} renderTable={({ table: yearTable, selected, onSelect }) => <>
               {yearTable.rows.length === 0 && <p className="report-note">Không có dữ liệu phù hợp bộ lọc.</p>}
               <PivotTable table={yearTable} interactive selected={selected} onSelect={onSelect} totalLabel="Tổng năm" />
             </>} />

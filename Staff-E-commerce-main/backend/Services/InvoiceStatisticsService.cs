@@ -19,7 +19,7 @@ public sealed record PivotReport(string Title, string[] Columns, List<PivotRow> 
     public string? FilterDescription { get; init; }
 }
 public sealed record InvoiceStatistics(Guid SnapshotId, DateTime From, DateTime To, decimal Revenue, int InvoiceCount,
-    decimal Expense, decimal Profit, string Policy, List<PivotReport> Tables);
+    decimal Expense, decimal Profit, List<PivotReport> Tables);
 
 public sealed class InvoiceStatisticsService(AppDbContext db, BusMemoryCache<ReportSnapshot> cache) // Lớp "bếp trưởng" Báo cáo hóa đơn (thu – chi – lợi nhuận)
 {
@@ -125,7 +125,6 @@ public sealed class InvoiceStatisticsService(AppDbContext db, BusMemoryCache<Rep
         };
         products = products with { FilterDescription = $"Tìm kiếm: {(string.IsNullOrWhiteSpace(productSearch) ? "Tất cả" : productSearch.Trim())}; Danh mục: {(categoryId.HasValue ? categoryName ?? $"#{categoryId}" : "Tất cả")}; Sắp xếp: {sortLabel}. Tổng cộng chỉ gồm sản phẩm phù hợp bộ lọc." }; // Gắn dòng ghi chú bộ lọc vào bảng sản phẩm
         return new(snapshot.Id, from, to, income.Sum(), invoices.Count, cost.Sum(), profit.Sum(), // Trả kết quả: tổng thu, số hóa đơn, tổng chi, lợi nhuận...
-            "Ngày Việt Nam (UTC+7). Chỉ hóa đơn issued và paid; loại hóa đơn hủy/hoàn tiền. Tổng thu = TotalAmount đã gồm giảm giá, thuế, phí. Sản phẩm được phân bổ theo tỷ trọng thành tiền, phần dư làm tròn vào dòng cuối. Tổng chi = phiếu nhập completed theo ngày cập nhật hoàn tất; lợi nhuận = thu - chi nhập hàng, chưa gồm chi phí vận hành.", // ...kèm câu giải thích cách tính...
             new() { financial, ByParty("Nhân viên × năm", i => i.EmployeeId?.ToString() ?? "none", i => i.Employee == null ? "Chưa gán nhân viên" : $"{i.Employee.FullName} (#{i.EmployeeId})"), products, // ...và 4 bảng: Thu-Chi-Lợi nhuận, Nhân viên × năm, Sản phẩm × quý,...
                 ByParty("Khách hàng × năm", i => i.CustomerId?.ToString() ?? "none", i => i.CustomerId == null ? "Khách lẻ" : $"{i.CustomerName} (#{i.CustomerId})") }); // ...Khách hàng × năm
     }
