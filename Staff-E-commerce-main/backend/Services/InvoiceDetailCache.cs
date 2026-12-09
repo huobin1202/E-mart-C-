@@ -2,7 +2,6 @@ using backend.DTO;
 
 namespace backend.Services;
 
-/// <summary>Short-lived BUS cache for recently viewed invoice details.</summary>
 public sealed class InvoiceDetailCache(ILogger<InvoiceDetailCache> logger)
 {
     private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(12);
@@ -36,7 +35,6 @@ public sealed class InvoiceDetailCache(ILogger<InvoiceDetailCache> logger)
                 detail = await load();
                 lock (_sync)
                 {
-                    // A completed mutation invalidates a read that was in flight.
                     if (generation != _generation) continue;
                     if (detail is not null)
                     {

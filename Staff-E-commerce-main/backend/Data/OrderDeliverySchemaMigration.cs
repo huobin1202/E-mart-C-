@@ -9,7 +9,6 @@ public static class OrderDeliverySchemaMigration
     public static async Task MigrateAsync(AppDbContext db)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        // The marker's key-range lock serializes initialization across API processes.
         if (await db.Database.SqlQuery<int>($"SELECT COUNT(*) AS Value FROM authorization_migrations WITH (UPDLOCK, HOLDLOCK) WHERE name = 'order-delivery-v1'").AnyAsync(count => count > 0))
         {
             await transaction.CommitAsync();
@@ -21,7 +20,6 @@ public static class OrderDeliverySchemaMigration
         foreach (var order in orders)
         {
             var delivery = OrderDeliveryDetails.Parse(order.Note);
-            // Leave unrecognized/incomplete formats intact for manual reconciliation.
             if (delivery.Name == null || delivery.Phone == null || delivery.Address == null
                 || delivery.Name.Length > 255 || delivery.Phone.Length > 50) continue;
             order.RecipientName = delivery.Name;

@@ -14,7 +14,6 @@ public sealed class PosCheckoutService(IHttpContextAccessor accessor, InvoiceSer
     private int UserId => int.TryParse(accessor.HttpContext?.User.FindFirst("uid")?.Value, out var id)
         ? id : throw new UnauthorizedAccessException("Không xác định được nhân viên.");
 
-    // Serializes POS lifecycle changes across processes; inventory debits also have a conditional SQL check.
     private static decimal Discount(Promotion p, decimal amount)
     {
         var value = p.DiscountType == "percent" ? decimal.Floor(amount * p.Value / 100m) : p.Value;
@@ -179,8 +178,6 @@ public sealed class PosCheckoutService(IHttpContextAccessor accessor, InvoiceSer
         return result;
     }
 
-    // Legacy POS lines were reserved by the old creation flow. Settle that existing bill;
-    // do not create a second order or debit its inventory again.
     public async Task<PosCheckoutResponse> ConfirmCashAsync(int orderId, decimal cashReceived)
     {
         var userId = UserId;

@@ -27,7 +27,6 @@ namespace backend.Controllers
 
         #region POS & Thanh toán tại quầy
 
-        //1. Khởi tạo một đối tượng đơn hàng tạm thời để truyền xuống frontend
         [HttpPost("create-temp")]
         public async Task<ActionResult<OrderDTO>> CreateTemporaryOrder()
         {
@@ -184,12 +183,10 @@ namespace backend.Controllers
             {
                 var result = await _orderService.CancelOrderAsync(orderId);
 
-                // Trả về true/false
                 return Ok(result);
             }
             catch
             {
-                // Nếu lỗi hệ thống, vẫn trả false
                 return Ok(false);
             }
         }
@@ -217,9 +214,6 @@ namespace backend.Controllers
 
         #region Xử lý đơn hàng Online
 
-        /// <summary>
-        /// Lấy danh sách đơn hàng online (order_type = 'mobile') với phân trang
-        /// </summary>
         [HttpGet("online")]
         public async Task<IActionResult> GetOnlineOrders(
             int pageNumber = 1,
@@ -235,11 +229,9 @@ namespace backend.Controllers
             return Ok(result);
         }
 
-        /// <summary>Lịch sử thay đổi trạng thái của một đơn: ai làm, lúc nào.</summary>
         [HttpGet("{orderId:int}/history")]
         public async Task<IActionResult> GetOrderHistory(int orderId) => Ok(await _orderService.GetOrderHistoryAsync(orderId));
 
-        /// <summary>Nhân viên xác nhận đã nhận chuyển khoản cho đơn online thanh toán bằng VietQR.</summary>
         [HttpPost("{orderId:int}/confirm-transfer")]
         public async Task<IActionResult> ConfirmOnlineTransfer(int orderId, [FromBody] OnlineTransferConfirmation? request)
         {
@@ -255,9 +247,6 @@ namespace backend.Controllers
             catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
         }
 
-        /// <summary>
-        /// Xác nhận đơn hàng online: pending -> processing
-        /// </summary>
         [HttpPost("{orderId}/confirm")]
         public async Task<IActionResult> ConfirmOnlineOrder(int orderId)
         {
@@ -276,9 +265,6 @@ namespace backend.Controllers
             }
         }
 
-        /// <summary>
-        /// Từ chối đơn hàng online: pending -> cancelled
-        /// </summary>
         [HttpPost("{orderId}/reject")]
         public async Task<IActionResult> RejectOnlineOrder(int orderId, [FromBody] RejectOrderDTO? dto)
         {
@@ -297,9 +283,6 @@ namespace backend.Controllers
             }
         }
 
-        /// <summary>
-        /// Hoàn thành giao hàng: processing -> completed
-        /// </summary>
         [HttpPost("{orderId}/deliver")]
         public async Task<IActionResult> DeliverOnlineOrder(int orderId)
         {

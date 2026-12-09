@@ -231,7 +231,6 @@ namespace backend.Services
                 TimeSpan.FromMinutes(15));
             IEnumerable<InventoryAdjustmentDTO> query = cached.Items;
 
-            // Filter whole calendar days in Vietnam before counting and paginating.
             if (fromDate.HasValue)
                 query = query.Where(a => DateTimeHelper.ToVietnamTime(a.CreatedAt).Date >= fromDate.Value.Date);
             if (toDate.HasValue)

@@ -2,11 +2,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace backend.Data;
 
-/// <summary>
-/// Early app versions let customers pick their own username (e.g. "DVMA"); customers now always sign in with
-/// their phone number. Rename such accounts to their profile phone. Skips a phone already used as another
-/// username, and bumps session_version so old tokens re-login. Running it again changes nothing.
-/// </summary>
 public static class CustomerUsernameMigration
 {
     public static Task MigrateAsync(AppDbContext db) => db.Database.ExecuteSqlRawAsync("""

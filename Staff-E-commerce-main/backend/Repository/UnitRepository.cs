@@ -13,7 +13,6 @@ namespace backend.Repository
             _context = context;
         }
 
-        // Lấy tất cả units (có thể filter theo isActive)
         public async Task<List<Unit>> GetAllAsync(bool? isActive = null)
         {
             var query = _context.Units.AsQueryable();
@@ -28,7 +27,6 @@ namespace backend.Repository
                 .ToListAsync();
         }
 
-        // Lấy unit theo ID
         public async Task<Unit?> GetByIdAsync(int id)
         {
             return await _context.Units
@@ -36,14 +34,12 @@ namespace backend.Repository
                 .FirstOrDefaultAsync(u => u.Id == id);
         }
 
-        // Lấy unit theo code
         public async Task<Unit?> GetByCodeAsync(string code)
         {
             return await _context.Units
                 .FirstOrDefaultAsync(u => u.Code == code);
         }
 
-        // Tạo mới unit
         public async Task<Unit> CreateAsync(Unit unit)
         {
             unit.CreatedAt = DateTime.UtcNow;
@@ -55,7 +51,6 @@ namespace backend.Repository
             return unit;
         }
 
-        // Cập nhật unit
         public async Task<Unit?> UpdateAsync(int id, Unit unitUpdate)
         {
             var existing = await _context.Units.FindAsync(id);
@@ -70,7 +65,6 @@ namespace backend.Repository
             return existing;
         }
 
-        // Xóa unit (nếu không có sản phẩm nào dùng)
         public async Task<bool> DeleteAsync(int id)
         {
             var unit = await _context.Units
@@ -79,7 +73,7 @@ namespace backend.Repository
 
             if (unit == null) return false;
 
-            if (!unit.IsActive) return true; // already hidden: deleting again must not re-activate it
+            if (!unit.IsActive) return true;
             unit.IsActive = false;
             unit.UpdatedAt = DateTime.UtcNow;
 
@@ -89,7 +83,6 @@ namespace backend.Repository
             return true;
         }
 
-        // Đếm số sản phẩm theo unit
         public async Task<Dictionary<int, int>> GetProductCountByUnitAsync()
         {
             return await _context.Products

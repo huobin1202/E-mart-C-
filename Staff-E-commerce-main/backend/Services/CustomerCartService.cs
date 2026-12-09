@@ -6,7 +6,6 @@ namespace backend.Services;
 
 public sealed record CustomerCartLine(int ProductId, int Quantity);
 
-/// <summary>Saved storefront cart of a signed-in customer. Prices are never stored: the app reprices from the catalogue.</summary>
 public sealed class CustomerCartService(AppDbContext db)
 {
     private const int MaxLines = 200;

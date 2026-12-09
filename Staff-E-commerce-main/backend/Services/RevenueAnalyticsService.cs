@@ -6,7 +6,6 @@ using System.Drawing;
 
 namespace backend.Services;
 
-/// <summary>BLL: pivots repository projections and applies report rules. Excel serialization also belongs to this service.</summary>
 public sealed class RevenueAnalyticsService(RevenueAnalyticsRepository repository)
 {
     private static readonly TimeZoneInfo VietnamTimeZone = ResolveVietnamTimeZone();

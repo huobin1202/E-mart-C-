@@ -62,8 +62,6 @@ namespace backend.Services
 
         private async Task<IReadOnlyList<ProductDTO>> GetLiveProductsAsync()
         {
-            // Inventory can change from mobile orders, POS, and purchase receipts.
-            // Read the current SQL values so all product endpoints show the same stock.
             var products = (await _productRepository.GetAllForCacheAsync()).Select(MapToProductDto).ToList();
             await AddDiscountPricesAsync(products);
             return products;
@@ -77,9 +75,7 @@ namespace backend.Services
             return products;
         }
 
-
-
-        public async Task<PaginationResult<ProductDTO>> GetPaginatedProductsAsync(
+public async Task<PaginationResult<ProductDTO>> GetPaginatedProductsAsync(
                    int page = 1,
                    int pageSize = 12,
                    string? search = null,
@@ -169,7 +165,6 @@ namespace backend.Services
             var validator = await ValidateProductAsync(product, imageFile, mode: "create");
             if (validator.HasErrors) throw validator;
 
-            // set timestamps (repository may override)
             product.CreatedAt = DateTime.UtcNow;
             product.UpdatedAt = DateTime.UtcNow;
 
@@ -180,17 +175,12 @@ namespace backend.Services
             return result;
         }
 
-        /// <summary>
-        /// Updates product information. Stock is never changed here: it moves only through sales, purchase orders
-        /// and inventory adjustments, which keep a history. A stale edit form therefore cannot undo recent sales.
-        /// </summary>
         public async Task<ProductDTO> UpdateProductAsync(Product product, IFormFile? imageFile = null)
         {
             var existing = await _productRepository.GetByIdForUpdateAsync(product.Id);
             if (existing == null)
                 throw new ArgumentException("Product not found", nameof(product.Id));
 
-            // keep createdAt from existing if not provided
             product.CreatedAt = existing.CreatedAt;
             product.StockQuantity = existing.StockQuantity;
             product.UpdatedAt = DateTime.UtcNow;
@@ -200,7 +190,6 @@ namespace backend.Services
 
             var previousImage = existing.ImageUrl;
             var updated = await _productRepository.UpdateAsync(product);
-            // Remove the replaced upload only after the new URL is saved.
             if (!string.Equals(previousImage, updated.ImageUrl, StringComparison.OrdinalIgnoreCase))
                 ProductImageStorage.DeleteIfUploaded(previousImage);
             var result = MapToProductDto(updated);
@@ -233,36 +222,26 @@ namespace backend.Services
             return result;
         }
 
-
-        /// <summary>
-        /// Validate product, return ValidationException containing errors (if any).
-        /// Mode: "create" or "edit"
-        /// </summary>
-        private async Task<ValidationException> ValidateProductAsync(Product product, IFormFile? imageFile, string mode)
+private async Task<ValidationException> ValidateProductAsync(Product product, IFormFile? imageFile, string mode)
         {
             var ve = new ValidationException();
 
-            // productName
             if (string.IsNullOrWhiteSpace(product.ProductName))
                 ve.AddError(nameof(product.ProductName), "Tên sản phẩm không được để trống.");
 
-            // Price
             if (product.Price <= 0)
                 ve.AddError(nameof(product.Price), "Giá phải là số lớn hơn 0.");
 
-            // SKU: optional but if provided must be alphanumeric and unique
             if (!string.IsNullOrWhiteSpace(product.Sku))
             {
                 if (!System.Text.RegularExpressions.Regex.IsMatch(product.Sku, @"^[a-zA-Z0-9_-]+$"))
                     ve.AddError(nameof(product.Sku), "SKU chỉ chứa chữ, số, gạch ngang hoặc gạch dưới.");
 
-                // check uniqueness
                 var existsSku = await _productRepository.ExistsBySkuAsync(product.Sku, excludeId: mode == "edit" ? (int?)product.Id : null);
                 if (existsSku)
                     ve.AddError(nameof(product.Sku), "SKU đã tồn tại trong hệ thống.");
             }
 
-            // Unit
             if (!product.UnitId.HasValue || product.UnitId.Value <= 0)
             {
                 ve.AddError(nameof(product.UnitId), "Đơn vị không được để trống.");
@@ -271,20 +250,16 @@ namespace backend.Services
             if (product.StockQuantity < 0)
                 ve.AddError(nameof(product.StockQuantity), "Số lượng tồn phải >= 0.");
 
-            // Category existence (if provided)
             if (product.CategoryId.HasValue)
             {
-                // if CategoryRepository available
                 if (_categoryRepository != null)
                 {
                     var existsCat = await _categoryRepository.GetByIdAsync(product.CategoryId.Value);
                     if (existsCat == null)
                         ve.AddError(nameof(product.CategoryId), "Danh mục không tồn tại.");
                 }
-                // otherwise, you could skip or add repository method in ProductRepository to check
             }
 
-            // Supplier existence (if provided)
             if (product.SupplierId.HasValue)
             {
                 if (_supplierRepository != null)
@@ -295,15 +270,12 @@ namespace backend.Services
                 }
             }
 
-            // Image validation (optional)
             if (imageFile != null)
             {
-                // allowed types
                 var allowed = new[] { "image/jpeg", "image/png", "image/webp" };
                 if (!allowed.Contains(imageFile.ContentType))
                     ve.AddError("imageFile", "Chỉ chấp nhận ảnh JPG/PNG/WEBP.");
 
-                // size limit 5MB
                 const long maxBytes = 5 * 1024 * 1024;
                 if (imageFile.Length > maxBytes)
                     ve.AddError("imageFile", "Kích thước ảnh phải <= 5MB.");
@@ -312,7 +284,6 @@ namespace backend.Services
             return ve;
         }
 
-        // Mapping: Product -> ProductDTO
         private ProductDTO MapToProductDto(Product p)
         {
             if (p == null) throw new ArgumentNullException(nameof(p));
@@ -364,14 +335,12 @@ namespace backend.Services
                     UpdatedAt = p.UpdatedAt
                 },
 
-                // If you have rating/review tables, compute them here. For now default to 0.
                 AverageRating = 0.0,
                 ReviewCount = 0,
                 SalesCount = p.OrderItems?.Sum(item => item.Quantity) ?? 0
             };
 
-
-            return dto;
+return dto;
         }
 
         private async Task AddDiscountPricesAsync(List<ProductDTO> products)
@@ -415,7 +384,6 @@ namespace backend.Services
             };
         }
 
-        // Filter the cached product snapshot in BUS; only cache misses read the database.
         public async Task<List<ProductDTO>> SearchProductsAsync(string keyword, int maxResults = 50)
         {
             if (string.IsNullOrWhiteSpace(keyword)) return new List<ProductDTO>();

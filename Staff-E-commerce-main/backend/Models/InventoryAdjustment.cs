@@ -30,7 +30,6 @@ namespace backend.Models
         [Column("created_at")]
         public DateTime CreatedAt { get; set; }
 
-        // Navigation
         [ForeignKey(nameof(ProductId))]
         public virtual Product? Product { get; set; }
 

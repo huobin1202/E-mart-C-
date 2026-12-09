@@ -3,10 +3,9 @@ namespace backend.DTO
     public class PromotionDTO
     {
         public int Id { get; set; }
-        // Public, customer-entered code. Only vouchers have one.
         public string Code { get; set; } = string.Empty;
-        public string Type { get; set; } = "event"; // product | event | voucher
-        public string DiscountType { get; set; } = "percent"; // percent | fixed
+        public string Type { get; set; } = "event";
+        public string DiscountType { get; set; } = "percent";
         public decimal Value { get; set; }
         public decimal MinOrderAmount { get; set; }
         public string? VoucherCode { get; set; }
@@ -17,7 +16,6 @@ namespace backend.DTO
         public int? ClaimLimit { get; set; }
         public int ClaimedCount { get; set; }
         public bool IsClaimed { get; set; }
-        /// <summary>Why the customer cannot save this voucher right now (null when they can).</summary>
         public string? ClaimIssue { get; set; }
         public int? ClaimId { get; set; }
         public DateTime? ClaimedAt { get; set; }

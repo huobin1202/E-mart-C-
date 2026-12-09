@@ -28,7 +28,6 @@ namespace backend.Repository
             return _context.Orders.AnyAsync(o => o.Id == orderId && o.CheckoutKey != null);
         }
 
-        // Lưu nhiều OrderItem
         public async Task<List<OrderItem>> AddOrderItemsAsync(List<OrderItem> items)
         {
             _context.OrderItems.AddRange(items);
@@ -36,7 +35,6 @@ namespace backend.Repository
             return items;
         }
 
-        // Lấy danh sách OrderItem theo OrderId
         public async Task<List<OrderItem>> GetByOrderIdAsync(int orderId)
         {
             return await _context.OrderItems
@@ -45,7 +43,6 @@ namespace backend.Repository
                 .ToListAsync();
         }
 
-        // Xóa OrderItem theo OrderId (nếu cần)
         public async Task DeleteByOrderIdAsync(int orderId)
         {
             var items = await _context.OrderItems.Where(i => i.OrderId == orderId).ToListAsync();
@@ -72,6 +69,5 @@ namespace backend.Repository
                 .ToListAsync();
         }
 
-
-    }
+}
 }

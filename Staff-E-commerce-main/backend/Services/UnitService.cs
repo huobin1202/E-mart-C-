@@ -37,14 +37,12 @@ namespace backend.Services
 
         public async Task<UnitDTO> CreateUnitAsync(UnitDTO dto)
         {
-            // Validate
             if (string.IsNullOrWhiteSpace(dto.Code))
                 throw new ArgumentException("Vui lòng nhập mã đơn vị.");
 
             if (string.IsNullOrWhiteSpace(dto.Name))
                 throw new ArgumentException("Vui lòng nhập tên đơn vị.");
 
-            // Check duplicate
             var existing = await _unitRepo.GetByCodeAsync(dto.Code);
             if (existing != null)
                 throw new InvalidOperationException("Mã đơn vị đã tồn tại.");
@@ -72,7 +70,6 @@ namespace backend.Services
             if (string.IsNullOrWhiteSpace(dto.Name))
                 throw new ArgumentException("Vui lòng nhập tên đơn vị.");
 
-            // Check duplicate (exclude current)
             var existingByCode = await _unitRepo.GetByCodeAsync(dto.Code);
             if (existingByCode != null && existingByCode.Id != id)
                 throw new InvalidOperationException("Mã đơn vị đã tồn tại.");
@@ -93,7 +90,6 @@ namespace backend.Services
             return result;
         }
 
-        // Two units with the same name (e.g. two "Chai") cannot be told apart in the product form.
         private async Task EnsureNameIsFreeAsync(string name, int? exceptId)
         {
             var wanted = name.Trim();
@@ -105,7 +101,7 @@ namespace backend.Services
         public async Task<bool> DeleteUnitAsync(int id)
         {
             var deleted = await _unitRepo.DeleteAsync(id);
-            if (deleted) _cache.Clear(); // the unit still exists (inactive), so reload it rather than drop it
+            if (deleted) _cache.Clear();
             return deleted;
         }
 

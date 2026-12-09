@@ -29,7 +29,6 @@ namespace backend.Models
         [StringLength(100)]
         public string? EntityId { get; set; }
 
-        // JSON payload stored as text in SQL Server.
         [Column("payload", TypeName = "nvarchar(max)")]
         public string? Payload { get; set; }
 
@@ -40,7 +39,6 @@ namespace backend.Models
         [Column("created_at")]
         public DateTime CreatedAt { get; set; }
 
-        // Navigation
         [ForeignKey(nameof(UserId))]
         public virtual User? User { get; set; }
     }

@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace backend.Repository;
 
-/// <summary>DAL: returns flat projections and performs grouping in SQL; no pivot/business calculations here.</summary>
 public sealed class RevenueAnalyticsRepository(AppDbContext db)
 {
     #region Doanh thu trong khoảng ngày

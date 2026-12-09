@@ -18,14 +18,12 @@ namespace backend.Controllers
             _unitService = unitService;
         }
 
-        // GET api/units
         [HttpGet]
         public async Task<ActionResult<List<UnitDTO>>> GetAll([FromQuery] bool? isActive = null)
         {
             return Ok(await _unitService.GetAllUnitsAsync(isActive));
         }
 
-        // GET api/units/{id}
         [HttpGet("{id}")]
         public async Task<ActionResult<UnitDTO>> GetById(int id)
         {
@@ -35,7 +33,6 @@ namespace backend.Controllers
             return Ok(unit);
         }
 
-        // POST api/units
         [HttpPost]
         [Authorize]
         public async Task<ActionResult<UnitDTO>> Create([FromBody] UnitDTO dto)
@@ -49,7 +46,6 @@ namespace backend.Controllers
             catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
-        // PUT api/units/{id}
         [HttpPut("{id}")]
         [Authorize]
         public async Task<ActionResult<UnitDTO>> Update(int id, [FromBody] UnitDTO dto)
@@ -63,7 +59,6 @@ namespace backend.Controllers
             catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
-        // DELETE api/units/{id}
         [HttpDelete("{id}")]
         [Authorize]
         public async Task<IActionResult> Delete(int id)
@@ -82,7 +77,6 @@ namespace backend.Controllers
             }
         }
 
-        // PATCH api/units/{id}/toggle-active
         [HttpPatch("{id}/toggle-active")]
         [Authorize]
         public async Task<ActionResult<UnitDTO>> ToggleActive(int id)

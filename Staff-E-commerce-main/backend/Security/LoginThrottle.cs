@@ -2,10 +2,6 @@ using System.Collections.Concurrent;
 
 namespace backend.Security;
 
-/// <summary>
-/// In-memory brute-force guard for the two login endpoints. After too many wrong passwords for one account (or from
-/// one IP address) inside the window, further attempts are refused for a short lock-out, even with the right password.
-/// </summary>
 public sealed class LoginThrottle
 {
     private const int MaxFailuresPerAccount = 5;
@@ -25,7 +21,6 @@ public sealed class LoginThrottle
     private static string AccountKey(string scope, string username) => $"{scope}:user:{username.Trim().ToLowerInvariant()}";
     private static string IpKey(string scope, string? ip) => $"{scope}:ip:{ip ?? "unknown"}";
 
-    /// <summary>Remaining lock-out time, or null when the attempt may proceed.</summary>
     public TimeSpan? RetryAfter(string scope, string username, string? ip)
     {
         var now = DateTime.UtcNow;

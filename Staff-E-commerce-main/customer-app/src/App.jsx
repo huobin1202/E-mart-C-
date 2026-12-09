@@ -1878,25 +1878,37 @@ export default function App() {
   };
 
   // Asks the server for the voucher with exactly this code (works for Public and Only-code vouchers).
-  const lookupVoucherCode = async (rawCode = voucherSearch) => {
+  // silent: tự tìm khi đang gõ — không bật trạng thái bận, không báo lỗi khi chưa khớp mã nào.
+  const lookupVoucherCode = async (rawCode = voucherSearch, { silent = false } = {}) => {
     const session = customerSession.current.capture();
     const code = rawCode.trim().toUpperCase();
-    if (!code) { setVoucherMessage("Nhập mã voucher để tìm."); return; }
-    setVoucherBusy(true);
-    setVoucherMessage("");
+    if (!code) { if (!silent) setVoucherMessage("Nhập mã voucher để tìm."); return; }
+    const isLatest = () => customerSession.current.isCurrent(session) && voucherSearchRef.current.trim().toUpperCase() === code;
+    if (!silent) { setVoucherBusy(true); setVoucherMessage(""); }
     try {
       const response = await fetch(`${API_URL}/storefront/vouchers/lookup?code=${encodeURIComponent(code)}`, { headers: { Authorization: `Bearer ${customerToken}` } });
       if (!response.ok) throw new Error(await readError(response));
       const result = await response.json();
-      if (customerSession.current.isCurrent(session)) setCodeResult(result);
+      if (isLatest()) { setCodeResult(result); setVoucherMessage(""); }
     } catch (error) {
-      if (!customerSession.current.isCurrent(session)) return;
+      if (!isLatest()) return;
       setCodeResult(null);
-      setVoucherMessage(error.message || "Không tìm thấy mã voucher.");
+      if (!silent) setVoucherMessage(error.message || "Không tìm thấy mã voucher.");
     } finally {
-      if (customerSession.current.isCurrent(session)) setVoucherBusy(false);
+      if (!silent && customerSession.current.isCurrent(session)) setVoucherBusy(false);
     }
   };
+
+  // Tự hỏi server sau khi khách ngừng gõ 500ms, để mã Only-code hiện ra mà không cần bấm "Tìm".
+  const voucherSearchRef = useRef(voucherSearch);
+  voucherSearchRef.current = voucherSearch;
+  useEffect(() => {
+    const code = voucherSearch.trim();
+    if (voucherView !== "discover" || !customerToken || code.length < 3) return;
+    const timer = setTimeout(() => { void lookupVoucherCode(code, { silent: true }); }, 500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voucherSearch, voucherView, customerToken]);
 
   // Public list filtered locally by name or code while the customer types.
   const filteredDiscoverVouchers = useMemo(() => {
@@ -3471,7 +3483,7 @@ export default function App() {
                 </View>}
                 {!vouchersLoading && !filteredDiscoverVouchers.length && !codeResult && <View style={styles.voucherDiscoverEmpty}>
                   <Text style={styles.voucherDiscoverEmptyTitle}>{voucherSearch.trim() ? "Không có voucher phù hợp trong danh sách" : "Hiện chưa có ưu đãi đang hoạt động"}</Text>
-                  <Text style={styles.voucherDiscoverEmptyText}>Nếu bạn có mã riêng, nhập đúng mã rồi bấm Tìm để xem và lưu voucher.</Text>
+                  <Text style={styles.voucherDiscoverEmptyText}>Nếu bạn có mã riêng, nhập đúng mã để xem và lưu voucher.</Text>
                 </View>}
                 {voucherMessage ? <Text style={styles.voucherMessage}>{voucherMessage}</Text> : null}
               </> : voucherView === "history" ? <>

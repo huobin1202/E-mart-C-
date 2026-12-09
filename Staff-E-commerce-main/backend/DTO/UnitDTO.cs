@@ -22,7 +22,6 @@ namespace backend.DTO
         [JsonPropertyName("updatedAt")]
         public DateTime? UpdatedAt { get; set; }
 
-        // Thống kê (optional, có thể tính từ query)
         [JsonPropertyName("productCount")]
         public int ProductCount { get; set; } = 0;
     }

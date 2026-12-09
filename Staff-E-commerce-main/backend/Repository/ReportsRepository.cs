@@ -21,19 +21,17 @@ namespace backend.Repository
                 .Include(oi => oi.Order)
                     .ThenInclude(o => o!.Customer)
                 .Include(oi => oi.Product)
-                .Where(oi => oi.Order != null && oi.Order.Status == "completed") // Chỉ lấy orders đã hoàn thành
+                .Where(oi => oi.Order != null && oi.Order.Status == "completed")
                 .AsQueryable();
 
             if (fromDate.HasValue)
             {
-                // Normalize to start of day
-                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date); // Vietnamese calendar day -> UTC
+                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date);
                 query = query.Where(oi => oi.Order!.CreatedAt >= startDate);
             }
 
             if (toDate.HasValue)
             {
-                // Normalize to end of day
                 var endDate = DateTimeHelper.ToUtc(toDate.Value.Date.AddDays(1)).AddTicks(-1);
                 query = query.Where(oi => oi.Order!.CreatedAt <= endDate);
             }
@@ -92,34 +90,29 @@ namespace backend.Repository
 
             if (fromDate.HasValue)
             {
-                // Normalize to start of day
-                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date); // Vietnamese calendar day -> UTC
+                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date);
                 query = query.Where(o => o.CreatedAt >= startDate);
             }
 
             if (toDate.HasValue)
             {
-                // Normalize to end of day
                 var endDate = DateTimeHelper.ToUtc(toDate.Value.Date.AddDays(1)).AddTicks(-1);
                 query = query.Where(o => o.CreatedAt <= endDate);
             }
 
-            // Chỉ tính các orders đã hoàn thành
             var paidOrders = query.Where(o => o.Status == "completed");
 
             var netRevenue = await paidOrders.SumAsync(o => o.TotalAmount);
-            // TotalDiscount: Tính tổng discount của các orders đã thanh toán (để khớp với NetRevenue)
             var totalDiscount = await paidOrders.SumAsync(o => o.Discount);
             var totalOrders = await paidOrders.CountAsync();
 
-            // ProductsSold: Chỉ tính sản phẩm từ orders đã hoàn thành
             var productsSoldQuery = _context.OrderItems
                 .Include(oi => oi.Order)
                 .Where(oi => oi.Order != null && oi.Order.Status == "completed");
 
             if (fromDate.HasValue)
             {
-                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date); // Vietnamese calendar day -> UTC
+                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date);
                 productsSoldQuery = productsSoldQuery.Where(oi => oi.Order!.CreatedAt >= startDate);
             }
 
@@ -148,20 +141,18 @@ namespace backend.Repository
 
             if (fromDate.HasValue)
             {
-                // Normalize to start of day
-                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date); // Vietnamese calendar day -> UTC
+                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date);
                 query = query.Where(o => o.CreatedAt >= startDate);
             }
 
             if (toDate.HasValue)
             {
-                // Normalize to end of day
                 var endDate = DateTimeHelper.ToUtc(toDate.Value.Date.AddDays(1)).AddTicks(-1);
                 query = query.Where(o => o.CreatedAt <= endDate);
             }
 
             var results = await query
-                .GroupBy(o => o.CreatedAt.AddHours(7).Date) // group by Vietnamese day, not UTC
+                .GroupBy(o => o.CreatedAt.AddHours(7).Date)
                 .Select(g => new RevenueByDayDTO
                 {
                     Date = g.Key,
@@ -189,7 +180,7 @@ namespace backend.Repository
                     TotalValue = product.StockQuantity * (product.Cost ?? (product.Price > 0 ? product.Price : 0))
                 })
                 .OrderByDescending(i => i.TotalValue)
-                .ThenByDescending(i => i.Quantity) // Sắp xếp theo số lượng nếu giá trị bằng nhau
+                .ThenByDescending(i => i.Quantity)
                 .Take(limit)
                 .ToListAsync();
 
@@ -246,7 +237,7 @@ namespace backend.Repository
 
             if (fromDate.HasValue)
             {
-                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date); // Vietnamese calendar day -> UTC
+                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date);
                 query = query.Where(oi => oi.Order!.CreatedAt >= startDate);
             }
 
@@ -293,7 +284,7 @@ namespace backend.Repository
 
             if (fromDate.HasValue)
             {
-                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date); // Vietnamese calendar day -> UTC
+                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date);
                 query = query.Where(o => o.CreatedAt >= startDate);
             }
 
@@ -338,7 +329,7 @@ namespace backend.Repository
 
             if (fromDate.HasValue)
             {
-                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date); // Vietnamese calendar day -> UTC
+                var startDate = DateTimeHelper.ToUtc(fromDate.Value.Date);
                 query = query.Where(o => o.CreatedAt >= startDate);
             }
 

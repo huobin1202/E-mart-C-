@@ -9,7 +9,6 @@ namespace backend.Services;
 
 public sealed class VoucherWalletService(AppDbContext db, BusMemoryCache<PromotionDTO> cache)
 {
-    // Every claim/configuration/reservation uses the same transaction lock across API processes.
     public static Task LockAsync(AppDbContext context) => context.Database.ExecuteSqlRawAsync("""
         DECLARE @result INT;
         EXEC @result = sys.sp_getapplock @Resource = 'voucher-wallet', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
@@ -66,12 +65,6 @@ public sealed class VoucherWalletService(AppDbContext db, BusMemoryCache<Promoti
         return result;
     }
 
-    /// <summary>
-    /// Voucher hunt page: every active Public voucher plus event offers. Product offers are applied through pricing.
-    /// Only-code vouchers never appear
-    /// here; they show up only through <see cref="LookupByCodeAsync"/>. A Public voucher that cannot be saved right
-    /// now (claim window not open/closed, all claimed) is still listed, with the reason in ClaimIssue.
-    /// </summary>
     public async Task<List<PromotionDTO>> DiscoverAsync(int customerId)
     {
         var today = DateTimeHelper.VietnamToday;
@@ -89,10 +82,6 @@ public sealed class VoucherWalletService(AppDbContext db, BusMemoryCache<Promoti
         return promotions.Select(p => ToDiscoveryDto(p, owned.Contains(p.Id))).ToList();
     }
 
-    /// <summary>
-    /// Reveals one voucher (Public or Only-code) by its exact code so the customer can see it before saving.
-    /// Returns null when no usable voucher has that code.
-    /// </summary>
     public async Task<PromotionDTO?> LookupByCodeAsync(int customerId, string code)
     {
         var normalized = code.Trim().ToUpperInvariant();
@@ -146,7 +135,6 @@ public sealed class VoucherWalletService(AppDbContext db, BusMemoryCache<Promoti
         return MapClaim(claim);
     }
 
-    // Called within the checkout transaction, before committing the discounted order.
     public async Task ReserveAsync(int promotionId, int? customerId, Order order)
     {
         if (!customerId.HasValue) throw new BusinessRuleException("Chọn khách hàng đã nhận voucher để sử dụng.", 400, true);
@@ -155,7 +143,7 @@ public sealed class VoucherWalletService(AppDbContext db, BusMemoryCache<Promoti
             .SingleOrDefaultAsync(c => c.PromotionId == promotionId && c.CustomerId == customerId);
         if (claim == null) throw new BusinessRuleException("Vui lòng nhận voucher vào kho trước khi sử dụng.", 400, true);
         var status = Status(claim);
-        if (claim.OrderId == order.Id && order.Id > 0) return; // Reapplying the same order is idempotent.
+        if (claim.OrderId == order.Id && order.Id > 0) return;
         if (status == "used") throw new BusinessRuleException("Bạn đã sử dụng voucher này.", 409, true);
         if (status == "reserved" && claim.OrderId != order.Id)
             throw new BusinessRuleException("Voucher đang được sử dụng cho một đơn hàng khác.", 409, true);
@@ -177,7 +165,6 @@ public sealed class VoucherWalletService(AppDbContext db, BusMemoryCache<Promoti
         };
     }
 
-    // Invoice lifecycle is shared by POS, online, COD and payment callbacks.
     public async Task SyncOrderAsync(int orderId)
     {
         await using var ownTransaction = db.Database.CurrentTransaction == null

@@ -21,7 +21,6 @@ public sealed class ProductSearchConditionDTO
     public string Operator { get; set; } = "==";
     public string Value { get; set; } = string.Empty;
 
-    // Connects this condition to the previous one. The first condition ignores Logic.
     public string Logic { get; set; } = "AND";
     public bool Negate { get; set; }
 }

@@ -33,7 +33,6 @@ namespace backend.Models
         [Column("address")]
         public string? Address { get; set; }
 
-        // Miền: "Bắc" | "Trung" | "Nam"; NULL = chưa phân loại (existing suppliers are not guessed).
         [Column("region")]
         [StringLength(10)]
         public string? Region { get; set; }
@@ -47,7 +46,6 @@ namespace backend.Models
         [Column("updated_at")]
         public DateTime UpdatedAt { get; set; }
 
-        // Navigation: 1 Supplier -> N Products
         public virtual ICollection<Product> Products { get; set; } = new List<Product>();
     }
 }

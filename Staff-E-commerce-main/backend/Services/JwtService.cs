@@ -49,8 +49,6 @@ namespace backend.Services
             var audience = _config["Jwt:Audience"];
             var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
             var creds = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
-            // Sessions remain valid until sign-out or account/session revocation.
-            // This policy is independent of the BUS data-cache TTL.
             var token = new JwtSecurityToken(issuer, audience, claims, signingCredentials: creds);
             return (new JwtSecurityTokenHandler().WriteToken(token), null);
         }

@@ -23,46 +23,45 @@ namespace backend.Controllers
             return ExportWorkbook(rows, "san-pham");
         }
 
-        [HttpGet("export/customers")] // GET /api/import/export/customers = xuất danh sách khách ra Excel
-        public async Task<IActionResult> ExportCustomers([FromServices] CustomerService service) // Hàm xuất khách hàng
+        [HttpGet("export/customers")]
+        public async Task<IActionResult> ExportCustomers([FromServices] CustomerService service)
         {
-            var rows = (await service.GetCachedAsync()).Select(c => new CustomerImportDTO { // Lấy danh sách khách từ cache, mỗi khách chỉ giữ các cột cần xuất
-                FullName = c.FullName, Phone = c.Phone, Email = c.Email, Address = c.Address, Note = c.Note // họ tên, SĐT, email, địa chỉ, ghi chú
+            var rows = (await service.GetCachedAsync()).Select(c => new CustomerImportDTO {
+                FullName = c.FullName, Phone = c.Phone, Email = c.Email, Address = c.Address, Note = c.Note
             });
-            return ExportWorkbook(rows, "khach-hang"); // Gọi hàm dùng chung để tạo file Excel tên "khach-hang"
+            return ExportWorkbook(rows, "khach-hang");
         }
 
-        private IActionResult ExportWorkbook<T>(IEnumerable<T> rows, string name) // Hàm dùng chung: biến danh sách thành file Excel
+        private IActionResult ExportWorkbook<T>(IEnumerable<T> rows, string name)
         {
-            using var package = new ExcelPackage(); // Tạo 1 file Excel trống
-            var sheet = package.Workbook.Worksheets.Add(name); // Thêm 1 trang tính
-            var fields = typeof(T).GetProperties(); // Lấy danh sách tên cột (FullName, Phone...)
-            for (var col = 0; col < fields.Length; col++) sheet.Cells[1, col + 1].Value = fields[col].Name; // Dòng 1: ghi tên các cột
-            var row = 2; // Dữ liệu bắt đầu từ dòng 2
-            foreach (var item in rows) // Với từng khách...
+            using var package = new ExcelPackage();
+            var sheet = package.Workbook.Worksheets.Add(name);
+            var fields = typeof(T).GetProperties();
+            for (var col = 0; col < fields.Length; col++) sheet.Cells[1, col + 1].Value = fields[col].Name;
+            var row = 2;
+            foreach (var item in rows)
             {
-                for (var col = 0; col < fields.Length; col++) sheet.Cells[row, col + 1].Value = fields[col].GetValue(item); // ...ghi từng ô của dòng
-                row++; // ...xuống dòng tiếp theo
+                for (var col = 0; col < fields.Length; col++) sheet.Cells[row, col + 1].Value = fields[col].GetValue(item);
+                row++;
             }
-            sheet.Cells[1, 1, 1, fields.Length].Style.Font.Bold = true; // In đậm dòng tiêu đề
-            sheet.View.FreezePanes(2, 1); // Cố định dòng tiêu đề khi cuộn
-            sheet.Cells.AutoFitColumns(12, 50); // Tự giãn độ rộng cột (từ 12 đến 50)
-            return File(package.GetAsByteArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx"); // Trả file .xlsx về để người dùng tải
+            sheet.Cells[1, 1, 1, fields.Length].Style.Font.Bold = true;
+            sheet.View.FreezePanes(2, 1);
+            sheet.Cells.AutoFitColumns(12, 50);
+            return File(package.GetAsByteArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx");
         }
 
         #endregion
 
         #region Nhập dữ liệu
 
-        private readonly ImportService _importService; // Biến giữ "bếp trưởng" Nhập dữ liệu
+        private readonly ImportService _importService;
 
-        public ImportController(ImportService importService) // Hàm khởi tạo
+        public ImportController(ImportService importService)
         {
-            _importService = importService; // Cất Service vào biến
-            ExcelPackage.LicenseContext = LicenseContext.NonCommercial; // Khai báo dùng thư viện Excel (EPPlus) cho mục đích phi thương mại
+            _importService = importService;
+            ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
         }
 
-        // POST api/import/products
         [HttpPost("products")]
         public async Task<ActionResult<ImportResultDTO>> ImportProducts([FromForm] IFormFile file)
         {
@@ -84,25 +83,24 @@ namespace backend.Controllers
             }
         }
 
-        // POST api/import/customers
-        [HttpPost("customers")] // POST /api/import/customers = nhập khách từ file Excel / CSV
-        public async Task<ActionResult<ImportResultDTO>> ImportCustomers([FromForm] IFormFile file) // Hàm nhập khách; file gửi lên qua form
+        [HttpPost("customers")]
+        public async Task<ActionResult<ImportResultDTO>> ImportCustomers([FromForm] IFormFile file)
         {
-            if (file == null || file.Length == 0) // Không có file hoặc file rỗng...
-                return BadRequest("File không được để trống"); // ...→ 400
+            if (file == null || file.Length == 0)
+                return BadRequest("File không được để trống");
 
-            try // Thử chạy
+            try
             {
-                var result = await _importService.ImportCustomersAsync(file); // Nhờ Service đọc file và lưu từng dòng
-                return Ok(result); // Trả 200 kèm kết quả: thêm mấy, sửa mấy, bỏ qua mấy, lỗi dòng nào
+                var result = await _importService.ImportCustomersAsync(file);
+                return Ok(result);
             }
-            catch (ArgumentException ex) // File sai loại hoặc quá lớn...
+            catch (ArgumentException ex)
             {
-                return BadRequest(new { message = ex.Message }); // ...→ 400
+                return BadRequest(new { message = ex.Message });
             }
-            catch (Exception ex) // Lỗi bất ngờ...
+            catch (Exception ex)
             {
-                return this.ServerError(ex); // ...→ 500
+                return this.ServerError(ex);
             }
         }
 
@@ -110,7 +108,6 @@ namespace backend.Controllers
 
         #region Tải mẫu nhập liệu
 
-        // GET api/import/template/products?format=csv|excel
         [HttpGet("template/products")]
         public IActionResult DownloadProductTemplate([FromQuery] string format = "excel")
         {
@@ -131,30 +128,27 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/import/template/customers?format=csv|excel
-        [HttpGet("template/customers")] // GET /api/import/template/customers = tải file mẫu để điền khách
-        public IActionResult DownloadCustomerTemplate([FromQuery] string format = "excel") // Hàm tải file mẫu; mặc định là Excel
+        [HttpGet("template/customers")]
+        public IActionResult DownloadCustomerTemplate([FromQuery] string format = "excel")
         {
-            try // Thử chạy
+            try
             {
-                if (format.ToLowerInvariant() == "csv") // Muốn file CSV...
+                if (format.ToLowerInvariant() == "csv")
                 {
-                    return GenerateCustomerCsvTemplate(); // ...tạo file mẫu CSV
+                    return GenerateCustomerCsvTemplate();
                 }
                 else
                 {
-                    return GenerateCustomerExcelTemplate(); // Còn lại tạo file mẫu Excel
+                    return GenerateCustomerExcelTemplate();
                 }
             }
-            catch (Exception ex) // Lỗi bất ngờ...
+            catch (Exception ex)
             {
-                return this.ServerError(ex); // ...→ 500
+                return this.ServerError(ex);
             }
         }
 
-        // ========== TEMPLATE GENERATORS ==========
-
-        #endregion
+#endregion
 
         #region Tạo file mẫu
 
@@ -163,7 +157,6 @@ namespace backend.Controllers
             using var package = new ExcelPackage();
             var worksheet = package.Workbook.Worksheets.Add("Products");
 
-            // Headers
             worksheet.Cells[1, 1].Value = "Sku";
             worksheet.Cells[1, 2].Value = "ProductName";
             worksheet.Cells[1, 3].Value = "CategoryId";
@@ -175,7 +168,6 @@ namespace backend.Controllers
             worksheet.Cells[1, 9].Value = "ImageUrl";
             worksheet.Cells[1, 10].Value = "IsActive";
 
-            // Sample data
             worksheet.Cells[2, 1].Value = "SKU001";
             worksheet.Cells[2, 2].Value = "Sản phẩm mẫu";
             worksheet.Cells[2, 3].Value = 1;
@@ -187,7 +179,6 @@ namespace backend.Controllers
             worksheet.Cells[2, 9].Value = "";
             worksheet.Cells[2, 10].Value = true;
 
-            // Format header
             using (var range = worksheet.Cells[1, 1, 1, 10])
             {
                 range.Style.Font.Bold = true;
@@ -221,21 +212,18 @@ namespace backend.Controllers
             using var package = new ExcelPackage();
             var worksheet = package.Workbook.Worksheets.Add("Customers");
 
-            // Headers
             worksheet.Cells[1, 1].Value = "FullName";
             worksheet.Cells[1, 2].Value = "Phone";
             worksheet.Cells[1, 3].Value = "Email";
             worksheet.Cells[1, 4].Value = "Address";
             worksheet.Cells[1, 5].Value = "Note";
 
-            // Sample data
             worksheet.Cells[2, 1].Value = "Nguyễn Văn A";
             worksheet.Cells[2, 2].Value = "0123456789";
             worksheet.Cells[2, 3].Value = "nguyenvana@example.com";
             worksheet.Cells[2, 4].Value = "123 Đường ABC, Quận XYZ";
             worksheet.Cells[2, 5].Value = "Khách hàng VIP";
 
-            // Format header
             using (var range = worksheet.Cells[1, 1, 1, 5])
             {
                 range.Style.Font.Bold = true;

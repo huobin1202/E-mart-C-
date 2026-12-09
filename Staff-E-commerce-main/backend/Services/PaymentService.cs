@@ -52,14 +52,11 @@ namespace backend.Services
             string redirectUrl = req.ReturnUrl;
             string ipnUrl = req.NotifyUrl;
 
-
-            // MoMo yêu cầu orderId và requestId dạng string
-            string orderId = $"order_{req.OrderId}_{Guid.NewGuid():N}";
+string orderId = $"order_{req.OrderId}_{Guid.NewGuid():N}";
             string requestId = "req_" + Guid.NewGuid().ToString("N");
 
             if (_simulator.Enabled)
             {
-                // Coursework mode: record the attempt and hand back the local simulator page instead of calling MoMo.
                 await _paymentRepo.AddPaymentAsync(new Payment { OrderId = req.OrderId, Amount = req.Amount, Method = "other", TransactionRef = orderId, Status = "pending", CreatedAt = DateTime.UtcNow });
                 return new MomoPaymentResponseDTO
                 {
@@ -73,8 +70,7 @@ namespace backend.Services
             string orderInfo = $"Thanh toán đơn hàng {req.OrderId}";
             string amountStr = Math.Round(req.Amount).ToString("0");
 
-            // Tạo signature chuẩn MoMo
-            string requestType = "captureWallet"; // dùng chuẩn sandbox
+            string requestType = "captureWallet";
 
             string rawSignature =
                 $"accessKey={accessKey}" +
@@ -105,7 +101,6 @@ namespace backend.Services
                 signature
             };
 
-            // Persist the attempt before contacting MoMo so a delayed callback can still be matched.
             var payment = new Payment { OrderId = req.OrderId, Amount = req.Amount, Method = "other", TransactionRef = orderId, Status = "pending", CreatedAt = DateTime.UtcNow };
             await _paymentRepo.AddPaymentAsync(payment);
             using var client = new HttpClient();
@@ -117,14 +112,10 @@ namespace backend.Services
             string payUrl = json?.payUrl ?? "";
             bool success = !string.IsNullOrEmpty(payUrl);
 
-            // Lưu payment vào DB
-            // A callback may already have completed this attempt; never overwrite its status.
             if (!success)
                 await _paymentRepo.MarkPendingPaymentFailedAsync(payment.Id);
 
-            
-
-            return new MomoPaymentResponseDTO
+return new MomoPaymentResponseDTO
             {
                 PayUrl = payUrl,
                 OrderId = orderId,
@@ -142,7 +133,6 @@ namespace backend.Services
                 string.IsNullOrWhiteSpace(callback.OrderId) || callback.Amount is not long receivedAmount)
                 return false;
 
-            // Signature kiểm tra callback
             string rawSignature = PaymentSimulator.MomoCallbackRawSignature(accessKey, callback);
 
             var expected = SignSHA256(rawSignature, secretKey);
@@ -199,8 +189,6 @@ namespace backend.Services
             if (payment.Status == "pending" &&
                 (payment.Order.Status is "cancelled" or "refunded" || payment.Order.PaymentStatus != "pending"))
             {
-                // Money arrived for an order that can no longer take it (cancelled, or already paid by another
-                // attempt). Keep a reconciliation trail and acknowledge, so MoMo stops retrying the IPN.
                 payment.Status = "refund_required";
                 await _paymentRepo.SaveChangesAsync();
                 await transaction.CommitAsync();
@@ -244,15 +232,6 @@ namespace backend.Services
             );
         }
 
-    
-
-    }
 }
-
-
-
-
-
-
-
+}
 

@@ -33,8 +33,7 @@ namespace backend.Data
         public DbSet<CustomerVoucher> CustomerVouchers { get; set; }
         public DbSet<ProductPromotion> ProductPromotions { get; set; }
 
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Order>().HasIndex(o => o.CheckoutKey).IsUnique()
                 .HasFilter("[checkout_key] IS NOT NULL").HasDatabaseName("ux_orders_checkout_key");
@@ -82,7 +81,6 @@ namespace backend.Data
             modelBuilder.Entity<User>().HasOne(u => u.Customer).WithMany()
                 .HasForeignKey(u => u.CustomerId).OnDelete(DeleteBehavior.SetNull);
 
-            // If your EF Core version doesn't support [Index] attribute, define indexes here:
             modelBuilder.Entity<Category>()
                 .HasIndex(c => c.Slug)
                 .IsUnique()
@@ -93,12 +91,7 @@ namespace backend.Data
                 .IsUnique()
                 .HasDatabaseName("ux_products_sku");
 
-            // modelBuilder.Entity<Product>()
-            // .HasIndex(p => p.Barcode)
-            // .IsUnique()
-            // .HasDatabaseName("ux_products_barcode");
-
-            modelBuilder.Entity<Product>()
+modelBuilder.Entity<Product>()
                     .HasOne(p => p.Unit)
                     .WithMany(u => u.Products)
                     .HasForeignKey(p => p.UnitId)
@@ -116,14 +109,12 @@ namespace backend.Data
                 .ToTable(table => table.HasCheckConstraint(
                     "ck_products_stock_quantity", "[stock_quantity] >= 0"));
 
-            // Configure Product -> Category (many-to-one)
             modelBuilder.Entity<Product>()
                 .HasOne(p => p.Category)
                 .WithMany(c => c.Products)
                 .HasForeignKey(p => p.CategoryId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // Configure Product -> Supplier (many-to-one)
             modelBuilder.Entity<Product>()
                 .HasOne(p => p.Supplier)
                 .WithMany(s => s.Products)
@@ -148,21 +139,18 @@ namespace backend.Data
                 .HasForeignKey(o => o.PromotionId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // OrderItem -> Order (many-to-one)
             modelBuilder.Entity<OrderItem>()
                 .HasOne(oi => oi.Order)
                 .WithMany(o => o.OrderItems)
                 .HasForeignKey(oi => oi.OrderId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // OrderItem -> Product (many-to-one)
             modelBuilder.Entity<OrderItem>()
                 .HasOne(oi => oi.Product)
                 .WithMany(p => p.OrderItems)
                 .HasForeignKey(oi => oi.ProductId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Invoice tables have triggers; SQL Server disallows direct OUTPUT on them.
             modelBuilder.Entity<Invoice>()
                 .ToTable(table => table.UseSqlOutputClause(false));
             modelBuilder.Entity<InvoiceItem>()
@@ -184,14 +172,12 @@ namespace backend.Data
             modelBuilder.Entity<InvoiceItem>().HasOne(i => i.Invoice).WithMany(i => i.Items)
                 .HasForeignKey(i => i.InvoiceId).OnDelete(DeleteBehavior.Restrict);
 
-            // Payment -> Order
             modelBuilder.Entity<Payment>()
                 .HasOne(p => p.Order)
                 .WithMany(o => o.Payments)
                 .HasForeignKey(p => p.OrderId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // InventoryAdjustment -> Product, User
             modelBuilder.Entity<InventoryAdjustment>()
                 .HasOne(a => a.Product)
                 .WithMany(p => p.InventoryAdjustments)
@@ -204,7 +190,6 @@ namespace backend.Data
                 .HasForeignKey(a => a.UserId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // ActivityLog -> User
             modelBuilder.Entity<ActivityLog>()
                 .HasOne(l => l.User)
                 .WithMany()
@@ -265,7 +250,6 @@ namespace backend.Data
                 .HasForeignKey(detail => detail.ProductId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Global query filters
             modelBuilder.Entity<Promotion>()
                 .HasQueryFilter(p => !p.IsDeleted);
 
@@ -280,14 +264,12 @@ namespace backend.Data
             modelBuilder.Entity<ProductPromotion>()
                 .Property(link => link.Id).ValueGeneratedOnAdd();
 
-            // Customer -> Orders
             modelBuilder.Entity<Customer>()
                 .HasMany(c => c.Orders)
                 .WithOne(o => o.Customer)
                 .HasForeignKey(o => o.CustomerId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // User -> Orders, InventoryAdjustments, ActivityLogs
             modelBuilder.Entity<User>()
                 .HasMany(u => u.Orders)
                 .WithOne(o => o.User)
@@ -306,9 +288,6 @@ namespace backend.Data
                 .HasForeignKey(l => l.UserId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-       
-
-
-        }
+}
     }
 }

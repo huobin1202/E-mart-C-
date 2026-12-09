@@ -23,7 +23,6 @@ namespace backend.DTO
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
 
-        // Thông tin mở rộng (hiển thị)
         public string? CustomerName { get; set; }
         public string? UserName { get; set; }
         public string? PromotionCode { get; set; }

@@ -2,9 +2,6 @@ using System.Diagnostics;
 
 namespace backend.Services;
 
-/// <summary>
-/// Thread-safe process cache used by BUS classes. The cache is intentionally bounded by TTL.
-/// </summary>
 public sealed class BusMemoryCache<T>
 {
     private readonly object _sync = new();
@@ -48,7 +45,6 @@ public sealed class BusMemoryCache<T>
                 var loaded = await factory();
                 lock (_sync)
                 {
-                    // A write may invalidate the cache while the database read is in flight.
                     if (generation != _generation)
                     {
                         if (TryGetFresh(ttl, out cached))

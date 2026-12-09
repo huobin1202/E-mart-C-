@@ -56,7 +56,6 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, IServiceProvi
             var auditPayload = JsonSerializer.Serialize(new
             {
                 method,
-                // Route templates preserve the endpoint without exposing payment tokens in URLs.
                 path = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText,
                 endpoint = operation.Endpoint,
                 entityId,
@@ -81,7 +80,6 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, IServiceProvi
         }
         catch (Exception exception)
         {
-            // Audit failure must not change the result of the business request.
             Console.Error.WriteLine($"[RequestLoggingMiddleware] Audit failed: {exception.Message}");
         }
     }
@@ -144,7 +142,7 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, IServiceProvi
                     obj[key] = "[REDACTED]";
                 else if (normalized.Contains("phone") || normalized.Contains("address") || normalized.Contains("email") ||
                          normalized is "username" or "identifier" && LooksLikePhone(obj[key]))
-                    obj[key] = MaskPersonalData(obj[key]); // customer usernames are their phone numbers
+                    obj[key] = MaskPersonalData(obj[key]);
                 else
                     Redact(obj[key]);
             }
@@ -158,7 +156,6 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, IServiceProvi
     private static bool LooksLikePhone(JsonNode? value) =>
         value is JsonValue && value.AsValue().TryGetValue<string>(out var text) && Regex.IsMatch(text.Trim(), @"^\+?\d{9,12}$");
 
-    // Personal contact data is kept recognisable for support (first/last characters) but not readable in logs.
     private static JsonNode? MaskPersonalData(JsonNode? value)
     {
         if (value is not JsonValue || !value.AsValue().TryGetValue<string>(out var text) || string.IsNullOrEmpty(text))

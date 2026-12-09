@@ -43,7 +43,6 @@ namespace backend.Repository
         #endregion
 
         #region Truy vấn khuyến mãi
-        // Get all promotions
         public async Task<List<Promotion>> GetAllAsync()
         {
             var promotions = await PromotionsWithDetails()
@@ -56,7 +55,6 @@ namespace backend.Repository
             return PopulateDiscountFields(promotions);
         }
 
-        // Get promotion by ID
         public async Task<Promotion?> GetByIdAsync(int id)
         {
             var promotion = await PromotionsWithDetails()
@@ -67,7 +65,6 @@ namespace backend.Repository
             return promotion == null ? null : PopulateDiscountFields(new List<Promotion> { promotion }).Single();
         }
 
-        // Get promotion by code
         public async Task<Promotion?> GetByCodeAsync(string code)
         {
             var promotion = await PromotionsWithDetails()
@@ -106,7 +103,6 @@ namespace backend.Repository
         #endregion
 
         #region Tạo và cập nhật khuyến mãi
-        // Create promotion
         public async Task<Promotion> CreateAsync(Promotion promotion)
         {
             promotion.CreatedAt = DateTimeHelper.UtcNow;
@@ -145,7 +141,6 @@ namespace backend.Repository
             }
         }
 
-        // Update promotion
         public async Task<Promotion> UpdateAsync(Promotion promotion)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -217,8 +212,6 @@ namespace backend.Repository
         #endregion
 
         #region Xóa và lấy khuyến mãi đang hoạt động
-        // Soft delete promotion
-        // Orders that still hold this promotion: placed with it, or holding a claimed voucher of it, and not yet finished.
         public Task<int> CountOpenOrdersUsingAsync(int promotionId) =>
             _context.Orders.CountAsync(o => o.Status != "completed" && o.Status != "cancelled" && o.Status != "refunded" &&
                 (o.PromotionId == promotionId ||
@@ -236,7 +229,6 @@ namespace backend.Repository
             return true;
         }
 
-        // Get active promotions
         public async Task<List<Promotion>> GetActivePromotionsAsync()
         {
             var vnToday = DateTimeHelper.VietnamToday;
@@ -278,7 +270,6 @@ namespace backend.Repository
         #endregion
 
         #region Lịch sử sử dụng khuyến mãi
-        // Get redemptions for a promotion
         public async Task<List<PromotionRedemption>> GetRedemptionsAsync(int promotionId)
         {
             return await _context.PromotionRedemptions

@@ -2,14 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace backend.Helpers;
 
-/// <summary>
-/// Chooses the image shown for a product:
-/// 1. an image the shop uploaded (not a placeholder),
-/// 2. otherwise the real product photo in wwwroot/assets/images/products/catalog/{sku}.{jpg|png|webp|gif}
-///    (see scripts/data/product-content.json for the source of each photo),
-/// 3. otherwise the old illustration fallback.
-/// Read-only: it never changes the stored image_url.
-/// </summary>
 public static class ProductImageCatalog
 {
     private const string CatalogPublicFolder = "/assets/images/products/catalog/";
@@ -35,7 +27,6 @@ public static class ProductImageCatalog
                path.Contains("product-81") || path.Contains("product-82") || path.Contains("product-83");
     }
 
-    /// <summary>SKU → public URL of the photos present on disk (read once; restart the backend after adding files).</summary>
     private static IReadOnlyDictionary<string, string> LoadCatalog()
     {
         var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "assets", "images", "products", "catalog");

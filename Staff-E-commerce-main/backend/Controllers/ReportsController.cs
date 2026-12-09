@@ -9,53 +9,53 @@ using System.Linq;
 
 namespace backend.Controllers
 {
-    [ApiController] // Đánh dấu lớp này là một API
-    [Route("api/[controller]")] // Đường dẫn gốc: /api/reports
-    public class ReportsController : ControllerBase // Lớp "phục vụ" của Báo cáo
+    [ApiController]
+    [Route("api/[controller]")]
+    public class ReportsController : ControllerBase
     {
         #region Thống kê hóa đơn
 
-        [HttpGet("invoice-statistics")] // GET /api/reports/invoice-statistics = báo cáo thu – chi – lợi nhuận
-        public async Task<IActionResult> InvoiceStatistics([FromServices] InvoiceStatisticsService service, // Hàm báo cáo; nhận: từ ngày, đến ngày, chế độ (tháng/quý/năm), định dạng (json/xlsx), bộ lọc sản phẩm
+        [HttpGet("invoice-statistics")]
+        public async Task<IActionResult> InvoiceStatistics([FromServices] InvoiceStatisticsService service,
             [FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] string period = "quarter", [FromQuery] string format = "json", [FromQuery] Guid? snapshotId = null, [FromQuery] string? productSearch = null, [FromQuery] int? categoryId = null, [FromQuery] string productSort = "name")
         {
-            if (from == default || to == default) return BadRequest(new { message = "Vui lòng chọn ngày bắt đầu và kết thúc." }); // Thiếu ngày bắt đầu hoặc kết thúc → 400
-            if (format is not ("json" or "xlsx")) return BadRequest(new { message = "Định dạng không hợp lệ." }); // Định dạng không phải json hoặc xlsx → 400
-            try // Thử chạy; lỗi thì nhảy xuống catch
+            if (from == default || to == default) return BadRequest(new { message = "Vui lòng chọn ngày bắt đầu và kết thúc." });
+            if (format is not ("json" or "xlsx")) return BadRequest(new { message = "Định dạng không hợp lệ." });
+            try
             {
-                var report = await service.GetAsync(from, to, period, snapshotId, productSearch, categoryId, productSort); // Nhờ Service tính toàn bộ báo cáo
-                if (format == "json") return Ok(report); // Xem trên web (json) → trả 200 luôn
-                using var package = new ExcelPackage(); // Còn lại là xuất Excel: tạo 1 file Excel trống
-                foreach (var table in report.Tables) // Mỗi bảng báo cáo...
+                var report = await service.GetAsync(from, to, period, snapshotId, productSearch, categoryId, productSort);
+                if (format == "json") return Ok(report);
+                using var package = new ExcelPackage();
+                foreach (var table in report.Tables)
                 {
-                    var sheet = package.Workbook.Worksheets.Add($"Pivot {package.Workbook.Worksheets.Count + 1}"); // ...tạo 1 trang tính riêng
-                    sheet.Cells[1, 1].Value = table.Title; // Dòng 1: tên bảng
-                    sheet.Cells[2, 1].Value = $"{report.From:dd/MM/yyyy} - {report.To:dd/MM/yyyy}"; // Dòng 2: khoảng ngày
-                    sheet.Cells[3, 1].Value = table.FilterDescription; // Dòng 3: mô tả bộ lọc đang dùng
-                    sheet.Cells[3, 1, 3, table.Columns.Length + 2].Merge = true; // Gộp ô dòng 3
-                    sheet.Cells[3, 1].Style.WrapText = true; // Cho chữ tự xuống dòng
-                    sheet.Row(3).Height = 35; // Tăng chiều cao dòng 3
-                    sheet.Cells[4, 1].Value = "Chỉ tiêu / Đối tượng"; // Dòng 4: tiêu đề cột đầu tiên
-                    for (var c = 0; c < table.Columns.Length; c++) sheet.Cells[4, c + 2].Value = table.Columns[c]; // Dòng 4: tên các cột (tháng / quý / năm)
-                    sheet.Cells[4, table.Columns.Length + 2].Value = "TC"; // Cột cuối: TC = tổng cộng
-                    var rows = table.Rows.ToList(); // Lấy các dòng dữ liệu
-                    if (table.Totals.Length > 0) rows.Add(new PivotRow("Tổng cộng", table.Totals, table.GrandTotal)); // Thêm dòng "Tổng cộng" ở cuối (nếu có)
-                    for (var r = 0; r < rows.Count; r++) // Từ dòng 5 trở đi, ghi từng dòng dữ liệu:
+                    var sheet = package.Workbook.Worksheets.Add($"Pivot {package.Workbook.Worksheets.Count + 1}");
+                    sheet.Cells[1, 1].Value = table.Title;
+                    sheet.Cells[2, 1].Value = $"{report.From:dd/MM/yyyy} - {report.To:dd/MM/yyyy}";
+                    sheet.Cells[3, 1].Value = table.FilterDescription;
+                    sheet.Cells[3, 1, 3, table.Columns.Length + 2].Merge = true;
+                    sheet.Cells[3, 1].Style.WrapText = true;
+                    sheet.Row(3).Height = 35;
+                    sheet.Cells[4, 1].Value = "Chỉ tiêu / Đối tượng";
+                    for (var c = 0; c < table.Columns.Length; c++) sheet.Cells[4, c + 2].Value = table.Columns[c];
+                    sheet.Cells[4, table.Columns.Length + 2].Value = "TC";
+                    var rows = table.Rows.ToList();
+                    if (table.Totals.Length > 0) rows.Add(new PivotRow("Tổng cộng", table.Totals, table.GrandTotal));
+                    for (var r = 0; r < rows.Count; r++)
                     {
-                        sheet.Cells[r + 5, 1].Value = rows[r].Label; // tên dòng
-                        for (var c = 0; c < rows[r].Values.Length; c++) sheet.Cells[r + 5, c + 2].Value = rows[r].Values[c]; // các con số
-                        sheet.Cells[r + 5, table.Columns.Length + 2].Value = rows[r].Total; // tổng của dòng
+                        sheet.Cells[r + 5, 1].Value = rows[r].Label;
+                        for (var c = 0; c < rows[r].Values.Length; c++) sheet.Cells[r + 5, c + 2].Value = rows[r].Values[c];
+                        sheet.Cells[r + 5, table.Columns.Length + 2].Value = rows[r].Total;
                     }
-                    sheet.Cells[4, 1, 4, table.Columns.Length + 2].Style.Font.Bold = true; // In đậm dòng tiêu đề
-                    sheet.Cells[5, 2, Math.Max(5, rows.Count + 4), table.Columns.Length + 2].Style.Numberformat.Format = "#,##0.00"; // Định dạng số tiền có dấu phẩy ngăn cách
-                    sheet.Column(1).Width = 35; // Cột đầu rộng 35
-                    for (var c = 2; c <= table.Columns.Length + 2; c++) sheet.Column(c).Width = 20; // Các cột số rộng 20
-                    sheet.View.FreezePanes(5, 2); // Cố định tiêu đề khi cuộn
+                    sheet.Cells[4, 1, 4, table.Columns.Length + 2].Style.Font.Bold = true;
+                    sheet.Cells[5, 2, Math.Max(5, rows.Count + 4), table.Columns.Length + 2].Style.Numberformat.Format = "#,##0.00";
+                    sheet.Column(1).Width = 35;
+                    for (var c = 2; c <= table.Columns.Length + 2; c++) sheet.Column(c).Width = 20;
+                    sheet.View.FreezePanes(5, 2);
                 }
-                return File(package.GetAsByteArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "thong-ke-hoa-don.xlsx"); // Trả file Excel về để tải
+                return File(package.GetAsByteArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "thong-ke-hoa-don.xlsx");
             }
-            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); } // Ngày sai, chế độ sai → 400
-            catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); } // Dữ liệu đã thay đổi so với lúc xem → 409
+            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+            catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
         }
 
         #endregion
@@ -70,7 +70,6 @@ namespace backend.Controllers
 
         #region Xuất báo cáo bán hàng và tồn kho
 
-        // GET api/reports/sales?from=2025-11-12&to=2025-11-24&format=csv
         [HttpGet("sales")]
         public async Task<IActionResult> GetSalesReport(
             [FromQuery] DateTime? from,
@@ -96,7 +95,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/reports/inventory?format=csv
         [HttpGet("inventory")]
         public async Task<IActionResult> GetInventoryReport([FromQuery] string format = "csv")
         {
@@ -123,7 +121,6 @@ namespace backend.Controllers
 
         #region Báo cáo doanh thu và phân tích
 
-        // GET api/reports/summary?from=2025-11-12&to=2025-11-24
         [HttpGet("summary")]
         public async Task<ActionResult<SalesSummaryDTO>> GetSalesSummary(
             [FromQuery] DateTime? from,
@@ -140,7 +137,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/reports/revenue-by-day?from=2025-11-12&to=2025-11-24
         [HttpGet("revenue-by-day")]
         public async Task<ActionResult<List<RevenueByDayDTO>>> GetRevenueByDay(
             [FromQuery] DateTime? from,
@@ -157,7 +153,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/reports/high-value-inventory?limit=10
         [HttpGet("high-value-inventory")]
         public async Task<ActionResult<List<HighValueInventoryDTO>>> GetHighValueInventory(
             [FromQuery] int limit = 10)
@@ -173,7 +168,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/reports/period-comparison?from=2025-11-12&to=2025-11-24
         [HttpGet("period-comparison")]
         public async Task<ActionResult<PeriodComparisonDTO>> GetPeriodComparison(
             [FromQuery] DateTime? from,
@@ -190,7 +184,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/reports/top-products?from=2025-11-12&to=2025-11-24&limit=10
         [HttpGet("top-products")]
         public async Task<ActionResult<List<TopProductReportDTO>>> GetTopProducts(
             [FromQuery] DateTime? from,
@@ -208,7 +201,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/reports/top-customers?from=2025-11-12&to=2025-11-24&limit=10
         [HttpGet("top-customers")]
         public async Task<ActionResult<List<TopCustomerReportDTO>>> GetTopCustomers(
             [FromQuery] DateTime? from,
@@ -226,7 +218,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/reports/sales-by-staff?from=2025-11-12&to=2025-11-24
         [HttpGet("sales-by-staff")]
         public async Task<ActionResult<List<SalesByStaffDTO>>> GetSalesByStaff(
             [FromQuery] DateTime? from,
@@ -247,16 +238,12 @@ namespace backend.Controllers
 
         #region Tạo báo cáo CSV
 
-        // ========== CSV GENERATORS ==========
-
-        private IActionResult GenerateSalesCsv(List<SalesReportDTO> data)
+private IActionResult GenerateSalesCsv(List<SalesReportDTO> data)
         {
             var csv = new StringBuilder();
             
-            // Headers
             csv.AppendLine("Ngày,Đơn hàng,Khách hàng,Sản phẩm,SKU,Số lượng,Đơn giá,Thành tiền,Chiết khấu,Tổng đơn,Trạng thái");
 
-            // Data rows
             foreach (var item in data)
             {
                 csv.AppendLine($"{item.Date:yyyy-MM-dd HH:mm:ss}," +
@@ -283,10 +270,8 @@ namespace backend.Controllers
         {
             var csv = new StringBuilder();
             
-            // Headers
             csv.AppendLine("Sản phẩm,SKU,Danh mục,Số lượng,Giá vốn,Giá bán,Tổng giá trị,Cập nhật");
 
-            // Data rows
             foreach (var item in data)
             {
                 csv.AppendLine($"\"{item.ProductName}\"," +
@@ -310,21 +295,17 @@ namespace backend.Controllers
 
         #region Tạo báo cáo Excel
 
-        // ========== EXCEL GENERATORS ==========
-
-        private IActionResult GenerateSalesExcel(List<SalesReportDTO> data, DateTime? from, DateTime? to)
+private IActionResult GenerateSalesExcel(List<SalesReportDTO> data, DateTime? from, DateTime? to)
         {
             using var package = new ExcelPackage();
             var worksheet = package.Workbook.Worksheets.Add("Báo cáo bán hàng");
 
-            // Title
             worksheet.Cells[1, 1].Value = "BÁO CÁO BÁN HÀNG";
             worksheet.Cells[1, 1, 1, 11].Merge = true;
             worksheet.Cells[1, 1].Style.Font.Bold = true;
             worksheet.Cells[1, 1].Style.Font.Size = 14;
             worksheet.Cells[1, 1].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
 
-            // Date range
             if (from.HasValue || to.HasValue)
             {
                 var dateRange = $"Từ ngày: {(from.HasValue ? from.Value.ToString("dd/MM/yyyy") : "")} - Đến ngày: {(to.HasValue ? to.Value.ToString("dd/MM/yyyy") : "")}";
@@ -333,7 +314,6 @@ namespace backend.Controllers
                 worksheet.Cells[2, 1].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
             }
 
-            // Headers
             var headerRow = from.HasValue || to.HasValue ? 4 : 3;
             worksheet.Cells[headerRow, 1].Value = "Ngày";
             worksheet.Cells[headerRow, 2].Value = "Đơn hàng";
@@ -347,7 +327,6 @@ namespace backend.Controllers
             worksheet.Cells[headerRow, 10].Value = "Tổng đơn";
             worksheet.Cells[headerRow, 11].Value = "Trạng thái";
 
-            // Format headers
             using (var range = worksheet.Cells[headerRow, 1, headerRow, 11])
             {
                 range.Style.Font.Bold = true;
@@ -356,7 +335,6 @@ namespace backend.Controllers
                 range.Style.Border.BorderAround(OfficeOpenXml.Style.ExcelBorderStyle.Thin);
             }
 
-            // Data rows
             var startRow = headerRow + 1;
             for (int i = 0; i < data.Count; i++)
             {
@@ -395,14 +373,12 @@ namespace backend.Controllers
             using var package = new ExcelPackage();
             var worksheet = package.Workbook.Worksheets.Add("Báo cáo tồn kho");
 
-            // Title
             worksheet.Cells[1, 1].Value = "BÁO CÁO TỒN KHO";
             worksheet.Cells[1, 1, 1, 8].Merge = true;
             worksheet.Cells[1, 1].Style.Font.Bold = true;
             worksheet.Cells[1, 1].Style.Font.Size = 14;
             worksheet.Cells[1, 1].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
 
-            // Headers
             worksheet.Cells[3, 1].Value = "Sản phẩm";
             worksheet.Cells[3, 2].Value = "SKU";
             worksheet.Cells[3, 3].Value = "Danh mục";
@@ -412,7 +388,6 @@ namespace backend.Controllers
             worksheet.Cells[3, 7].Value = "Tổng giá trị";
             worksheet.Cells[3, 8].Value = "Cập nhật";
 
-            // Format headers
             using (var range = worksheet.Cells[3, 1, 3, 8])
             {
                 range.Style.Font.Bold = true;
@@ -421,7 +396,6 @@ namespace backend.Controllers
                 range.Style.Border.BorderAround(OfficeOpenXml.Style.ExcelBorderStyle.Thin);
             }
 
-            // Data rows
             for (int i = 0; i < data.Count; i++)
             {
                 var row = 4 + i;

@@ -6,15 +6,12 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace backend.Data;
 
-/// <summary>Runs the same canonical schema used by SSMS and setup-db.ps1.</summary>
 public static class DatabaseSchemaInitializer
 {
     public static async Task InitializeAsync(AppDbContext db)
     {
         await EnsureDatabaseExistsAsync(db.Database.GetConnectionString()!);
         var script = await ReadApplicationSectionAsync();
-        // SQL clients without MARS can span GO batches with BEGIN/COMMIT.
-        // EF's MARS connection requires an explicitly enlisted client transaction.
         script = Regex.Replace(script, @"(?m)^BEGIN TRANSACTION;\r?$", "");
         script = Regex.Replace(script, @"(?m)^COMMIT TRANSACTION;\r?$", "");
 
@@ -23,8 +20,6 @@ public static class DatabaseSchemaInitializer
         await using var transaction = await db.Database.BeginTransactionAsync();
         try
         {
-            // Keep one connection for all GO batches: the SQL transaction and
-            // application lock cover the complete upgrade, including renames.
             foreach (var batch in Regex.Split(script, @"(?im)^\s*GO\s*;?\s*$"))
             {
                 if (string.IsNullOrWhiteSpace(batch)) continue;
@@ -47,7 +42,6 @@ public static class DatabaseSchemaInitializer
         }
     }
 
-    /// <summary>Create the configured database only when it does not already exist.</summary>
     internal static async Task EnsureDatabaseExistsAsync(string connectionString)
     {
         var target = new SqlConnectionStringBuilder(connectionString);
@@ -69,7 +63,6 @@ public static class DatabaseSchemaInitializer
         await command.ExecuteNonQueryAsync();
     }
 
-    /// <summary>The application section of the embedded canonical script, with its own transaction statements.</summary>
     internal static async Task<string> ReadApplicationSectionAsync()
     {
         await using var resource = typeof(DatabaseSchemaInitializer).Assembly

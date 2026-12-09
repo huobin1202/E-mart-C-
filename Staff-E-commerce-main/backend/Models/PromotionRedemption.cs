@@ -29,7 +29,6 @@ namespace backend.Models
         [Column("discount_amount", TypeName = "decimal(12,2)")]
         public decimal? DiscountAmount { get; set; }
 
-        // Navigation
         [ForeignKey(nameof(PromotionId))]
         public virtual Promotion? Promotion { get; set; }
 

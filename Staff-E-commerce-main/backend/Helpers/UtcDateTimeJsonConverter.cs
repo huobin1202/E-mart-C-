@@ -3,11 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace backend.Helpers;
 
-/// <summary>
-/// The database stores UTC, but EF returns DateTime values with Kind = Unspecified, which System.Text.Json writes
-/// without an offset ("2026-11-03T14:00:00"). Browsers then read them as local time and show the clock 7 hours
-/// early. Writing them with "Z" lets every client convert to Vietnamese time correctly. Reading is unchanged.
-/// </summary>
 public sealed class UtcDateTimeJsonConverter : JsonConverter<DateTime>
 {
     public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>

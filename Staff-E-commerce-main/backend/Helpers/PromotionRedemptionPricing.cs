@@ -13,9 +13,6 @@ public static class PromotionRedemptionPricing
         if (promotion.Type is "voucher" or "event" && order.PromotionId == redemption.PromotionId)
             return (Math.Max(0, order.Discount - order.PointsUsed * 1000m), false);
 
-        // Legacy product redemptions have only the discounted unit price. Invert an uncapped
-        // percentage where possible, and label the result as estimated: campaign links/rates
-        // may have changed since checkout. Never substitute today's product selling price.
         if (promotion.Type != "product" || promotion.DiscountType != "percent" ||
             promotion.Value <= 0 || promotion.Value >= 100 || promotion.MaxDiscount.HasValue)
             return (null, false);

@@ -1,10 +1,5 @@
 namespace backend.Helpers;
 
-/// <summary>
-/// Stores product images under wwwroot/assets/images/products. Every upload gets a new unique file name, so an
-/// upload never overwrites or deletes the image the product currently uses; the old file is removed only after
-/// the product has been saved with the new URL.
-/// </summary>
 public static class ProductImageStorage
 {
     public const string PublicFolder = "/assets/images/products/";
@@ -25,7 +20,6 @@ public static class ProductImageStorage
 
     private static string Folder => Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "assets", "images", "products");
 
-    /// <summary>Returns an error message, or null when the file is a real image of an allowed type and size.</summary>
     public static async Task<string?> ValidateAsync(IFormFile? file)
     {
         if (file == null || file.Length == 0) return "Chưa chọn file ảnh.";
@@ -49,7 +43,6 @@ public static class ProductImageStorage
         return PublicFolder + fileName;
     }
 
-    /// <summary>Deletes a previously uploaded local image. External URLs and shared demo images are left alone.</summary>
     public static void DeleteIfUploaded(string? imageUrl)
     {
         if (string.IsNullOrWhiteSpace(imageUrl) || !imageUrl.StartsWith(PublicFolder, StringComparison.OrdinalIgnoreCase)) return;

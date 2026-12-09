@@ -6,18 +6,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace backend.Repository;
 
-/// <summary>
-/// Compatibility repository for the existing inventory API. Stock is stored on
-/// products.stock_quantity; inventory_adjustments remains the audit trail.
-/// </summary>
 public sealed class InventoryRepository
 {
     private readonly AppDbContext _context;
 
     public InventoryRepository(AppDbContext context) => _context = context;
 
-
-    public Task<Product?> GetByIdAsync(int id) => _context.Products
+public Task<Product?> GetByIdAsync(int id) => _context.Products
         .Include(product => product.Category)
         .Include(product => product.Unit)
         .FirstOrDefaultAsync(product => product.Id == id);
@@ -28,10 +23,6 @@ public sealed class InventoryRepository
         await _context.SaveChangesAsync();
     }
 
-    /// <summary>
-    /// Sets the counted stock and writes its history row in one transaction. The product row is locked first, so a
-    /// sale or purchase receipt running at the same moment either finishes before (and is counted) or waits.
-    /// </summary>
     public async Task<(Product Product, int OldQuantity)?> AdjustStockAsync(int productId, int newQuantity, string reason, int? userId)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -83,8 +74,7 @@ public sealed class InventoryRepository
         return true;
     }
 
-
-    public Task<List<InventoryAdjustmentDTO>> GetAdjustmentHistoryAsync() => _context.InventoryAdjustments
+public Task<List<InventoryAdjustmentDTO>> GetAdjustmentHistoryAsync() => _context.InventoryAdjustments
         .AsNoTracking()
         .Include(adjustment => adjustment.Product)
         .Include(adjustment => adjustment.User)

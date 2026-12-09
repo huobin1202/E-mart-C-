@@ -24,7 +24,6 @@ namespace backend.Models
         [StringLength(255)]
         public string? Email { get; set; }
 
-        // LƯU Ý: đây là hash, KHÔNG lưu mật khẩu plaintext
         [Required]
         [Column("password_hash")]
         [StringLength(512)]
@@ -68,8 +67,7 @@ namespace backend.Models
         [Column("session_version")]
         public int SessionVersion { get; set; }
 
-        // Navigation
-        public virtual ICollection<Order>? Orders { get; set; }         // orders created by this user
+        public virtual ICollection<Order>? Orders { get; set; }
         public virtual ICollection<InventoryAdjustment>? InventoryAdjustments { get; set; }
         public virtual ICollection<ActivityLog>? ActivityLogs { get; set; }
 

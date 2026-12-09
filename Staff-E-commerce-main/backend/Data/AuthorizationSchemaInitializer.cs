@@ -9,7 +9,6 @@ public static class AuthorizationSchemaInitializer
         await DatabaseSchemaInitializer.InitializeAsync(db);
         await DocumentNumberSchemaMigration.MigrateAsync(db);
         await PurchaseOrderNumberSchemaMigration.MigrateAsync(db);
-        // Structured delivery data requires the existing C# parser for legacy notes.
         await OrderDeliverySchemaMigration.MigrateAsync(db);
         await VoucherWalletSchemaMigration.MigrateAsync(db);
         await UnicodeTextSchemaMigration.MigrateAsync(db);

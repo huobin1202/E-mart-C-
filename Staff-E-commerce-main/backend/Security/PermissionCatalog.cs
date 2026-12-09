@@ -12,7 +12,6 @@ public static class PermissionCatalog
         ["audit"] = "nhật ký hệ thống"
     };
 
-    // Keep a usable administrator while allowing all other permissions to be revoked.
     public static readonly string[] AdministrationPermissions = ["users.read", "users.write", "roles.read", "roles.write"];
 
     public static string? ForRequest(string controller, string action, string method)

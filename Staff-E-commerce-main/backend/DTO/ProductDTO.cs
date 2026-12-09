@@ -17,15 +17,10 @@ namespace backend.DTO
 
         public int? SupplierId { get; set; }
 
-        // Derived by BUS from the supplier address for in-memory regional filtering.
         public string? Region { get; set; }
 
-        // Money values use decimal
         public decimal Price { get; set; }
 
-        // Calculated from the currently active product promotion. The base price
-        // remains unchanged so product promotions continue to be the single source
-        // of truth for sale pricing.
         public decimal? DiscountPrice { get; set; }
         public decimal? DiscountAmount { get; set; }
         public string? PromotionName { get; set; }
@@ -42,7 +37,6 @@ namespace backend.DTO
 
         public string? Description { get; set; }
 
-        // [JsonPropertyName("image_url")]
         public string? ImageUrl { get; set; }
 
         public bool IsActive { get; set; } = true;
@@ -53,14 +47,11 @@ namespace backend.DTO
         [JsonPropertyName("updated_at")]
         public DateTime? UpdatedAt { get; set; }
 
-        // Navigation / embedded DTOs (optional)
         public CategoryDTO? Category { get; set; }
         public SupplierDTO? Supplier { get; set; }
 
-        // Kept for API compatibility during the inventory-table retirement.
         public InventoryDTO? Inventory { get; set; }
 
-        // Aggregated rating info (optional)
         public double AverageRating { get; set; } = 0.0;
         public int ReviewCount { get; set; } = 0;
 

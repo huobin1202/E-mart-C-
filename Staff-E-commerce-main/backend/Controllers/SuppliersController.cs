@@ -17,7 +17,6 @@ namespace backend.Controllers
             _service = service;
         }
 
-        // GET api/suppliers/paginated
         [HttpGet("paginated")]
         public async Task<ActionResult<PaginationResult<SupplierDTO>>> GetPaginated(
             [FromQuery] int page = 1,
@@ -39,7 +38,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/suppliers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<SupplierDTO>>> GetAll()
         {
@@ -47,7 +45,6 @@ namespace backend.Controllers
             return Ok(list);
         }
 
-        // GET api/suppliers/{id}
         [HttpGet("{id}")]
         public async Task<ActionResult<SupplierDTO>> GetById(int id)
         {
@@ -56,7 +53,6 @@ namespace backend.Controllers
             return Ok(dto);
         }
 
-        // POST api/suppliers
         [HttpPost]
         public async Task<ActionResult<SupplierDTO>> Create([FromBody] SupplierDTO dto)
         {
@@ -89,7 +85,6 @@ namespace backend.Controllers
             }
         }
 
-        // PUT api/suppliers/{id}
         [HttpPut("{id}")]
         public async Task<ActionResult<SupplierDTO>> Update(int id, [FromBody] SupplierDTO dto)
         {
@@ -121,7 +116,6 @@ namespace backend.Controllers
             }
         }
 
-        // DELETE api/suppliers/{id}
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {

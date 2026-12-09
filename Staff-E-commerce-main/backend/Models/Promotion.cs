@@ -19,7 +19,6 @@ namespace backend.Models
         [StringLength(100)]
         public string Code { get; set; } = string.Empty;
 
-        // Campaign kind: product, event, or voucher.
         [Column("type")]
         [StringLength(20)]
         public string Type { get; set; } = "event";
@@ -76,14 +75,12 @@ namespace backend.Models
         [Column("updated_at")]
         public DateTime UpdatedAt { get; set; }
 
-        // Soft delete
         [Column("is_deleted")]
         public bool IsDeleted { get; set; } = false;
 
         [Column("deleted_at")]
         public DateTime? DeletedAt { get; set; }
 
-        // Navigation
         public virtual ICollection<Order>? Orders { get; set; }
         public virtual ICollection<PromotionRedemption>? Redemptions { get; set; }
         public virtual EventPromotion? EventDetails { get; set; }

@@ -1,7 +1,6 @@
 using System;
 using System.Text.Json.Serialization;
 
-
 namespace backend.DTO
 {
     public class InventoryDTO

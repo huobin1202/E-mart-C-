@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace backend.Security;
 
-// Serialize account/role changes and validate the final state before committing.
 public sealed class AccountMutationFilter(AppDbContext db) : IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
@@ -25,7 +24,6 @@ public sealed class AccountMutationFilter(AppDbContext db) : IAsyncActionFilter
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
-            // A database lock works across API processes, unlike an in-memory lock.
             await db.Database.ExecuteSqlRawAsync("SELECT id FROM roles WITH (UPDLOCK, HOLDLOCK) WHERE name = 'admin'");
             var hadAdmin = await HasActiveAdminAsync();
             var result = await next();

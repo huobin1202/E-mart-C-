@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 namespace backend.Models
 {
     [Index(nameof(Sku), IsUnique = true, Name = "ux_products_sku")]
-    // [Index(nameof(Barcode), IsUnique = true, Name = "ux_products_barcode")]
     [Index(nameof(CategoryId), Name = "idx_products_category")]
     [Index(nameof(SupplierId), Name = "idx_products_supplier")]
     [Table("products")]
@@ -29,11 +28,9 @@ namespace backend.Models
         [StringLength(191)]
         public string? Barcode { get; set; }
 
-        // FK -> categories.id
         [Column("category_id")]
         public int? CategoryId { get; set; }
 
-        // FK -> suppliers.id
         [Column("supplier_id")]
         public int? SupplierId { get; set; }
 
@@ -65,7 +62,6 @@ namespace backend.Models
         [Column("updated_at")]
         public DateTime UpdatedAt { get; set; }
 
-        // Navigation properties
         [ForeignKey(nameof(CategoryId))]
         public virtual Category? Category { get; set; }
 
@@ -75,10 +71,8 @@ namespace backend.Models
         [ForeignKey(nameof(UnitId))]
         public virtual Unit? Unit { get; set; }
 
-        // 1 product có thể xuất hiện trong nhiều order_items
         public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 
-        // nếu bạn muốn track điều chỉnh tồn kho liên quan đến product
         public virtual ICollection<InventoryAdjustment>? InventoryAdjustments { get; set; }
     }
 }

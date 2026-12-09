@@ -3,7 +3,6 @@ using backend.Models;
 
 namespace backend.Helpers;
 
-// Legacy parsing is only a compatibility fallback; new orders store a delivery snapshot.
 public sealed record OrderDeliveryDetails(string? Name, string? Phone, string? Address, string? Note)
 {
     public static OrderDeliveryDetails FromOrder(Order order)

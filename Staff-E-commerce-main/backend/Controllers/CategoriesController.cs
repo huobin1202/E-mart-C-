@@ -16,7 +16,6 @@ namespace backend.Controllers
             _service = service;
         }
 
-        // GET api/categories?page=1&pageSize=10&keyword=...&status=active
         [HttpGet("")]
         public async Task<ActionResult> GetFilteredAndPaginatedCategories(
             [FromQuery] int page = 1,
@@ -28,7 +27,6 @@ namespace backend.Controllers
             return Ok(result);
         }
 
-        // GET api/categories/{id}
         [HttpGet("{id:int}")]
         public async Task<ActionResult> GetCategoryById(int id)
         {
@@ -40,7 +38,6 @@ namespace backend.Controllers
             return Ok(result.Data);
         }
 
-        // POST api/categories
         [HttpPost("")]
         public async Task<ActionResult> CreateNewCategory([FromBody] CategoryCreateDTO createDto)
         {
@@ -52,7 +49,6 @@ namespace backend.Controllers
             return StatusCode(201, result.Data);
         }
 
-        // PATCH api/categories/{id}
         [HttpPatch("{id:int}")]
         public async Task<ActionResult> UpdateCategoryInfo(int id, [FromBody] CategoryUpdateDTO updateDto)
         {
@@ -72,7 +68,6 @@ namespace backend.Controllers
             return Ok(result.Data);
         }
 
-        // PUT api/categories/{id}
         [HttpPut("{id:int}")]
         public async Task<ActionResult> UpdateActiveCategoryStatus(int id, [FromBody] CategoryUpdateActiveDTO activeDto)
         {
@@ -84,7 +79,6 @@ namespace backend.Controllers
             return Ok(result.Data);
         }
 
-        // GET api/categories/paginated (endpoint cũ - giữ lại cho backward compatibility)
         [HttpGet("paginated")]
         public async Task<ActionResult<PaginationResult<CategoryDTO>>> GetPaginated(
             [FromQuery] int page = 1,
@@ -98,7 +92,6 @@ namespace backend.Controllers
             return Ok(result);
         }
 
-        // GET api/categories/all (đổi routing để tránh conflict)
         [HttpGet("all")]
         public async Task<ActionResult<IEnumerable<CategoryDTO>>> GetAll()
         {

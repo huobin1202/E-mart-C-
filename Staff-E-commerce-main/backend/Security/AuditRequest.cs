@@ -22,7 +22,6 @@ public static class AuditRequest
         if (descriptor == null || endpoint!.Metadata.GetMetadata<ReadOnlyRequestAttribute>() != null) return null;
         var controller = descriptor.ControllerName;
         var action = descriptor.ActionName;
-        // These POSTs calculate a preview; they do not change business data.
         if (action is "ValidatePromotion" or "ValidateStorefrontPromotion") return null;
         var entity = controller switch
         {
@@ -83,7 +82,6 @@ public static class AuditRequest
     public static string? PositiveId(object? value) =>
         long.TryParse(value?.ToString(), out var id) && id > 0 ? id.ToString() : null;
 
-    // Read only known identifier properties; never serialize responses containing tokens or personal data.
     public static string? ObjectId(object? value, string entity, int depth = 0)
     {
         if (value == null || depth > 2) return null;
@@ -110,7 +108,7 @@ public static class AuditRequest
         object? Read(string name)
         {
             try { return value.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)?.GetValue(value); }
-            catch { return null; } // Audit inspection must not affect the business result.
+            catch { return null; }
         }
         foreach (var key in keys)
             if (PositiveId(Read(key)) is { } id) return id;
@@ -133,7 +131,7 @@ public static class AuditRequest
                 if (item is bool or int or long or decimal || item is string text && text.Length <= 100)
                     summary[char.ToLowerInvariant(name[0]) + name[1..]] = item;
             }
-            catch { /* Optional audit metadata must not affect the response. */ }
+            catch {  }
         }
         return summary;
     }
@@ -149,7 +147,6 @@ public sealed class AuditIdentityFilter : IAsyncActionFilter, IAsyncResultFilter
             foreach (var key in new[] { "orderId", "invoiceId", "productId", "id" })
                 if (context.ActionArguments.TryGetValue(key, out var argument) && AuditRequest.PositiveId(argument) is { } argumentId)
                 { context.HttpContext.Items[AuditRequest.IdentityKey] = argumentId; break; }
-            // Existing entities only: an incoming Id on CREATE is not evidence of a created record.
             if (!context.HttpContext.Items.ContainsKey(AuditRequest.IdentityKey) &&
                 !operation.Action.StartsWith("CREATE_") && !operation.Action.StartsWith("CHECKOUT_"))
                 foreach (var argument in context.ActionArguments.Values)

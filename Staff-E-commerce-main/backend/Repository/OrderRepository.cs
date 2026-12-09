@@ -16,15 +16,12 @@ namespace backend.Repository
             _context = context;
         }
 
-        // Các phương thức liên quan sẽ được triển khai ở đây.
+#region Truy vấn đơn hàng & Online
 
-        #region Truy vấn đơn hàng & Online
-
-        // 1. Lấy thông tin đơn hàng theo Id
         public async Task<Order?> GetByIdAsync(int id)
         {
             return await _context.Orders
-                .Include(o => o.OrderItems) // nếu bạn có navigation
+                .Include(o => o.OrderItems)
                 .FirstOrDefaultAsync(o => o.Id == id);
         }
 
@@ -35,9 +32,7 @@ namespace backend.Repository
         public Task<bool> IsPosOrderAsync(int orderId) => _context.Orders
             .AnyAsync(o => o.Id == orderId && o.OrderType == "pos");
 
-
-        /// <summary>Filters and pages online orders in SQL so the list stays fast as the order history grows.</summary>
-        public async Task<(List<Order> Items, int TotalItems)> GetOnlineOrdersPageAsync(
+public async Task<(List<Order> Items, int TotalItems)> GetOnlineOrdersPageAsync(
             int pageNumber, int pageSize, string? status, string? search, int? orderId, DateTime? fromUtc, DateTime? toUtc)
         {
             var query = _context.Orders.AsNoTracking().Where(o => o.OrderType == "mobile");
@@ -103,7 +98,6 @@ namespace backend.Repository
         public void AddPayment(Payment payment) => _context.Payments.Add(payment);
         public void AddActivityLog(ActivityLog log) => _context.ActivityLogs.Add(log);
 
-        /// <summary>Status history of one order, oldest first, with the name of whoever made each change.</summary>
         public Task<List<OrderHistoryEntryDTO>> GetOrderHistoryAsync(int orderId)
         {
             var key = orderId.ToString();
@@ -155,8 +149,7 @@ namespace backend.Repository
                 }).ToListAsync();
         }
 
-
-        public Task<List<OrderDTO>> GetAllForCacheAsync()
+public Task<List<OrderDTO>> GetAllForCacheAsync()
         {
             return _context.Orders.AsNoTracking()
                 .Include(o => o.Customer).Include(o => o.User).Include(o => o.Promotion)

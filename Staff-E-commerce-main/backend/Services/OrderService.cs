@@ -40,14 +40,12 @@ namespace backend.Services
             _vouchers = vouchers;
         }
 
-        // Tự động lấy user_id
         #region Helpers & Lịch sử đơn
 
         private int GetCurrentUserId()
         {
             var context = _httpContextAccessor.HttpContext;
 
-            // check claim JWT
             if (context?.User?.Identity?.IsAuthenticated == true)
             {
                 var claim = context.User.FindFirst("uid")
@@ -67,7 +65,6 @@ namespace backend.Services
             return claim != null && int.TryParse(claim.Value, out var id) ? id : null;
         }
 
-        // Every lifecycle change leaves one history row so staff can see who changed an order and when.
         private void LogOrderChange(Order order, string action, string? note = null) =>
             _orderRepo.AddActivityLog(new ActivityLog
             {
@@ -90,14 +87,11 @@ namespace backend.Services
 
             const string orderCode = "DH-000";
 
-            // Lấy user_id thực tế
             int userId = GetCurrentUserId();
             var user = await _userRepo.GetByIdAsync(userId);
             string userName = user?.FullName ?? $"Nhân viên #{userId}";
 
-
-
-            var tempOrder = new OrderDTO
+var tempOrder = new OrderDTO
             {
 
                 OrderNumber = orderCode,
@@ -119,7 +113,6 @@ namespace backend.Services
             return tempOrder;
         }
 
-        // Chuyển Order sang OrderDTO đầy đủ
         public async Task<OrderDTO> MapToDTOAsync(int orderId)
         {
             var order = await _orderRepo.GetForDisplayAsync(orderId);
@@ -155,7 +148,6 @@ namespace backend.Services
             };
         }
 
-        //Phân trang kết hợp tìm kiếm
         public async Task<PagedResult<OrderDTO>> GetPagedOrdersAsync(
             int pageNumber,
             int pageSize,
@@ -220,11 +212,8 @@ namespace backend.Services
         {
             pageNumber = Math.Max(1, pageNumber);
             pageSize = Math.Clamp(pageSize, 1, 100);
-            // Dates arrive as Vietnamese calendar days; the database stores UTC.
             DateTime? fromUtc = fromDate.HasValue ? DateTimeHelper.ToUtc(fromDate.Value.Date) : null;
             DateTime? toUtc = toDate.HasValue ? DateTimeHelper.ToUtc(toDate.Value.Date.AddDays(1)) : null;
-            // Mobile checkouts can be committed by another API instance, so always
-            // query SQL here instead of serving a process-local cache entry.
             var (orders, totalItems) = await _orderRepo.GetOnlineOrdersPageAsync(pageNumber, pageSize, status, search, orderId, fromUtc, toUtc);
             var dtos = orders.Select(o =>
                 {
@@ -275,7 +264,6 @@ namespace backend.Services
             };
         }
 
-        /// <summary>Xác nhận đơn: pending -> processing</summary>
         public async Task<bool> ConfirmOnlineOrderAsync(int orderId)
         {
             await using var transaction = await _orderRepo.BeginSerializableTransactionAsync();
@@ -301,13 +289,8 @@ namespace backend.Services
             return true;
         }
 
-        /// <summary>Từ chối đơn: pending|processing -> cancelled (hoàn kho)</summary>
         public Task<bool> RejectOnlineOrderAsync(int orderId, string? reason) => CancelOnlineOrderAsync(orderId, reason, customerId: null);
 
-        /// <summary>
-        /// Khách tự hủy đơn của mình khi cửa hàng chưa xác nhận và đơn chưa được thanh toán.
-        /// Trả về false nếu đơn không thuộc khách này.
-        /// </summary>
         public Task<bool> CancelByCustomerAsync(int orderId, int customerId, string? reason) =>
             CancelOnlineOrderAsync(orderId, reason, customerId);
 
@@ -360,14 +343,12 @@ namespace backend.Services
             if (!customerId.HasValue) order.UserId = GetCurrentUserId();
             order.UpdatedAt = now;
             var label = customerId.HasValue ? "Khách hủy" : "Từ chối";
-            // A customer who gives no reason gets a plain "Khách hủy trên ứng dụng" note, not "Khách hủy: Khách hủy ...".
             var cancelNote = !string.IsNullOrWhiteSpace(reason) ? $"{label}: {reason.Trim()}"
                 : customerId.HasValue ? "Khách hủy trên ứng dụng" : null;
             if (cancelNote != null)
                 order.Note = string.IsNullOrWhiteSpace(order.Note) ? cancelNote : $"{order.Note} | {cancelNote}";
             reason = string.IsNullOrWhiteSpace(reason) ? cancelNote : reason;
             LogOrderChange(order, customerId.HasValue ? "order_cancelled_by_customer" : "order_rejected", reason);
-            // Paid cancellations remain paid until the refund transaction is confirmed.
             await _orderRepo.SaveChangesAsync();
             await _invoiceService.SyncOrderLifecycleAsync(orderId);
             await transaction.CommitAsync();
@@ -386,7 +367,6 @@ namespace backend.Services
             return cancelled;
         }
 
-        /// <summary>Giao hàng thành công: processing -> completed</summary>
         public async Task<bool> DeliverOnlineOrderAsync(int orderId)
         {
             await using var transaction = await _orderRepo.BeginSerializableTransactionAsync();
@@ -432,10 +412,6 @@ namespace backend.Services
             return delivered;
         }
 
-        /// <summary>
-        /// Records the bank transfer for an online order paid by "card" (VietQR). Used by staff after checking the
-        /// bank statement, and by the coursework bank simulator. Re-sending the same reference is idempotent.
-        /// </summary>
         public async Task<bool> ConfirmOnlineTransferAsync(int orderId, string reference, int? actorUserId)
         {
             if (string.IsNullOrWhiteSpace(reference) || reference.Trim().Length > 200)
@@ -508,7 +484,6 @@ namespace backend.Services
             var now = DateTime.UtcNow;
             if (order.Customer != null && order.Status != "cancelled")
             {
-                // Earned points may already be spent; never leave a negative balance.
                 order.Customer.RewardPoints = Math.Max(0, order.Customer.RewardPoints + order.PointsUsed - order.PointsEarned);
                 order.Customer.UpdatedAt = now;
             }
@@ -537,14 +512,13 @@ namespace backend.Services
             return true;
         }
 
-        /// <summary>Lấy danh sách items của đơn hàng</summary>
         public async Task<List<OnlineOrderItemDTO>> GetOrderItemsAsync(int orderId)
         {
             return await _orderRepo.GetOrderItemsAsync(orderId);
         }
 
         #endregion
-    }  // end class OrderService
+    }
 
     public class PagedResult<T>
     {

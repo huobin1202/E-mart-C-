@@ -4,9 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace backend.Security;
 
-/// <summary>
-/// Describes the signed-in actor so services can stop users from granting more access than they hold.
-/// </summary>
 public sealed class ActorPermissionService(AppDbContext db, IHttpContextAccessor httpContextAccessor)
 {
     private HashSet<string>? _codes;
@@ -42,10 +39,6 @@ public sealed class ActorPermissionService(AppDbContext db, IHttpContextAccessor
         .Select(link => link.Permission.Code)
         .ToListAsync();
 
-    /// <summary>
-    /// Returns an error when a non-admin tries to grant permissions they do not hold
-    /// or any account-administration permission. Admins may grant anything.
-    /// </summary>
     public async Task<string?> GrantIssueAsync(IEnumerable<string> grantedCodes)
     {
         if (IsAdmin) return null;

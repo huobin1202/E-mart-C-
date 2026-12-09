@@ -12,13 +12,10 @@ namespace backend.DTO
             this.status = status;
         }
 
-        //method
         public string method {get;set;}
 
-        //transaction_ref
         public string? transaction_ref { get; set; }
 
-        //status
         public string status {get;set;}
   
     }

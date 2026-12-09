@@ -42,7 +42,6 @@ public sealed class StorefrontAccountService(
         if (await repository.UsernameExistsAsync(username))
             throw new BusinessRuleException("Số điện thoại này đã được đăng ký.", 409);
 
-        // A public caller must never claim a customer record that staff created earlier.
         if (await repository.GetCustomerByPhoneAsync(phone, internationalPhone) != null)
             throw new BusinessRuleException(
                 "Số điện thoại đã có hồ sơ tại cửa hàng. Vui lòng liên hệ cửa hàng để xác minh và cấp tài khoản.", 409);
@@ -103,7 +102,6 @@ public sealed class StorefrontAccountService(
 
         var identifier = request.Username.Trim();
         var user = await repository.GetCustomerLoginAsync(identifier, NormalizePhone(identifier));
-        // Phone and email belong to one account, so switching identifiers cannot bypass its lockout.
         var throttleKey = user != null ? $"id:{user.Id}" :
             $"identifier:{(identifier.Contains('@') ? identifier.ToLowerInvariant() : NormalizePhone(identifier))}";
         if (throttle.RetryAfter("customer", throttleKey, ip) is { } wait)
@@ -115,7 +113,6 @@ public sealed class StorefrontAccountService(
             throttle.RegisterFailure("customer", throttleKey, ip);
             throw new BusinessRuleException("Số điện thoại/email hoặc mật khẩu không đúng.", 401);
         }
-        // Only someone who knows the password learns the account is locked, and is told so instead of "sai mật khẩu".
         if (!user.IsActive || user.IsLocked || !user.RoleEntity.IsActive || !user.Customer.IsActive)
         {
             throttle.RegisterFailure("customer", throttleKey, ip);

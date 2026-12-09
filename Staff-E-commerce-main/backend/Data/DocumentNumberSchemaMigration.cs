@@ -18,8 +18,6 @@ public static class DocumentNumberSchemaMigration
             return;
         }
 
-        // Move every old value out of the final namespace first so unique indexes
-        // cannot conflict while GUID-based document numbers are being replaced.
         await db.Database.ExecuteSqlRawAsync("""
             UPDATE orders SET order_number = CONCAT('TMP-DH-', id);
             UPDATE invoices SET invoice_number = CONCAT('TMP-INV-', id);

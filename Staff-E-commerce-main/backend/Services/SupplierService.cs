@@ -72,7 +72,6 @@ namespace backend.Services
             }
             if (!string.IsNullOrWhiteSpace(region))
             {
-                // "none" lists suppliers that have not been classified yet; anything else must be a valid region.
                 var wanted = string.Equals(region.Trim(), SupplierRegion.Unclassified, StringComparison.OrdinalIgnoreCase)
                     ? null
                     : SupplierRegion.Normalize(region);

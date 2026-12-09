@@ -32,7 +32,6 @@ namespace backend.Models
         [StringLength(20)]
         public string OrderType { get; set; } = "pos";
 
-        // Use string to match DB ENUM; alternatively use enum + conversion
         [Column("status")]
         [StringLength(50)]
         public string Status { get; set; } = "pending";
@@ -81,7 +80,6 @@ namespace backend.Models
         [Column("updated_at")]
         public DateTime UpdatedAt { get; set; }
 
-        // Navigation
         [ForeignKey(nameof(CustomerId))]
         public virtual Customer? Customer { get; set; }
 

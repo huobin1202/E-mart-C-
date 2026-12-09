@@ -15,7 +15,6 @@ namespace backend.Controllers
             _orderItemService = orderItemService;
         }
 
-        // POST: api/OrderItem/create
         [HttpPost("create")]
         public async Task<IActionResult> CreateOrderItems([FromBody] List<OrderItem> items)
         {
@@ -34,7 +33,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET: api/OrderItem/by-order/{orderId}
         [HttpGet("by-order/{orderId}")]
         public async Task<IActionResult> GetItemsByOrder(int orderId)
         {
@@ -42,7 +40,6 @@ namespace backend.Controllers
             return Ok(items);
         }
 
-        // DELETE: api/OrderItem/by-order/{orderId}
         [HttpDelete("by-order/{orderId}")]
         public async Task<IActionResult> DeleteItemsByOrder(int orderId)
         {
@@ -54,7 +51,6 @@ namespace backend.Controllers
             catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
-                // GET: api/orderitems/by-order/5
         [HttpGet("byorder/{orderId}")]
         public async Task<IActionResult> GetByOrder(int orderId)
         {
@@ -62,6 +58,5 @@ namespace backend.Controllers
             return Ok(data);
         }
 
-        
-    }
+}
 }

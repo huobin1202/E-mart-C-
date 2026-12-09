@@ -5,168 +5,167 @@ using backend.DTO;
 
 namespace backend.Controllers
 {
-    [ApiController] // Đánh dấu lớp này là một API
-    [Route("api/[controller]")] // Đường dẫn gốc: /api/users
-    [Authorize] // Bắt buộc phải đăng nhập
-    public class UsersController : ControllerBase // Lớp "phục vụ" của Tài khoản người dùng
+    [ApiController]
+    [Route("api/[controller]")]
+    [Authorize]
+    public class UsersController : ControllerBase
     {
-        private readonly UserService _userService; // Biến giữ "bếp trưởng" Tài khoản
+        private readonly UserService _userService;
 
-        public UsersController(UserService userService) // Hàm khởi tạo: nhận UserService
+        public UsersController(UserService userService)
         {
-            _userService = userService; // Cất Service vào biến
+            _userService = userService;
         }
 
-        // GET api/users/paginated?page=1&pageSize=10
-        [HttpGet("paginated")] // GET /api/users/paginated = danh sách tài khoản có tìm, lọc, chia trang
-        public async Task<ActionResult> GetPaginated( // Hàm lấy danh sách tài khoản
-            [FromQuery] int page = 1, // Trang số mấy (mặc định 1)
-            [FromQuery] int pageSize = 10, // Mỗi trang bao nhiêu tài khoản (mặc định 10)
-            [FromQuery] string? role = null, // Lọc theo vai trò (admin, staff, customer...)
-            [FromQuery] bool? isActive = null, // Lọc theo trạng thái hoạt động / bị khóa
-            [FromQuery] string? search = null) // Từ khóa tìm kiếm
+        [HttpGet("paginated")]
+        public async Task<ActionResult> GetPaginated(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10,
+            [FromQuery] string? role = null,
+            [FromQuery] bool? isActive = null,
+            [FromQuery] string? search = null)
         {
-            if (page < 1) page = 1; // Trang nhỏ hơn 1 thì về trang 1
-            pageSize = Math.Clamp(pageSize, 1, 100); // Kẹp số dòng mỗi trang trong khoảng 1–100
+            if (page < 1) page = 1;
+            pageSize = Math.Clamp(pageSize, 1, 100);
 
-            var users = await _userService.GetPaginatedAsync(page, pageSize, role, isActive, search); // Nhờ Service lọc và chia trang
-            return Ok(users); // Trả 200 kèm danh sách
+            var users = await _userService.GetPaginatedAsync(page, pageSize, role, isActive, search);
+            return Ok(users);
         }
 
-        [HttpGet("getalluser")] // GET /api/users/getalluser = lấy tất cả tài khoản (không chia trang)
-        public async Task<ActionResult> GetAllUsers() // Hàm lấy tất cả tài khoản
+        [HttpGet("getalluser")]
+        public async Task<ActionResult> GetAllUsers()
         {
-            var users = await _userService.GetAllUsersAsync(); // Nhờ Service lấy hết
-            return Ok(users); // Trả 200
+            var users = await _userService.GetAllUsersAsync();
+            return Ok(users);
         }
 
-        [HttpGet("{id:int}")] // GET /api/users/{id} = xem chi tiết 1 tài khoản
-        public async Task<ActionResult> GetUserById(int id) // Hàm xem chi tiết tài khoản theo id
+        [HttpGet("{id:int}")]
+        public async Task<ActionResult> GetUserById(int id)
         {
-            var user = await _userService.GetUserByIdAsync(id); // Nhờ Service tìm tài khoản
-            if (user == null) // Không có...
-                return NotFound($"User with ID {id} not found"); // ...→ 404
+            var user = await _userService.GetUserByIdAsync(id);
+            if (user == null)
+                return NotFound($"User with ID {id} not found");
 
-            return Ok(user); // Có → 200 (dữ liệu không chứa mật khẩu)
+            return Ok(user);
         }
 
-        [HttpPost] // POST /api/users = thêm tài khoản mới
-        public async Task<ActionResult> CreateUser([FromBody] UserDTO? request) // Hàm thêm tài khoản; thông tin trong thân request
+        [HttpPost]
+        public async Task<ActionResult> CreateUser([FromBody] UserDTO? request)
         {
-            if (request == null) // Không gửi dữ liệu gì...
-                return BadRequest("Dữ liệu tạo tài khoản không được để trống."); // ...→ 400
+            if (request == null)
+                return BadRequest("Dữ liệu tạo tài khoản không được để trống.");
 
-            NormalizeUserDto(request); // Chuẩn hóa dữ liệu: cắt khoảng trắng, vai trò viết thường
-            ModelState.Clear(); // Xóa kết quả kiểm tra cũ để kiểm tra lại từ đầu
-            if (request.Role != "customer" && !request.EmployeeId.HasValue) // Tài khoản nội bộ (admin/staff) mà không gắn nhân viên...
-                return BadRequest("Tài khoản nội bộ (admin/staff) phải gắn với một hồ sơ nhân viên."); // ...→ 400
-            if (request.Role == "customer" && !request.CustomerId.HasValue) // Tài khoản khách hàng mà không gắn hồ sơ khách...
-                return BadRequest("CustomerId is required for a customer account."); // ...→ 400
-            if (request.Role == "admin" && request.CustomerId.HasValue) // Tài khoản admin mà lại gắn hồ sơ khách...
-                return BadRequest("Admin accounts cannot be linked to a customer profile."); // ...→ 400
+            NormalizeUserDto(request);
+            ModelState.Clear();
+            if (request.Role != "customer" && !request.EmployeeId.HasValue)
+                return BadRequest("Tài khoản nội bộ (admin/staff) phải gắn với một hồ sơ nhân viên.");
+            if (request.Role == "customer" && !request.CustomerId.HasValue)
+                return BadRequest("CustomerId is required for a customer account.");
+            if (request.Role == "admin" && request.CustomerId.HasValue)
+                return BadRequest("Admin accounts cannot be linked to a customer profile.");
 
-            if (string.IsNullOrWhiteSpace(request.Password)) // Thiếu mật khẩu...
+            if (string.IsNullOrWhiteSpace(request.Password))
             {
-                ModelState.AddModelError(nameof(UserDTO.Password), "Password is required."); // ...ghi nhận lỗi
+                ModelState.AddModelError(nameof(UserDTO.Password), "Password is required.");
             }
 
-            if (!TryValidateModel(request)) // Kiểm tra định dạng dữ liệu, có lỗi...
-                return ValidationProblem(ModelState); // ...→ 400
+            if (!TryValidateModel(request))
+                return ValidationProblem(ModelState);
 
-            if (await _userService.UserExistsUsernameAsync(request.Username)) // Tên đăng nhập đã có người dùng...
-                return Conflict("Tên đăng nhập đã tồn tại."); // ...→ 409
+            if (await _userService.UserExistsUsernameAsync(request.Username))
+                return Conflict("Tên đăng nhập đã tồn tại.");
 
-            if (!string.IsNullOrWhiteSpace(request.Email) && await _userService.UserExistsEmailAsync(request.Email)) // Có email mà email đã có người dùng...
-                return Conflict("Email đã được sử dụng."); // ...→ 409
+            if (!string.IsNullOrWhiteSpace(request.Email) && await _userService.UserExistsEmailAsync(request.Email))
+                return Conflict("Email đã được sử dụng.");
 
-            UserDTO? createdUser; // Biến chứa tài khoản sẽ tạo
-            try // Thử tạo; Service báo lỗi dữ liệu thì nhảy xuống catch
+            UserDTO? createdUser;
+            try
             {
-                createdUser = await _userService.CreateUserAsync(request); // Nhờ Service tạo tài khoản
+                createdUser = await _userService.CreateUserAsync(request);
             }
-            catch (ArgumentException ex) // Service báo dữ liệu không hợp lệ...
+            catch (ArgumentException ex)
             {
-                return BadRequest(ex.Message); // ...→ 400 kèm lý do
+                return BadRequest(ex.Message);
             }
-            if (createdUser == null) // Phòng hờ: không tạo được...
-                return StatusCode(500, "Unable to create user."); // ...→ 500 (lỗi server)
+            if (createdUser == null)
+                return StatusCode(500, "Unable to create user.");
 
-            return CreatedAtAction(nameof(GetUserById), new { id = createdUser.Id }, createdUser); // Thành công → 201 kèm tài khoản mới
+            return CreatedAtAction(nameof(GetUserById), new { id = createdUser.Id }, createdUser);
         }
 
-        [HttpPut("{id:int}")] // PUT /api/users/{id} = sửa tài khoản
-        public async Task<ActionResult> UpdateUser(int id, [FromBody] UserDTO? request) // Hàm sửa tài khoản
+        [HttpPut("{id:int}")]
+        public async Task<ActionResult> UpdateUser(int id, [FromBody] UserDTO? request)
         {
-            if (id <= 0) // Id không hợp lệ...
-                return BadRequest("User ID must be greater than 0."); // ...→ 400
-            if (request == null) // Không gửi dữ liệu...
-                return BadRequest("Dữ liệu cập nhật tài khoản không được để trống."); // ...→ 400
+            if (id <= 0)
+                return BadRequest("User ID must be greater than 0.");
+            if (request == null)
+                return BadRequest("Dữ liệu cập nhật tài khoản không được để trống.");
 
-            NormalizeUserDto(request); // Chuẩn hóa dữ liệu
-            ModelState.Clear(); // Xóa kết quả kiểm tra cũ
-            if (request.Role != "customer" && !request.EmployeeId.HasValue) // Tài khoản nội bộ phải gắn nhân viên...
-                return BadRequest("Tài khoản nội bộ (admin/staff) phải gắn với một hồ sơ nhân viên."); // ...thiếu → 400
-            if (request.Role == "customer" && !request.CustomerId.HasValue) // Tài khoản khách phải gắn hồ sơ khách...
-                return BadRequest("CustomerId is required for a customer account."); // ...thiếu → 400
-            if (request.Role == "admin" && request.CustomerId.HasValue) // Admin không được gắn hồ sơ khách...
-                return BadRequest("Admin accounts cannot be linked to a customer profile."); // ...→ 400
+            NormalizeUserDto(request);
+            ModelState.Clear();
+            if (request.Role != "customer" && !request.EmployeeId.HasValue)
+                return BadRequest("Tài khoản nội bộ (admin/staff) phải gắn với một hồ sơ nhân viên.");
+            if (request.Role == "customer" && !request.CustomerId.HasValue)
+                return BadRequest("CustomerId is required for a customer account.");
+            if (request.Role == "admin" && request.CustomerId.HasValue)
+                return BadRequest("Admin accounts cannot be linked to a customer profile.");
 
-            if (!TryValidateModel(request)) // Kiểm tra định dạng dữ liệu, có lỗi...
-                return ValidationProblem(ModelState); // ...→ 400
+            if (!TryValidateModel(request))
+                return ValidationProblem(ModelState);
 
-            if (await _userService.UserExistsUsernameAsync(request.Username, id)) // Tên đăng nhập trùng với tài khoản KHÁC (truyền id để bỏ qua chính nó)...
-                return Conflict("Tên đăng nhập đã tồn tại."); // ...→ 409
+            if (await _userService.UserExistsUsernameAsync(request.Username, id))
+                return Conflict("Tên đăng nhập đã tồn tại.");
 
-            if (!string.IsNullOrWhiteSpace(request.Email) && await _userService.UserExistsEmailAsync(request.Email, id)) // Email trùng với tài khoản KHÁC...
-                return Conflict("Email đã được sử dụng."); // ...→ 409
+            if (!string.IsNullOrWhiteSpace(request.Email) && await _userService.UserExistsEmailAsync(request.Email, id))
+                return Conflict("Email đã được sử dụng.");
 
-            UserDTO? updatedUser; // Biến chứa tài khoản sau khi sửa
-            try // Thử sửa; Service báo lỗi thì nhảy xuống catch
+            UserDTO? updatedUser;
+            try
             {
-                updatedUser = await _userService.UpdateUserAsync(id, request); // Nhờ Service sửa tài khoản
+                updatedUser = await _userService.UpdateUserAsync(id, request);
             }
-            catch (ArgumentException ex) // Service báo dữ liệu không hợp lệ...
+            catch (ArgumentException ex)
             {
-                return BadRequest(ex.Message); // ...→ 400 kèm lý do
+                return BadRequest(ex.Message);
             }
-            if (updatedUser == null) // Không có tài khoản này...
-                return NotFound($"User with ID {id} not found"); // ...→ 404
+            if (updatedUser == null)
+                return NotFound($"User with ID {id} not found");
 
-            return Ok(updatedUser); // Thành công → 200
+            return Ok(updatedUser);
         }
 
-        [HttpPatch("{id:int}/status")] // PATCH /api/users/{id}/status = khóa / mở khóa tài khoản
-        public async Task<ActionResult> UpdateStatus(int id, [FromQuery] bool isActive) // Hàm khóa/mở: isActive=true là mở, false là khóa
+        [HttpPatch("{id:int}/status")]
+        public async Task<ActionResult> UpdateStatus(int id, [FromQuery] bool isActive)
         {
-            if (id <= 0) // Id không hợp lệ...
-                return BadRequest("User ID must be greater than 0."); // ...→ 400
+            if (id <= 0)
+                return BadRequest("User ID must be greater than 0.");
 
-            var updatedUser = await _userService.UpdateStatusAsync(id, isActive); // Nhờ Service đổi trạng thái
-            if (updatedUser == null) // Không có tài khoản...
-                return NotFound($"User with ID {id} not found"); // ...→ 404
+            var updatedUser = await _userService.UpdateStatusAsync(id, isActive);
+            if (updatedUser == null)
+                return NotFound($"User with ID {id} not found");
 
-            return Ok(updatedUser); // Thành công → 200
+            return Ok(updatedUser);
         }
 
-        [HttpDelete("{id:int}")] // DELETE /api/users/{id} = xóa tài khoản
-        public async Task<ActionResult> DeleteUser(int id) // Hàm xóa tài khoản
+        [HttpDelete("{id:int}")]
+        public async Task<ActionResult> DeleteUser(int id)
         {
-            if (id <= 0) // Id không hợp lệ...
-                return BadRequest("User ID must be greater than 0."); // ...→ 400
+            if (id <= 0)
+                return BadRequest("User ID must be greater than 0.");
 
-            var deleted = await _userService.DeleteUserAsync(id); // Nhờ Service xóa (tài khoản đã có hoạt động thì Service báo lỗi → 409)
-            if (!deleted) // Không tìm thấy...
-                return NotFound($"User with ID {id} not found"); // ...→ 404
+            var deleted = await _userService.DeleteUserAsync(id);
+            if (!deleted)
+                return NotFound($"User with ID {id} not found");
 
-            return NoContent(); // Xóa xong → 204
+            return NoContent();
         }
 
-        private static void NormalizeUserDto(UserDTO request) // Hàm phụ: chuẩn hóa dữ liệu tài khoản gửi lên
+        private static void NormalizeUserDto(UserDTO request)
         {
-            request.Role = request.Role?.Trim().ToLowerInvariant() ?? "staff"; // Vai trò viết thường; không gửi thì mặc định là staff
-            request.Username = request.Username?.Trim() ?? string.Empty; // Cắt khoảng trắng thừa ở tên đăng nhập
-            request.Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim(); // Email trống thì coi như không có
-            request.FullName = string.IsNullOrWhiteSpace(request.FullName) // Họ tên trống thì coi như không có, có thì cắt khoảng trắng
+            request.Role = request.Role?.Trim().ToLowerInvariant() ?? "staff";
+            request.Username = request.Username?.Trim() ?? string.Empty;
+            request.Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim();
+            request.FullName = string.IsNullOrWhiteSpace(request.FullName)
                 ? null
                 : request.FullName.Trim();
         }

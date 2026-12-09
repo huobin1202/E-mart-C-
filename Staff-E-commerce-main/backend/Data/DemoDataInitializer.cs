@@ -4,14 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace backend.Data;
 
-/// <summary>
-/// Chế độ Development: tự chuẩn bị dữ liệu mẫu để mỗi máy trong nhóm chỉ cần pull rồi chạy backend.
-/// Mỗi máy vẫn dùng database riêng; chỉ dữ liệu mẫu giống nhau.
-/// 1. Database trống: nạp bộ dữ liệu mẫu ban đầu (như setup-db.ps1 -SeedDemoData).
-/// 2. Sửa dữ liệu mẫu cũ bị lệch (scripts/demo-data-repair.sql) — lần sau không còn gì để sửa.
-/// 3. Rải dữ liệu thống kê theo quý/năm (scripts/seed-statistics.sql) — một lần cho mỗi database.
-/// Dữ liệu tự tạo khi kiểm thử được giữ nguyên. Tắt bằng cấu hình "DemoData:AutoSeed": false.
-/// </summary>
 public static class DemoDataInitializer
 {
     private const string DemoFlagOn = "EXEC sys.sp_set_session_context @key=N'emart_seed_demo', @value=1;";
@@ -20,7 +12,6 @@ public static class DemoDataInitializer
     public static bool IsEnabled(IHostEnvironment environment, IConfiguration configuration) =>
         environment.IsDevelopment() && configuration.GetValue("DemoData:AutoSeed", true);
 
-    /// <summary>Chạy trước khi khởi tạo schema thông thường, để các bước nâng cấp xử lý cả dữ liệu mẫu.</summary>
     public static async Task SeedEmptyDatabaseAsync(IServiceProvider services, ILogger logger)
     {
         var connectionString = GetConnectionString(services);
@@ -45,7 +36,6 @@ public static class DemoDataInitializer
         }
     }
 
-    /// <summary>Chạy sau khi khởi tạo schema: sửa dữ liệu mẫu lệch và rải dữ liệu thống kê.</summary>
     public static async Task RepairAndSeedStatisticsAsync(IServiceProvider services, ILogger logger)
     {
         await using var connection = await OpenAsync(GetConnectionString(services), logger);
@@ -72,7 +62,6 @@ public static class DemoDataInitializer
 
     private static async Task<SqlConnection> OpenAsync(string connectionString, ILogger logger)
     {
-        // Không dùng MARS: script mở giao dịch ở lô đầu và kết thúc ở lô cuối, giống setup-db.ps1.
         var builder = new SqlConnectionStringBuilder(connectionString) { MultipleActiveResultSets = false };
         var connection = new SqlConnection(builder.ConnectionString);
         connection.InfoMessage += (_, e) =>

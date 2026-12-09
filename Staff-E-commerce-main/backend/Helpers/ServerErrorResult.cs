@@ -2,10 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Helpers
 {
-    /// <summary>
-    /// Unexpected errors are written to the server log; the client only gets a generic message and a trace id,
-    /// never exception text (SQL, file paths, stack details).
-    /// </summary>
     public static class ServerErrorResult
     {
         public static ObjectResult ServerError(this ControllerBase controller, Exception exception)

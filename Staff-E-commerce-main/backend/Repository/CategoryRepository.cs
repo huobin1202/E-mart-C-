@@ -42,7 +42,6 @@ namespace backend.Repository
             return category;
         }
 
-        // The unique index is on slug, so "Đồ Uống" and "đồ uống " are the same category even though the names differ.
         public async Task<bool> ExistsBySlugAsync(string slug, int? excludeId = null) =>
             await _context.Categories.AnyAsync(c => c.Slug == slug && (!excludeId.HasValue || c.Id != excludeId.Value));
 
@@ -55,9 +54,7 @@ namespace backend.Repository
             return await q.AnyAsync();
         }
 
-
-        // Kiểm tra tồn tại theo Id
-        public async Task<bool> ExistsAsync(int id)
+public async Task<bool> ExistsAsync(int id)
         {
             return await _context.Categories.AnyAsync(c => c.Id == id);
         }

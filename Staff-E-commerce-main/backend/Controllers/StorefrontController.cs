@@ -46,10 +46,6 @@ public sealed class StorefrontController(
         return Ok(await vouchers.WalletAsync(customerId));
     }
 
-    /// <summary>
-    /// Shows one voucher by its exact code (this is the only way an Only-code voucher becomes visible).
-    /// Ten unknown codes in ten minutes lock the lookup briefly so codes cannot be guessed.
-    /// </summary>
     [HttpGet("vouchers/lookup")]
     [Authorize(Roles = "customer")]
     public async Task<IActionResult> LookupVoucher([FromQuery] string? code)

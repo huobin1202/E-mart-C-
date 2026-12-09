@@ -13,7 +13,6 @@ namespace backend.Services
             _orderItemRepository = orderItemRepository;
         }
 
-        // Lưu list OrderItem
         public async Task<bool> SaveOrderItemsAsync(List<OrderItem> items)
         {
             if (items == null || !items.Any())
@@ -22,8 +21,6 @@ namespace backend.Services
             if (await _orderItemRepository.ContainsLockedPosOrderAsync(ids))
                 throw new ArgumentException("Không sửa dòng hàng của đơn POS đã chốt giỏ.");
 
-            // Do not rely on the caller to provide a value compatible with the
-            // legacy SQL Server DATETIME column.
             var now = DateTime.UtcNow;
             foreach (var item in items)
             {
@@ -35,13 +32,11 @@ namespace backend.Services
             return true;
         }
 
-        // Lấy theo OrderId
         public async Task<List<OrderItem>> GetByOrderIdAsync(int orderId)
         {
             return await _orderItemRepository.GetByOrderIdAsync(orderId);
         }
 
-        // Xóa theo OrderId
         public async Task DeleteByOrderIdAsync(int orderId)
         {
             if (await _orderItemRepository.IsLockedPosOrderAsync(orderId))

@@ -207,7 +207,7 @@ public sealed class StorefrontCheckoutService(
                 }
                 foreach (var promotion in usedPromotions.Values)
                 {
-                    if (promotion.Type == "voucher") continue; // Reserved now; consumed only after completion.
+                    if (promotion.Type == "voucher") continue;
                     promotion.UsedCount++;
                     repository.AddPromotionRedemption(new PromotionRedemption
                     {

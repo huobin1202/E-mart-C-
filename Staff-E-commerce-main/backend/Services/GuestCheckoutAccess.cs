@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.DataProtection;
 
 namespace backend.Services;
 
-// Guest checkout is a capability, never an identity derived from a phone number.
 public sealed class GuestCheckoutAccess(IDataProtectionProvider protection)
 {
     private IDataProtector Session => protection.CreateProtector("Emart.GuestCheckout.Session.v1");

@@ -21,7 +21,6 @@ namespace backend.Services
 
         #region CRUD & Danh sách khuyến mãi
 
-        // Get all promotions
         public async Task<List<PromotionDTO>> GetAllPromotionsAsync()
         {
             var (promotions, _) = await _cache.GetOrCreateAsync(async () =>
@@ -32,7 +31,6 @@ namespace backend.Services
             return promotions.ToList();
         }
 
-        // Get paginated promotions with search and filter
         public async Task<PaginationResult<PromotionDTO>> GetPaginatedPromotionsAsync(
             int page, 
             int pageSize, 
@@ -79,7 +77,6 @@ namespace backend.Services
             };
         }
 
-        // Get promotion by ID
         public async Task<PromotionDTO?> GetPromotionByIdAsync(int id)
         {
             if (id <= 0) throw new ArgumentException("ID must be greater than 0", nameof(id));
@@ -87,7 +84,6 @@ namespace backend.Services
             return promotion != null ? MapToDTO(promotion) : null;
         }
 
-        // Get promotion by code
         public async Task<PromotionDTO?> GetPromotionByCodeAsync(string code)
         {
             if (string.IsNullOrWhiteSpace(code)) throw new ArgumentException("Code is required", nameof(code));
@@ -95,12 +91,10 @@ namespace backend.Services
             return promotion != null ? MapToDTO(promotion) : null;
         }
 
-        // Create promotion
         public async Task<PromotionDTO> CreatePromotionAsync(PromotionDTO request)
         {
             var promotion = BuildPromotion(request);
             promotion.Code = $"PROMO-{Guid.NewGuid():N}".ToUpperInvariant();
-            // Validation
             if (string.IsNullOrWhiteSpace(promotion.Name))
                 throw new ArgumentException("Vui lòng nhập tên khuyến mãi.", nameof(promotion.Name));
             if (promotion.Type == "voucher" && string.IsNullOrWhiteSpace(promotion.VoucherDetails?.VoucherCode))
@@ -145,7 +139,6 @@ namespace backend.Services
             return MapToDTO(created);
         }
 
-        // Update promotion
         public async Task<PromotionDTO> UpdatePromotionAsync(int id, PromotionDTO request)
         {
             var promotion = BuildPromotion(request);
@@ -154,7 +147,6 @@ namespace backend.Services
             if (existing == null)
                 throw new ArgumentException("Promotion not found", nameof(promotion.Id));
 
-            // Validation
             if (promotion.Value <= 0)
                 throw new ArgumentException("Mức giảm phải lớn hơn 0.", nameof(promotion.Value));
             if (promotion.UsageLimit is <= 0)
@@ -178,8 +170,7 @@ namespace backend.Services
             if (promotion.StartDate.HasValue && promotion.EndDate.HasValue && promotion.StartDate > promotion.EndDate)
                 throw new ArgumentException("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.");
 
-            // Check if changing code conflicts with another promotion
-            promotion.Code = existing.Code; // Internal identifier; customer-facing codes belong to vouchers only.
+            promotion.Code = existing.Code;
             if (promotion.Type == "voucher")
             {
                 promotion.VoucherDetails!.VoucherCode = promotion.VoucherDetails.VoucherCode.Trim().ToUpperInvariant();
@@ -250,12 +241,9 @@ namespace backend.Services
             return promotion;
         }
 
-        // Delete promotion
         public async Task<bool> DeletePromotionAsync(int id)
         {
             if (id <= 0) throw new ArgumentException("ID must be greater than 0", nameof(id));
-            // An order still waiting for the store keeps its discount; deleting the promotion would leave it
-            // pointing at a hidden promotion (the admin then sees "-" instead of the code).
             var openOrders = await _promotionRepository.CountOpenOrdersUsingAsync(id);
             if (openOrders > 0)
                 throw new ArgumentException($"Không thể xóa: khuyến mãi đang được áp dụng cho {openOrders} đơn hàng chưa hoàn tất. Hãy tắt khuyến mãi hoặc xử lý xong các đơn đó trước.");
@@ -264,7 +252,6 @@ namespace backend.Services
             return deleted;
         }
 
-        // Toggle active status
         public async Task<bool> ToggleActiveAsync(int id)
         {
             var promotion = await _promotionRepository.GetByIdAsync(id);
@@ -292,7 +279,6 @@ namespace backend.Services
 
         #region Kiểm tra hợp lệ & Tính giảm giá
 
-        // Validate promotion
         public async Task<ValidatePromotionResult> ValidatePromotionAsync(string code, decimal orderAmount)
         {
             var promotion = await _promotionRepository.GetByCodeAsync(code);
@@ -337,7 +323,6 @@ namespace backend.Services
                 };
             }
 
-            // Sử dụng DateTimeHelper để so sánh theo ngày VN
             if (DateTimeHelper.IsScheduled(promotion.StartDate))
             {
                 return new ValidatePromotionResult
@@ -390,8 +375,7 @@ namespace backend.Services
             };
         }
 
-
-        private decimal CalculateDiscount(Promotion promotion, decimal orderAmount)
+private decimal CalculateDiscount(Promotion promotion, decimal orderAmount)
         {
             decimal discount = 0;
 
@@ -399,13 +383,12 @@ namespace backend.Services
             {
                 discount = orderAmount * (promotion.Value / 100);
 
-                // Áp dụng giới hạn giảm tối đa nếu có
                 if (promotion.MaxDiscount.HasValue && discount > promotion.MaxDiscount.Value)
                 {
                     discount = promotion.MaxDiscount.Value;
                 }
             }
-            else // fixed
+            else
             {
                 discount = Math.Min(promotion.Value, orderAmount);
             }
@@ -413,15 +396,12 @@ namespace backend.Services
             return discount;
         }
 
-        // Apply promotion to order
         public async Task<bool> ApplyPromotionByIdsAsync(int promotionId, int orderId, int? customerId)
         {
             return await ApplyPromotionRedemptionAsync(promotionId, orderId, customerId);
         }
 
-
-        // Get active promotions
-        public async Task<List<PromotionDTO>> GetActivePromotionsAsync()
+public async Task<List<PromotionDTO>> GetActivePromotionsAsync()
         {
             var promotions = await _promotionRepository.GetActivePromotionsAsync();
             return promotions.Select(MapToDTO).ToList();
@@ -431,7 +411,6 @@ namespace backend.Services
 
         #region Thống kê, Lịch sử & Áp dụng vào đơn hàng
 
-        // Get redemption history
         public async Task<List<PromotionRedemptionDTO>> GetRedemptionHistoryAsync(int promotionId)
         {
             var redemptions = await _promotionRepository.GetRedemptionsAsync(promotionId);
@@ -450,9 +429,7 @@ namespace backend.Services
             }).ToList();
         }
 
-
-        // Get overview stats
-        public async Task<object> GetOverviewStatsAsync()
+public async Task<object> GetOverviewStatsAsync()
         {
             var allPromotions = await _promotionRepository.GetAllAsync();
             var vnToday = DateTimeHelper.VietnamToday;
@@ -478,7 +455,6 @@ namespace backend.Services
             };
         }
 
-        // Get promotion stats
         public async Task<PromotionStatsDTO> GetPromotionStatsAsync(int promotionId)
         {
             var promotion = await _promotionRepository.GetByIdAsync(promotionId);
@@ -505,15 +481,12 @@ namespace backend.Services
             };
         }
 
-        // A voucher whose claim limit is used up can no longer be handed out, so it is not counted as running.
         private static bool IsClaimExhausted(PromotionDTO item) =>
             item.Type == "voucher" && item.ClaimLimit.HasValue && item.ClaimedCount >= item.ClaimLimit.Value;
 
-        // The stored status stays "active" after the end date; report the effective status instead.
         private static string EffectiveStatus(Promotion p) =>
             p.Status == "active" && p.EndDate.HasValue && p.EndDate.Value.Date < DateTimeHelper.VietnamToday ? "expired" : p.Status;
 
-        // Map Promotion to PromotionDTO
         public static PromotionDTO MapToDTO(Promotion p)
         {
             return new PromotionDTO
@@ -546,9 +519,7 @@ namespace backend.Services
             };
         }
 
-
-
-        public async Task<bool> ApplyPromotionToOrderAsync(int orderId)
+public async Task<bool> ApplyPromotionToOrderAsync(int orderId)
         {
             var order = await _promotionRepository.GetOrderByIdAsync(orderId);
             if (order is null) return false;
@@ -564,7 +535,6 @@ namespace backend.Services
             await _wallet.LockAsync();
             var order = await _promotionRepository.GetOrderForUpdateAsync(orderId);
             if (order == null) return false;
-            // A cancelled or refunded order already released its promotion; applying again would burn a slot.
             if (order.Status is "cancelled" or "refunded")
                 throw new InvalidOperationException("Đơn hàng đã hủy hoặc hoàn tiền, không thể áp dụng khuyến mãi.");
 

@@ -32,23 +32,20 @@ namespace backend.Repository
                 .ToListAsync();
         }
 
-
-
-        // Lấy theo id (include liên quan)
-        public async Task<Product?> GetByIdAsync(int id)
+public async Task<Product?> GetByIdAsync(int id)
         {
             return await _context.Products
                 .Include(p => p.Category)
                 .Include(p => p.Supplier)
                 .Include(p => p.Unit)
-                .Include(p => p.OrderItems) // nếu cần thống kê
+                .Include(p => p.OrderItems)
                 .FirstOrDefaultAsync(p => p.Id == id);
         }
 
         public async Task<Product?> GetByIdForUpdateAsync(int id)
         {
             return await _context.Products
-                .AsNoTracking() // tránh tracking conflict
+                .AsNoTracking()
                 .Select(p => new Product
                 {
                     Id = p.Id,
@@ -58,7 +55,6 @@ namespace backend.Repository
                 .FirstOrDefaultAsync(p => p.Id == id);
         }
 
-        // Lấy theo SKU (dùng cho import)
         public async Task<Product?> GetBySkuAsync(string? sku)
         {
             if (string.IsNullOrWhiteSpace(sku))
@@ -68,16 +64,12 @@ namespace backend.Repository
                 .FirstOrDefaultAsync(p => p.Sku == sku);
         }
 
-
-
-        public async Task<Product> CreateAsync(Product product, int? userId = null)
+public async Task<Product> CreateAsync(Product product, int? userId = null)
         {
-            // đảm bảo timestamp nếu cần
             product.CreatedAt = DateTime.UtcNow;
             product.UpdatedAt = DateTime.UtcNow;
 
             _context.Products.Add(product);
-            // Opening stock is recorded in the same save so stock never exists without a history row.
             if (product.StockQuantity > 0)
                 _context.InventoryAdjustments.Add(new InventoryAdjustment
                 {
@@ -95,7 +87,6 @@ namespace backend.Repository
         {
             product.UpdatedAt = DateTime.UtcNow;
             _context.Products.Update(product);
-            // Stock is owned by sales/purchase/adjustment flows; never overwrite it from a product edit.
             _context.Entry(product).Property(p => p.StockQuantity).IsModified = false;
             await _context.SaveChangesAsync();
             return product;
@@ -103,7 +94,6 @@ namespace backend.Repository
 
         public Task<bool> DeleteAsync(int id) => SetActiveAsync(id, false);
 
-        /// <summary>Sets the sale status explicitly, so repeating a hide never re-activates the product.</summary>
         public async Task<bool> SetActiveAsync(int id, bool isActive)
         {
             var product = await _context.Products.FindAsync(id);
@@ -118,19 +108,13 @@ namespace backend.Repository
             return true;
         }
 
-
-        public async Task<bool> ExistsBySkuAsync(string sku, int? excludeId = null)
+public async Task<bool> ExistsBySkuAsync(string sku, int? excludeId = null)
         {
             var q = _context.Products.AsQueryable().Where(p => p.Sku == sku);
             if (excludeId.HasValue) q = q.Where(p => p.Id != excludeId.Value);
             return await q.AnyAsync();
         }
 
-        /// <summary>
-        /// Returns each product's best active, product-specific discount. This is
-        /// deliberately calculated rather than stored on Product: promotions own
-        /// discount rules and can start, end, or reach their usage limit at any time.
-        /// </summary>
         public async Task<Dictionary<int, (decimal Amount, string Name)>> GetActiveProductDiscountsAsync(
             IEnumerable<ProductDTO> products)
         {

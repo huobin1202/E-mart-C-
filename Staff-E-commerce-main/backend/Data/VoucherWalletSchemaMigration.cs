@@ -38,7 +38,6 @@ public static class VoucherWalletSchemaMigration
                 CREATE INDEX ix_customer_vouchers_order ON customer_vouchers(order_id);
             END;
             """);
-        // Run once: retain prior ownership/use without inventing claims for every customer.
         await db.Database.ExecuteSqlRawAsync("""
             IF NOT EXISTS (SELECT 1 FROM authorization_migrations WHERE name = 'voucher-wallet-v1')
             BEGIN

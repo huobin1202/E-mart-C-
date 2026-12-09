@@ -52,12 +52,6 @@ public sealed class StorefrontService(
 
     #region Danh mục & Sản phẩm cửa hàng
 
-    /// <summary>
-    /// The whole storefront catalogue is built once and kept in RAM. List, page, flash sale, detail and the app's
-    /// search all reuse this one list instead of querying SQL per request. Any write request (new product, order,
-    /// stock adjustment, payment...) clears it through ReadCacheInvalidationFilter, so stock and new products show
-    /// up on the next read; the short TTL covers promotions that start or end by the clock.
-    /// </summary>
     private async Task<IReadOnlyList<StorefrontProductDTO>> GetCatalogAsync()
     {
         var (items, _) = await productCache.GetOrCreateAsync(async () =>
@@ -67,7 +61,6 @@ public sealed class StorefrontService(
             foreach (var product in products) product.SoldCount = sold.GetValueOrDefault(product.Id);
             foreach (var product in products.Where(p => p.SoldCount > 0).OrderByDescending(p => p.SoldCount).Take(10))
                 product.IsBestSeller = true;
-            // In-stock items first; out-of-stock items stay visible with a "Hết hàng" label.
             return products.OrderBy(product => product.StockQuantity > 0 ? 0 : 1).ToList();
         }, CatalogTtl);
         return items;

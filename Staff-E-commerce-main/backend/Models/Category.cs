@@ -35,7 +35,6 @@ namespace backend.Models
         [Column("updated_at")]
         public DateTime UpdatedAt { get; set; }
 
-        // Navigation: 1 Category -> N Products
         public virtual ICollection<Product> Products { get; set; } = new List<Product>();
     }
 }

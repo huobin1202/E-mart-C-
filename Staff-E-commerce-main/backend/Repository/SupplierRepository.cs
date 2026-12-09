@@ -40,9 +40,7 @@ namespace backend.Repository
                     IsActive = s.IsActive,
                     CreatedAt = s.CreatedAt,
                     UpdatedAt = s.UpdatedAt,
-                    // Đếm toàn bộ SKU gắn với nhà cung cấp, kể cả sản phẩm đang ngừng bán.
                     ProductCount = _context.Products.Count(p => p.SupplierId == s.Id),
-                    // Chi tiết phiếu nhập là nguồn chuẩn; dữ liệu cũ có thể lệch total_amount ở phần đầu phiếu.
                     TotalImportedValue = _context.PurchaseOrderDetails
                         .Where(item => item.PurchaseOrder != null &&
                                        item.PurchaseOrder.SupplierId == s.Id &&

@@ -5,23 +5,18 @@ namespace backend.Helpers
     {
         private const int VietnamUtcOffset = 7;
 
-      
-        public static DateTime UtcNow => DateTime.UtcNow;
+public static DateTime UtcNow => DateTime.UtcNow;
 
-        
-        public static DateTime VietnamNow => DateTime.UtcNow.AddHours(VietnamUtcOffset);
+public static DateTime VietnamNow => DateTime.UtcNow.AddHours(VietnamUtcOffset);
 
-      
-        public static DateTime VietnamToday => VietnamNow.Date;
+public static DateTime VietnamToday => VietnamNow.Date;
 
-     
-        public static DateTime ToVietnamTime(DateTime utcDateTime)
+public static DateTime ToVietnamTime(DateTime utcDateTime)
         {
             return utcDateTime.AddHours(VietnamUtcOffset);
         }
 
-       
-        public static DateTime? ToVietnamTime(DateTime? utcDateTime)
+public static DateTime? ToVietnamTime(DateTime? utcDateTime)
         {
             return utcDateTime?.AddHours(VietnamUtcOffset);
         }
@@ -31,8 +26,7 @@ namespace backend.Helpers
             return vietnamDateTime.AddHours(-VietnamUtcOffset);
         }
 
-       
-        public static DateTime? ToUtc(DateTime? vietnamDateTime)
+public static DateTime? ToUtc(DateTime? vietnamDateTime)
         {
             return vietnamDateTime?.AddHours(-VietnamUtcOffset);
         }
@@ -43,14 +37,12 @@ namespace backend.Helpers
             return ToVietnamTime(utcDateTime.Value).ToString(format);
         }
 
-      
-        public static string FormatVietnamDateTime(DateTime? utcDateTime)
+public static string FormatVietnamDateTime(DateTime? utcDateTime)
         {
             return FormatVietnam(utcDateTime, "dd/MM/yyyy HH:mm");
         }
 
-      
-        public static bool IsExpired(DateTime? utcEndDate)
+public static bool IsExpired(DateTime? utcEndDate)
         {
             if (!utcEndDate.HasValue) return false;
             return ToVietnamTime(utcEndDate.Value).Date < VietnamToday;

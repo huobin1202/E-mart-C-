@@ -2,9 +2,6 @@ using System.Diagnostics;
 
 namespace backend.Services;
 
-/// <summary>
-/// Lightweight telemetry for BUS data operations. It never changes the API response.
-/// </summary>
 public static class BusPerformance
 {
     public static async Task<T> MeasureAsync<T>(

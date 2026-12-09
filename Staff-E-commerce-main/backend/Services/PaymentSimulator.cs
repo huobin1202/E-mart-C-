@@ -4,12 +4,6 @@ using backend.DTO;
 
 namespace backend.Services;
 
-/// <summary>
-/// Simulated payment gateway for the coursework demo. In "Simulated" mode (the default) no real
-/// MoMo or bank call is made: a local page lets the tester choose success or failure, and the result
-/// is delivered through the same signed callback / confirmation code that a real gateway would use.
-/// Set Payments:Mode = "Live" (with real Momo keys) to talk to the MoMo sandbox instead.
-/// </summary>
 public sealed class PaymentSimulator(IConfiguration configuration, IHttpContextAccessor httpContextAccessor)
 {
     private const string SimulatedPartnerCode = "MOMO-SIMULATOR";
@@ -25,7 +19,6 @@ public sealed class PaymentSimulator(IConfiguration configuration, IHttpContextA
     public bool MomoAvailable => Enabled ||
         !string.IsNullOrWhiteSpace(configuration["Momo:Endpoint"]) && !string.IsNullOrWhiteSpace(configuration["Momo:SecretKey"]);
 
-    /// <summary>Origin the caller used to reach the API, so phones on the LAN or a tunnel can open the page.</summary>
     public string PublicOrigin
     {
         get
@@ -42,7 +35,6 @@ public sealed class PaymentSimulator(IConfiguration configuration, IHttpContextA
     public string BankPageUrl(int orderId) =>
         $"{PublicOrigin}/api/payment/simulator/bank/{orderId}/{BankToken(orderId)}";
 
-    /// <summary>Unguessable per-order token so only the person holding the order's link can simulate its transfer.</summary>
     public string BankToken(int orderId)
     {
         var key = Encoding.UTF8.GetBytes(configuration["Jwt:Key"] ?? SimulatedSecretKey);
@@ -57,7 +49,6 @@ public sealed class PaymentSimulator(IConfiguration configuration, IHttpContextA
         return expected.Length == actual.Length && CryptographicOperations.FixedTimeEquals(expected, actual);
     }
 
-    /// <summary>Builds the IPN body MoMo would post, signed exactly like the real gateway.</summary>
     public MomoIpnCallbackDTO BuildMomoCallback(string attemptReference, long amount, bool success)
     {
         var callback = new MomoIpnCallbackDTO

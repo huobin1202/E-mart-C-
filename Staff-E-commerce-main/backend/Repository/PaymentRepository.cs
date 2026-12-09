@@ -15,8 +15,6 @@ namespace backend.Repository
             _context = context;
         }
 
-        // Các phương thức liên quan sẽ được triển khai ở đây.
-        // 1. Thêm bản ghi payment mới vào cơ sở dữ liệu
         public async Task<Payment> AddPaymentAsync(Payment payment)
         {
             _context.Payments.Add(payment);
@@ -24,15 +22,13 @@ namespace backend.Repository
             return payment;
         }
 
-        // 2. Lấy payment theo Id đơn hàng (OrderId)
         public async Task<Payment?> GetByOrderIdAsync(int orderId)
         {
             return await _context.Payments
                 .FirstOrDefaultAsync(p => p.OrderId == orderId);
         }
 
-
-        public async Task<Payment?> GetByOrderIdAsyncVer2(int orderId)
+public async Task<Payment?> GetByOrderIdAsyncVer2(int orderId)
         {
             return await _context.Payments
                 .FirstOrDefaultAsync(p => p.OrderId == orderId);
@@ -79,6 +75,5 @@ namespace backend.Repository
                 .ExecuteUpdateAsync(update => update.SetProperty(p => p.Status, "failed"));
         }
 
-    
-    }
+}
 }

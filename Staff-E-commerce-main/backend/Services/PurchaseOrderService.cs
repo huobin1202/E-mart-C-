@@ -31,8 +31,6 @@ public class PurchaseOrderService
         var (itemsFromCache, _) = await _cache.GetOrCreateAsync(
             () => _repository.GetAllForCacheAsync(), CacheTtl);
         IReadOnlyList<PurchaseOrderListDTO> cachedItems = itemsFromCache;
-        // Phiếu nhập hợp lệ luôn có ít nhất một dòng với quantity > 0.
-        // Giá trị 0 cho biết cache được tạo bởi DTO cũ hoặc đã không còn đồng bộ.
         if (cachedItems.Any(item => item.TotalQuantity <= 0))
         {
             var refreshedItems = await _repository.GetAllForCacheAsync();
@@ -88,7 +86,6 @@ public class PurchaseOrderService
         var productIds = request.Items.Select(item => item.ProductId).ToList();
         if (await _repository.CountActiveProductsAsync(productIds) != productIds.Count)
             throw new ArgumentException("Có sản phẩm không tồn tại hoặc đã ngừng kinh doanh.");
-        // Nhập giá cao hơn hoặc bằng giá bán là bán lỗ chắc chắn (thường do gõ nhầm, vd. 50.000đ cho lon 15.000đ).
         var products = await _repository.GetProductsForUpdateAsync(productIds);
         var overpriced = request.Items.FirstOrDefault(item => products[item.ProductId].Price > 0 && item.ImportPrice >= products[item.ProductId].Price);
         if (overpriced != null)
@@ -129,7 +126,6 @@ public class PurchaseOrderService
         {
             if (!products.TryGetValue(detail.ProductId, out var product))
                 throw new InvalidOperationException($"Không tìm thấy sản phẩm ID {detail.ProductId}.");
-            // Giá vốn bình quân gia quyền: (tồn cũ × giá vốn cũ + số nhập × giá nhập) / tồn mới.
             var oldStock = Math.Max(0, product.StockQuantity);
             var oldCost = product.Cost is > 0 ? product.Cost.Value : detail.ImportPrice;
             product.Cost = decimal.Round((oldStock * oldCost + detail.Quantity * detail.ImportPrice) / (oldStock + detail.Quantity), 2, MidpointRounding.AwayFromZero);

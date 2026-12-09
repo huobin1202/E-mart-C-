@@ -20,10 +20,7 @@ namespace backend.Controllers
 
         #region Tra cứu & Tìm kiếm sản phẩm
 
-        // GET api/products/paginated
-        // GET api/products/paginated - ENDPOINT CHÍNH
-
-        [HttpGet("paginated")]
+[HttpGet("paginated")]
         public async Task<ActionResult<PaginationResult<ProductDTO>>> GetPaginatedProducts(
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 12,
@@ -39,13 +36,7 @@ namespace backend.Controllers
             if (page < 1) page = 1;
             if (pageSize < 1 || pageSize > 100) pageSize = 12;
 
-            // var userId = User.FindFirst("uid")?.Value;
-            // Console.WriteLine($"🔍 User ID from claims: {userId}");
-
-            // if (string.IsNullOrEmpty(userId))
-            //     return BadRequest("User ID not found in token");
-
-            var result = await _productService.GetPaginatedProductsAsync(
+var result = await _productService.GetPaginatedProductsAsync(
                 page, pageSize, search, categoryId, supplierId, minPrice, maxPrice, sortBy, status, stockStatus);
             return Ok(result);
         }
@@ -65,10 +56,7 @@ namespace backend.Controllers
             }
         }
 
-
-
-        // GET api/products/{id}
-        [HttpGet("{id}")]
+[HttpGet("{id}")]
         public async Task<ActionResult<ProductDTO>> GetProduct(int id)
         {
             try
@@ -89,7 +77,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/products/barcode/{code}
         [HttpGet("barcode/{code}")]
         public async Task<ActionResult<ProductDTO>> GetProductByBarcode(string code)
         {
@@ -111,8 +98,6 @@ namespace backend.Controllers
 
         #region Tạo, cập nhật & Trạng thái sản phẩm
 
-        // POST api/products
-        // Accept ProductDTO in body and map to Product entity before creating
         [HttpPost]
         public async Task<ActionResult<ProductDTO>> CreateProduct([FromBody] ProductDTO productDto)
         {
@@ -124,12 +109,10 @@ namespace backend.Controllers
 
             try
             {
-                // Map DTO -> Entity (only required fields)
                 var product = new Product
                 {
                     ProductName = productDto.ProductName,
                     Sku = productDto.Sku,
-                    // Barcode = productDto.Barcode,
                     CategoryId = productDto.CategoryId,
                     SupplierId = productDto.SupplierId,
                     Price = productDto.Price,
@@ -148,7 +131,7 @@ namespace backend.Controllers
             }
             catch (ValidationException vex)
             {
-                return BadRequest(new { errors = vex.Errors }); // trả map field -> messages
+                return BadRequest(new { errors = vex.Errors });
             }
             catch (ArgumentException ex)
             {
@@ -161,7 +144,6 @@ namespace backend.Controllers
         {
             try
             {
-                // StockQuantity in the body is ignored: stock changes only through inventory adjustments.
                 var product = new Product
                 {
                     Id = id,
@@ -192,7 +174,6 @@ namespace backend.Controllers
             }
         }
 
-        /// <summary>Ngừng bán sản phẩm. Gọi lặp lại vẫn giữ trạng thái ngừng bán.</summary>
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteProduct(int id)
         {
@@ -207,7 +188,6 @@ namespace backend.Controllers
             }
         }
 
-        /// <summary>Đặt trạng thái bán rõ ràng: isActive=true để bán lại, false để ngừng bán.</summary>
         [HttpPatch("{id:int}/status")]
         public async Task<IActionResult> SetProductStatus(int id, [FromQuery] bool isActive)
         {
@@ -228,10 +208,6 @@ namespace backend.Controllers
 
         #region Hình ảnh sản phẩm
 
-        /// <summary>
-        /// Uploads a new image and returns its URL. The current product image is left untouched until the product
-        /// is saved with the new URL, so a failed or cancelled save never leaves the product with a broken image.
-        /// </summary>
         [HttpPost("upload-image")]
         public async Task<IActionResult> UploadImage([FromForm] IFormFile image, [FromQuery] int? productId)
         {
@@ -243,14 +219,11 @@ namespace backend.Controllers
 
         private int? CurrentUserId() => int.TryParse(User.FindFirst("uid")?.Value, out var id) ? id : null;
 
-
-        #endregion
+#endregion
 
         #region Sản phẩm khả dụng & Tìm kiếm nhanh
 
-        // ĐỪNG XÓA LÀM ƠN = lẤY DANH SÁCH SẢN PHẨM CÒN HÀNG TRONG CỬA HÀNG
-
-        [HttpGet("available")]
+[HttpGet("available")]
         public async Task<ActionResult<PaginationResult<ProductDTO>>> GetAvailableProducts(
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20
@@ -258,29 +231,23 @@ namespace backend.Controllers
         {
             try
             {
-                // Validate page & pageSize
                 if (page < 1) page = 1;
                 if (pageSize < 1 || pageSize > 100) pageSize = 20;
 
-                // Gọi service lấy sản phẩm còn hàng
                 var result = await _productService.GetAvailableProductsAsync(page, pageSize);
 
                 return Ok(result);
             }
             catch (ArgumentException ex)
             {
-                // Lỗi liên quan tới input
                 return BadRequest(ex.Message);
             }
             catch (Exception ex)
             {
-                // Lỗi server
                 return this.ServerError(ex);
             }
         }
 
-        // TÌM KIẾM
-        // GET api/products/search?keyword=...
         [HttpGet("search")]
         public async Task<ActionResult<IEnumerable<ProductDTO>>> SearchProducts([FromQuery] string keyword, [FromQuery] int maxResults = 50)
         {
@@ -300,6 +267,5 @@ namespace backend.Controllers
 
         #endregion
 
-
-    }
+}
 }

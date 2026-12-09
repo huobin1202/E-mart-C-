@@ -21,7 +21,6 @@ namespace backend.Controllers
 
         #region Tra cứu khuyến mãi
 
-        // GET api/promotions
         [HttpGet]
         public async Task<ActionResult<List<PromotionDTO>>> GetPromotions()
         {
@@ -36,7 +35,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/promotions/paginated
         [HttpGet("paginated")]
         public async Task<ActionResult<PaginationResult<PromotionDTO>>> GetPaginatedPromotions(
             [FromQuery] int page = 1,
@@ -60,7 +58,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/promotions/{id}
         [HttpGet("{id}")]
         public async Task<ActionResult<PromotionDTO>> GetPromotion(int id)
         {
@@ -82,7 +79,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/promotions/code/{code}
         [HttpGet("code/{code}")]
         public async Task<ActionResult<PromotionDTO>> GetPromotionByCode(string code)
         {
@@ -108,7 +104,6 @@ namespace backend.Controllers
 
         #region Tạo, cập nhật và xóa khuyến mãi
 
-        // POST api/promotions
         [HttpPost]
         public async Task<ActionResult<PromotionDTO>> CreatePromotion([FromBody] PromotionDTO promotionDto)
         {
@@ -133,7 +128,6 @@ namespace backend.Controllers
             }
         }
 
-        // PUT api/promotions/{id}
         [HttpPut("{id}")]
         public async Task<ActionResult<PromotionDTO>> UpdatePromotion(int id, [FromBody] PromotionDTO promotionDto)
         {
@@ -161,7 +155,6 @@ namespace backend.Controllers
             }
         }
 
-        // DELETE api/promotions/{id}
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeletePromotion(int id)
         {
@@ -183,7 +176,6 @@ namespace backend.Controllers
             }
         }
 
-        // PATCH api/promotions/{id}/toggle
         [HttpPatch("{id}/toggle")]
         public async Task<ActionResult> ToggleActive(int id)
         {
@@ -209,7 +201,6 @@ namespace backend.Controllers
 
         #region Kiểm tra và khuyến mãi khả dụng
 
-        // POST api/promotions/validate
         [HttpPost("validate")]
         public async Task<ActionResult<ValidatePromotionResult>> ValidatePromotion([FromBody] ValidatePromotionRequest request)
         {
@@ -227,7 +218,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/promotions/overview-stats
         [HttpGet("overview-stats")]
         public async Task<ActionResult<object>> GetOverviewStats()
         {
@@ -242,7 +232,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/promotions/active
         [HttpGet("active")]
         public async Task<ActionResult<List<PromotionDTO>>> GetActivePromotions()
         {
@@ -257,8 +246,6 @@ namespace backend.Controllers
             }
         }
 
-        // Supplies the admin picker with product rows that should remain visible
-        // but cannot be selected for the requested promotion date range.
         [HttpGet("product-selection-locks")]
         public async Task<ActionResult<List<ProductPromotionAvailabilityDTO>>> GetProductSelectionLocks(
             [FromQuery] DateTime? startDate = null,
@@ -283,7 +270,6 @@ namespace backend.Controllers
 
         #region Lịch sử và thống kê khuyến mãi
 
-        // GET api/promotions/{id}/redemptions
         [HttpGet("{id}/redemptions")]
         public async Task<ActionResult<List<PromotionRedemptionDTO>>> GetRedemptions(int id)
         {
@@ -298,7 +284,6 @@ namespace backend.Controllers
             }
         }
 
-        // GET api/promotions/{id}/stats
         [HttpGet("{id}/stats")]
         public async Task<ActionResult<PromotionStatsDTO>> GetPromotionStats(int id)
         {
@@ -317,13 +302,10 @@ namespace backend.Controllers
             }
         }
 
-
-
-        #endregion
+#endregion
 
         #region Áp dụng khuyến mãi cho đơn hàng
 
-        // POST api/promotions/{orderId}/apply (for POS)
         [HttpPost("{orderId}/apply")]
         public async Task<ActionResult> ApplyPromotionToOrder(int orderId)
         {
@@ -338,9 +320,6 @@ namespace backend.Controllers
                 return BadRequest(new { message = ex.Message });
             }
         }
-        /// <summary>
-        /// Áp dụng khuyến mãi cho đơn hàng dựa trên promotionId, orderId, và customerId (dùng cho POS hoặc test)
-        /// </summary>
         [HttpPost("apply")]
         public async Task<IActionResult> ApplyPromotion([FromBody] ApplyPromotionRequest request)
         {
@@ -365,7 +344,6 @@ namespace backend.Controllers
         public int? CustomerId { get; set; }
     }
 
-    // Request model for validation
     public class ValidatePromotionRequest
     {
         public string Code { get; set; } = string.Empty;

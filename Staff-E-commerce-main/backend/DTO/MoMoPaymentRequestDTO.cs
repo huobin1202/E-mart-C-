@@ -5,14 +5,6 @@ namespace backend.DTO
 {
     public class MomoPaymentRequestDTO
     {
-        /*
-            DTO/MomoPaymentRequestDTO.cs => dùng để client gửi lên khi muốn khởi tạo thanh toán MoMo.
-            Chứa các thông tin cần thiết như:
-            - OrderId: Mã đơn hàng nội bộ của hệ thống.
-            - Amount: Số tiền cần thanh toán.
-            - ReturnUrl: URL MoMo redirect user sau khi thanh toán (frontend).
-            - NotifyUrl: URL MoMo gửi IPN (server-to-server callback) để backend cập nhật trạng thái.
-        */
 
         public int OrderId { get; set; }
 

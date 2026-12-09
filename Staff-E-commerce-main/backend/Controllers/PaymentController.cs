@@ -54,7 +54,6 @@ namespace backend.Controllers
             return Ok(new { message = "Callback handled successfully" });
         }
 
-        // Lấy 1 payment duy nhất theo orderId
         [HttpGet("getbyorder/{orderId}")]
         public async Task<IActionResult> GetPayment(int orderId)
         {
@@ -79,11 +78,7 @@ namespace backend.Controllers
             });
         }
 
-        // ---------------- Payment simulator (coursework demo only) ----------------
-        // The attempt reference / bank token in the URL is random, so only the person holding the payment link
-        // can complete it. Both pages are disabled when Payments:Mode = "Live".
-
-        [HttpGet("simulator/momo/{reference}")]
+[HttpGet("simulator/momo/{reference}")]
         [AllowAnonymous]
         public async Task<IActionResult> MomoSimulatorPage(string reference)
         {

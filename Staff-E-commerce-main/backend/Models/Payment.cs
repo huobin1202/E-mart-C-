@@ -19,7 +19,6 @@ namespace backend.Models
         [Column("amount", TypeName = "decimal(12,2)")]
         public decimal Amount { get; set; } = 0m;
 
-        // store as string to match ENUM in DB
         [Column("method")]
         [StringLength(50)]
         public string Method { get; set; } = "cash";
@@ -35,7 +34,6 @@ namespace backend.Models
         [Column("created_at")]
         public DateTime CreatedAt { get; set; }
 
-        // Navigation
         [ForeignKey(nameof(OrderId))]
         public virtual Order? Order { get; set; }
     }
