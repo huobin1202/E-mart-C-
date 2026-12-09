@@ -208,6 +208,12 @@
 .report-table-section:has(.product-report-cards) { padding:0; background:none; border:0; box-shadow:none; }
 .report-table-section:has(.product-report-cards) .report-section-title { margin-left:4px; }
 .product-report-cards { display:grid; grid-template-columns:minmax(0, 1.3fr) minmax(0, 1fr); align-items:stretch; gap:20px; }
+.report-analytic-sections .product-report-cards[data-period="month"] .product-card-scroll { width:100%; max-width:100%; overflow-x:auto; }
+.report-analytic-sections .product-report-cards[data-period="month"] table.pivot-table { width:100%; min-width:780px; table-layout:fixed; font-size:11px; }
+.report-analytic-sections .product-report-cards[data-period="month"] table.pivot-table th,
+.report-analytic-sections .product-report-cards[data-period="month"] table.pivot-table td { box-sizing:border-box; padding:7px 3px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
+.report-analytic-sections .product-report-cards[data-period="month"] table.pivot-table tr > :first-child { width:150px; min-width:150px; max-width:150px; white-space:normal; overflow-wrap:anywhere; }
+.report-analytic-sections .product-report-cards[data-period="month"] table.pivot-table tr > :last-child { width:78px; min-width:78px; max-width:78px; }
 .product-card { display:flex; flex-direction:column; min-width:0; padding:22px 24px; background:#fff; border:1px solid var(--rp-line); border-radius:16px; box-shadow:0 1px 3px rgb(15 23 42 / .05); }
 .product-card-head h3 { margin:0; font-size:20px; font-weight:800; color:#0f172a; letter-spacing:-.01em; }
 .product-card-head p { margin:4px 0 0; font-size:13px; color:var(--rp-muted); }

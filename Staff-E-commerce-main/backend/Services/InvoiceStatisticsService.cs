@@ -71,25 +71,23 @@ public sealed class InvoiceStatisticsService(AppDbContext db, BusMemoryCache<Rep
         var financial = new PivotReport("Tổng thu, tổng chi và lợi nhuận", periods.ToArray(), // Bảng 1: Thu / Chi / Lợi nhuận theo kỳ
             new() { new("Tổng thu", income, income.Sum()), new("Tổng chi", cost, cost.Sum()), new("Lợi nhuận", profit, profit.Sum()) },
             Array.Empty<decimal>(), 0);
-        var years = Enumerable.Range(from.Year, to.Year - from.Year + 1).Select(y => y.ToString()).ToArray(); // Danh sách các năm trong khoảng
-        PivotReport ByParty(string title, Func<Invoice, string> id, Func<Invoice, string> name) => Pivot(title, years, // Hàm phụ: lập bảng "đối tượng × năm" (dùng cho nhân viên và khách hàng)
-            invoices.GroupBy(id).Select(g => (name(g.First()), years.Select(y => g.Where(i => BusinessDate(i.IssuedAt).Year.ToString() == y).Sum(i => i.TotalAmount)).ToArray()))); // Gom hóa đơn theo đối tượng, cộng tiền theo từng năm
-        var quarters = Enumerable.Range(from.Year, to.Year - from.Year + 1).SelectMany(y => Enumerable.Range(1, 4).Select(q => $"{y}/Q{q}")).ToArray(); // Danh sách các quý: 2026/Q1, 2026/Q2...
-        var allocated = new List<(string Id, string Name, string? Sku, int? CategoryId, string? Category, decimal? Price, string Quarter, decimal Amount, int Quantity)>(); // Danh sách tiền đã chia về từng sản phẩm
+        PivotReport ByParty(string title, Func<Invoice, string> id, Func<Invoice, string> name) => Pivot(title, periods.ToArray(), // Hàm phụ: lập bảng nhân viên/khách hàng theo đúng kỳ đang chọn
+            invoices.GroupBy(id).Select(g => (name(g.First()), periods.Select(p => g.Where(i => Key(BusinessDate(i.IssuedAt)) == p).Sum(i => i.TotalAmount)).ToArray()))); // Gom hóa đơn theo đối tượng và kỳ
+        var allocated = new List<(string Id, string Name, string? Sku, int? CategoryId, string? Category, decimal? Price, string Period, decimal Amount, int Quantity)>(); // Danh sách tiền đã chia về từng sản phẩm
         foreach (var invoice in invoices) // Với từng hóa đơn...
         {
             var items = invoice.Items.OrderBy(i => i.Id).ToList(); // ...lấy các dòng sản phẩm
             var basis = items.Sum(i => i.TotalPrice); // ...tổng thành tiền các dòng
             decimal remainder = invoice.TotalAmount; // ...số tiền còn phải chia (tiền thực thu của hóa đơn)
             var date = BusinessDate(invoice.IssuedAt); // ...ngày xuất hóa đơn
-            if (items.Count == 0) allocated.Add(("none", "Không có chi tiết", null, null, null, null, $"{date.Year}/Q{(date.Month - 1) / 3 + 1}", remainder, 0)); // Hóa đơn không có dòng sản phẩm → ghi vào "Không có chi tiết"
+            if (items.Count == 0) allocated.Add(("none", "Không có chi tiết", null, null, null, null, Key(date), remainder, 0)); // Hóa đơn không có dòng sản phẩm → ghi vào "Không có chi tiết"
             for (var n = 0; n < items.Count; n++) // Chia tiền thực thu cho từng sản phẩm:
             {
                 var item = items[n]; // dòng sản phẩm đang xét
                 var amount = n == items.Count - 1 ? remainder : Math.Round(invoice.TotalAmount * (basis == 0 ? 1m / items.Count : item.TotalPrice / basis), 2); // theo tỷ lệ thành tiền; dòng cuối nhận phần còn dư (do làm tròn)
                 remainder -= amount; // trừ phần đã chia
                 snapshot.ProductInfo.TryGetValue(item.ProductId, out var info); // tra thông tin sản phẩm
-                allocated.Add((item.ProductId.ToString(), item.ProductName, item.Sku ?? info?.Sku, info?.CategoryId, info?.Category, info?.Price ?? item.UnitPrice, $"{date.Year}/Q{(date.Month - 1) / 3 + 1}", amount, item.Quantity)); // lưu lại: sản phẩm, quý, số tiền, số lượng
+                allocated.Add((item.ProductId.ToString(), item.ProductName, item.Sku ?? info?.Sku, info?.CategoryId, info?.Category, info?.Price ?? item.UnitPrice, Key(date), amount, item.Quantity)); // lưu lại: sản phẩm, kỳ, số tiền, số lượng
             }
         }
         var search = NormalizeSearch(productSearch); // Chuẩn hóa từ khóa tìm sản phẩm (bỏ dấu, viết thường)
@@ -101,7 +99,7 @@ public sealed class InvoiceStatisticsService(AppDbContext db, BusMemoryCache<Rep
             var quantity = g.Sum(x => x.Quantity); // tổng số lượng bán
             var realizedUnitPrice = quantity > 0 ? g.Sum(x => x.Amount) / quantity : g.First().Price; // giá thực thu bình quân = tổng tiền / số lượng
             return new PivotRow( // tạo 1 dòng: tên, tiền từng quý, tổng, danh mục, giá
-                g.First().Name, quarters.Select(q => g.Where(x => x.Quarter == q).Sum(x => x.Amount)).ToArray(),
+                g.First().Name, periods.Select(p => g.Where(x => x.Period == p).Sum(x => x.Amount)).ToArray(),
                 g.Sum(x => x.Amount), g.First().Category, realizedUnitPrice);
         });
         var sortedRows = (productSort switch // Sắp xếp các dòng sản phẩm theo lựa chọn:
@@ -112,8 +110,8 @@ public sealed class InvoiceStatisticsService(AppDbContext db, BusMemoryCache<Rep
             "total_desc" => productRows.OrderByDescending(r => r.Total).ThenBy(r => r.Label), // tổng tiền giảm dần
             _ => productRows.OrderBy(r => r.Label) // mặc định: tên A–Z
         }).ToList();
-        var productTotals = quarters.Select((_, i) => sortedRows.Sum(r => r.Values[i])).ToArray(); // Cộng tổng từng quý
-        var products = new PivotReport("Sản phẩm × quý và năm", quarters, sortedRows, productTotals, productTotals.Sum()); // Bảng 3: Sản phẩm × quý
+        var productTotals = periods.Select((_, i) => sortedRows.Sum(r => r.Values[i])).ToArray(); // Cộng tổng theo kỳ
+        var products = new PivotReport($"Sản phẩm theo {period switch { "month" => "tháng", "quarter" => "quý", _ => "năm" }}", periods.ToArray(), sortedRows, productTotals, productTotals.Sum()); // Bảng sản phẩm theo kỳ đang chọn
         var categoryName = categoryId.HasValue ? snapshot.ProductInfo.Values.FirstOrDefault(p => p.CategoryId == categoryId)?.Category : null; // Tên danh mục đang lọc (để ghi chú)
         var sortLabel = productSort switch // Chữ mô tả kiểu sắp xếp (để ghi chú)
         {
@@ -125,8 +123,8 @@ public sealed class InvoiceStatisticsService(AppDbContext db, BusMemoryCache<Rep
         };
         products = products with { FilterDescription = $"Tìm kiếm: {(string.IsNullOrWhiteSpace(productSearch) ? "Tất cả" : productSearch.Trim())}; Danh mục: {(categoryId.HasValue ? categoryName ?? $"#{categoryId}" : "Tất cả")}; Sắp xếp: {sortLabel}. Tổng cộng chỉ gồm sản phẩm phù hợp bộ lọc." }; // Gắn dòng ghi chú bộ lọc vào bảng sản phẩm
         return new(snapshot.Id, from, to, income.Sum(), invoices.Count, cost.Sum(), profit.Sum(), // Trả kết quả: tổng thu, số hóa đơn, tổng chi, lợi nhuận...
-            new() { financial, ByParty("Nhân viên × năm", i => i.EmployeeId?.ToString() ?? "none", i => i.Employee == null ? "Chưa gán nhân viên" : $"{i.Employee.FullName} (#{i.EmployeeId})"), products, // ...và 4 bảng: Thu-Chi-Lợi nhuận, Nhân viên × năm, Sản phẩm × quý,...
-                ByParty("Khách hàng × năm", i => i.CustomerId?.ToString() ?? "none", i => i.CustomerId == null ? "Khách lẻ" : $"{i.CustomerName} (#{i.CustomerId})") }); // ...Khách hàng × năm
+            new() { financial, ByParty($"Nhân viên theo {period switch { "month" => "tháng", "quarter" => "quý", _ => "năm" }}", i => i.EmployeeId?.ToString() ?? "none", i => i.Employee == null ? "Chưa gán nhân viên" : $"{i.Employee.FullName} (#{i.EmployeeId})"), products,
+                ByParty($"Khách hàng theo {period switch { "month" => "tháng", "quarter" => "quý", _ => "năm" }}", i => i.CustomerId?.ToString() ?? "none", i => i.CustomerId == null ? "Khách lẻ" : $"{i.CustomerName} (#{i.CustomerId})") });
     }
 
     private static string NormalizeSearch(string? value) // Hàm phụ: bỏ dấu tiếng Việt, viết thường để tìm kiếm dễ hơn

@@ -3,8 +3,6 @@ import { X } from "lucide-react";
 import ChartTooltipCard from "./ChartTooltipCard";
 import { axisMoney } from "../../utils/chartFormat";
 
-const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
-
 export default function ProductQuarterChart({ row, columns, onClose, period = "quý", entity = "sản phẩm" }) {
   const points = columns.map((label, index) => ({ label, value: Number(row.values?.[index] ?? 0) }));
   const best = points.reduce((max, p) => (p.value > max ? p.value : max), 0);
@@ -15,7 +13,7 @@ export default function ProductQuarterChart({ row, columns, onClose, period = "q
       <div className="min-w-0">
         <p className="product-chart-kicker">Biểu đồ riêng của {entity}</p>
         <h3>{row.label}</h3>
-        {(row.category || row.price != null) && <p className="report-note">{[row.category, row.price != null && `Giá bán: ${money.format(row.price)}`].filter(Boolean).join(" · ")}</p>}
+        {row.category && <p className="report-note">{row.category}</p>}
       </div>
       <button type="button" onClick={event => { event.stopPropagation(); onClose(); }} aria-label={`Đóng biểu đồ ${entity}`} className="product-chart-close"><X size={16} /></button>
     </header>
