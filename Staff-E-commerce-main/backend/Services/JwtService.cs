@@ -29,19 +29,6 @@ namespace backend.Services
             return GenerateToken(claims);
         }
 
-        public (string token, int? expiresIn) GenerateCustomerToken(Customer customer)
-        {
-            var claims = new List<Claim>
-            {
-                new Claim(JwtRegisteredClaimNames.Sub, customer.Phone ?? customer.Id.ToString()),
-                new Claim("customer_id", customer.Id.ToString()),
-                new Claim(ClaimTypes.Name, customer.Phone ?? customer.Id.ToString()),
-                new Claim(ClaimTypes.Role, "customer")
-            };
-
-            return GenerateToken(claims);
-        }
-
         private (string token, int? expiresIn) GenerateToken(IEnumerable<Claim> claims)
         {
             var key = _config["Jwt:Key"] ?? throw new Exception("Jwt:Key missing");

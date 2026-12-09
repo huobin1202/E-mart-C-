@@ -19,15 +19,6 @@ namespace backend.Repository
         // Các phương thức liên quan sẽ được triển khai ở đây.
 
         #region Truy vấn đơn hàng & Online
-
-        // 1. Lấy thông tin đơn hàng theo Id
-        public async Task<Order?> GetByIdAsync(int id)
-        {
-            return await _context.Orders
-                .Include(o => o.OrderItems) // nếu bạn có navigation
-                .FirstOrDefaultAsync(o => o.Id == id);
-        }
-
         public Task<Order?> GetForDisplayAsync(int id) => _context.Orders
             .Include(o => o.Customer).Include(o => o.User).Include(o => o.Promotion)
             .FirstOrDefaultAsync(o => o.Id == id);
@@ -154,41 +145,6 @@ namespace backend.Repository
                     TotalPrice = oi.TotalPrice
                 }).ToListAsync();
         }
-
-
-        public Task<List<OrderDTO>> GetAllForCacheAsync()
-        {
-            return _context.Orders.AsNoTracking()
-                .Include(o => o.Customer).Include(o => o.User).Include(o => o.Promotion)
-                .OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id)
-                .Select(o => new OrderDTO
-                {
-                    Id = o.Id,
-                    OrderNumber = o.OrderNumber,
-                    CustomerId = o.CustomerId,
-                    UserId = o.UserId,
-                    Status = o.Status,
-                    OrderType = o.OrderType,
-                    IsPosCheckout = o.CheckoutKey != null,
-                    PaymentStatus = o.PaymentStatus,
-                    PaymentMethod = o.PaymentMethod,
-                    Subtotal = o.Subtotal,
-                    Discount = o.Discount,
-                    TotalAmount = o.TotalAmount,
-                    PromotionId = o.PromotionId,
-                    TotalQuantity = o.OrderItems.Sum(item => (int?)item.Quantity) ?? 0,
-                    Note = o.Note,
-                    RecipientName = o.RecipientName,
-                    RecipientPhone = o.RecipientPhone,
-                    ShippingAddress = o.ShippingAddress,
-                    CreatedAt = o.CreatedAt,
-                    UpdatedAt = o.UpdatedAt,
-                    CustomerName = o.Customer != null ? o.Customer.FullName : null,
-                    UserName = o.User != null ? o.User.FullName : null,
-                    PromotionCode = o.Promotion != null ? o.Promotion.Code : null
-                }).ToListAsync();
-        }
-
         public async Task<(List<OrderDTO> Items, int TotalItems)> GetPagedOrdersAsync(
             int pageNumber, int pageSize, string? status, DateTime? startDate,
             DateTime? endDate, string? search, string? orderType)

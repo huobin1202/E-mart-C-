@@ -44,12 +44,6 @@ namespace backend.Helpers
         }
 
       
-        public static string FormatVietnamDateTime(DateTime? utcDateTime)
-        {
-            return FormatVietnam(utcDateTime, "dd/MM/yyyy HH:mm");
-        }
-
-      
         public static bool IsExpired(DateTime? utcEndDate)
         {
             if (!utcEndDate.HasValue) return false;

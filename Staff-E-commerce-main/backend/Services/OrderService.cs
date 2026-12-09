@@ -12,7 +12,6 @@ namespace backend.Services
     {
         private readonly OrderRepository _orderRepo;
         private readonly ActivityLogService _logService;
-        private readonly UserRepository _userRepo;
         private readonly CustomerRepository _customerRepo;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly InvoiceService _invoiceService;
@@ -23,7 +22,6 @@ namespace backend.Services
         public OrderService(
             OrderRepository orderRepo,
             ActivityLogService logService,
-            UserRepository userRepo,
             CustomerRepository customerRepo,
             IHttpContextAccessor httpContextAccessor,
             InvoiceService invoiceService, PosCheckoutService checkout,
@@ -32,7 +30,6 @@ namespace backend.Services
             _orderRepo = orderRepo;
             _logService = logService;
             _customerRepo = customerRepo;
-            _userRepo = userRepo;
             _httpContextAccessor = httpContextAccessor;
             _invoiceService = invoiceService;
             _checkout = checkout;
@@ -84,40 +81,6 @@ namespace backend.Services
         #endregion
 
         #region Đơn hàng POS & Tra cứu phân trang
-
-        public async Task<OrderDTO> CreateTemporaryOrderAsync()
-        {
-
-            const string orderCode = "DH-000";
-
-            // Lấy user_id thực tế
-            int userId = GetCurrentUserId();
-            var user = await _userRepo.GetByIdAsync(userId);
-            string userName = user?.FullName ?? $"Nhân viên #{userId}";
-
-
-
-            var tempOrder = new OrderDTO
-            {
-
-                OrderNumber = orderCode,
-                CustomerId = null,
-                UserId = userId,
-                Status = "pending",
-                Subtotal = 0m,
-                Discount = 0m,
-                TotalAmount = 0m,
-                PromotionId = null,
-                Note = null,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow,
-                CustomerName = null,
-                UserName = userName,
-                PromotionCode = null
-            };
-
-            return tempOrder;
-        }
 
         // Chuyển Order sang OrderDTO đầy đủ
         public async Task<OrderDTO> MapToDTOAsync(int orderId)

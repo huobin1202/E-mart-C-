@@ -27,22 +27,6 @@ namespace backend.Controllers
 
         #region POS & Thanh toán tại quầy
 
-        //1. Khởi tạo một đối tượng đơn hàng tạm thời để truyền xuống frontend
-        [HttpPost("create-temp")]
-        public async Task<ActionResult<OrderDTO>> CreateTemporaryOrder()
-        {
-            try
-            {
-                var tempOrder = await _orderService.CreateTemporaryOrderAsync();
-                return Ok(tempOrder);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Lỗi tạo order: {ex}");
-                return this.ServerError(ex);
-            }
-        }
-
         [HttpPost("create")]
         [HttpPost("")]
         [HttpPost("checkout")]

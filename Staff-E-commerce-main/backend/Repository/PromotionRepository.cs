@@ -292,15 +292,6 @@ namespace backend.Repository
                 .ToListAsync();
         }
 
-        public Task<List<PromotionRedemption>> GetCustomerRedemptionsAsync(int customerId) =>
-            _context.PromotionRedemptions.AsNoTracking()
-                .Where(redemption => redemption.CustomerId == customerId)
-                .Include(redemption => redemption.Promotion).ThenInclude(promotion => promotion!.VoucherDetails)
-                .Include(redemption => redemption.Order)
-                    .ThenInclude(order => order!.OrderItems)
-                .Include(redemption => redemption.Promotion).ThenInclude(promotion => promotion!.ProductDetails)
-                .OrderByDescending(redemption => redemption.RedeemedAt)
-                .ToListAsync();
         #endregion
 
     }
