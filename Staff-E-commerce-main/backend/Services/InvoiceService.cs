@@ -123,6 +123,12 @@ public sealed class InvoiceService
             invoice = await EnsureInvoiceForOrderAsync(orderId);
         if (invoice is null) return;
 
+        // The account that handles the order (confirm, deliver or complete) is credited with the sale in the
+        // reports. A prepaid online order gets its invoice when the customer pays, before anyone at the store
+        // has touched it, so the handler is filled in (or updated) here as the order moves on.
+        if (order.Status is "processing" or "completed" && order.User?.EmployeeId is int handlerEmployeeId)
+            invoice.EmployeeId = handlerEmployeeId;
+
         invoice.PaymentStatus = order.PaymentStatus;
         invoice.PaymentMethod = order.PaymentMethod;
         if (order.PaymentStatus == "paid") invoice.InvoiceStatus = "paid";
