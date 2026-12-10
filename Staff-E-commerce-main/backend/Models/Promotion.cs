@@ -59,6 +59,12 @@ namespace backend.Models
         [NotMapped]
         public decimal MinOrderAmount { get; set; }
 
+        /// <summary>Đơn tối thiểu thực tế: voucher lưu ở voucher_promotions, sự kiện lưu ở invoice_promotions.</summary>
+        [NotMapped]
+        public decimal RequiredMinOrderAmount => Type == "voucher"
+            ? VoucherDetails?.MinOrderAmount ?? 0
+            : EventDetails?.MinOrderAmount ?? 0;
+
         [NotMapped]
         public string? VoucherCode { get; set; }
 

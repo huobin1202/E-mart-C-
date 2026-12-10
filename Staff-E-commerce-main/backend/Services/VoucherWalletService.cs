@@ -24,6 +24,9 @@ public sealed class VoucherWalletService(AppDbContext db, BusMemoryCache<Promoti
         if (v.Visibility is not ("public" or "only-code")) throw new ArgumentException("Loại voucher phải là Public hoặc Only-code.");
         if (v.SendToCustomers && v.Visibility != "public") throw new ArgumentException("Only-code không thể tự cấp cho tất cả khách hàng.");
         if (v.ClaimLimit is <= 0) throw new ArgumentException("Tổng số voucher cho phép nhận phải lớn hơn 0.");
+        if (v.MinOrderAmount < 0) throw new ArgumentException("Đơn tối thiểu không được âm.");
+        if (promotion.DiscountType == "fixed" && v.MinOrderAmount < promotion.Value)
+            throw new ArgumentException($"Voucher giảm {promotion.Value:N0}đ phải có đơn tối thiểu từ {promotion.Value:N0}đ trở lên.");
         if (v.ClaimStartDate == null || v.ClaimEndDate == null || promotion.EndDate == null)
             throw new ArgumentException("Vui lòng nhập thời gian nhận mã và hạn sử dụng.");
         if (v.ClaimStartDate.Value.Date > v.ClaimEndDate.Value.Date || v.ClaimEndDate.Value.Date > promotion.EndDate.Value.Date)

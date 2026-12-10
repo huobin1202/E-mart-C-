@@ -44,7 +44,7 @@ public sealed class PosCheckoutRepository
         _context.ProductPromotions.Include(p => p.Promotion).Where(p => productIds.Contains(p.ProductId)).ToListAsync();
 
     public Task<Promotion?> GetPromotionForCheckoutAsync(int promotionId) =>
-        _context.Promotions.Include(p => p.EventDetails).SingleOrDefaultAsync(p => p.Id == promotionId);
+        _context.Promotions.Include(p => p.EventDetails).Include(p => p.VoucherDetails).SingleOrDefaultAsync(p => p.Id == promotionId);
 
     public void AddOrder(Order order) => _context.Orders.Add(order);
     public void AddInventoryAdjustment(InventoryAdjustment adjustment) => _context.InventoryAdjustments.Add(adjustment);

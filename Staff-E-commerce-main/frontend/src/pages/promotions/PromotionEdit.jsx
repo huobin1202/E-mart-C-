@@ -92,7 +92,7 @@ export default function PromotionEdit({ promotion, onCancel, onSuccess }) {
         type: formData.type,
         discountType: formData.discountType,
         value: parseFloat(formData.value),
-        minOrderAmount: formData.type === "event" ? parseFloat(formData.minOrderAmount || 0) : 0,
+        minOrderAmount: formData.type !== "product" ? parseFloat(formData.minOrderAmount || 0) : 0,
         voucherCode: formData.type === "voucher" ? formData.voucherCode.trim().toUpperCase() : null,
         productIds: formData.type === "product" ? formData.productIdsText.split(",").map((id) => Number(id.trim())).filter(Number.isInteger) : [],
         maxDiscount: formData.maxDiscount ? parseFloat(formData.maxDiscount) : null,
@@ -181,8 +181,9 @@ export default function PromotionEdit({ promotion, onCancel, onSuccess }) {
 
             <div className="space-y-3">
               <FormSection title="Điều kiện áp dụng">
-                {formData.type === "event" && <Field label={<>Đơn hàng tối thiểu (VNĐ) <span className="text-red-500">*</span></>} htmlFor="promo-edit-min-order">
-                  <input id="promo-edit-min-order" type="number" name="minOrderAmount" value={formData.minOrderAmount} onChange={handleChange} min="0" step="1000" className={inputClass} required />
+                {formData.type !== "product" && <Field label={<>Đơn hàng tối thiểu (VNĐ) {formData.type === "event" && <span className="text-red-500">*</span>}</>} htmlFor="promo-edit-min-order">
+                  <input id="promo-edit-min-order" type="number" name="minOrderAmount" value={formData.minOrderAmount} onChange={handleChange} min="0" step="1000" className={inputClass} required={formData.type === "event"}
+                    placeholder={formData.type === "voucher" && formData.discountType === "fixed" ? "Tối thiểu bằng mức giảm" : "0 = mọi đơn hàng"} />
                 </Field>}
                 {formData.type === "voucher" && <Field label="Mã voucher" htmlFor="promo-edit-voucher-code">
                   <input id="promo-edit-voucher-code" name="voucherCode" value={formData.voucherCode} onChange={handleChange} className={inputClass} required />

@@ -83,7 +83,8 @@ public sealed class PosCheckoutService(IHttpContextAccessor accessor, InvoiceSer
             var promotion = await repository.GetPromotionForCheckoutAsync(request.PromotionId.Value);
             if (promotion == null || !Active(promotion) || promotion.Type is not ("voucher" or "event"))
                 throw new ArgumentException("Khuyến mãi không còn hợp lệ.");
-            if (subtotal < (promotion.EventDetails?.MinOrderAmount ?? 0)) throw new ArgumentException("Đơn hàng chưa đạt mức tối thiểu của khuyến mãi.");
+            if (subtotal < promotion.RequiredMinOrderAmount)
+                throw new ArgumentException($"Đơn hàng tối thiểu {promotion.RequiredMinOrderAmount:N0}đ để sử dụng khuyến mãi này.");
             discount = Discount(promotion, subtotal);
             promotionDiscounts[promotion.Id] = discount;
             usedPromotions[promotion.Id] = promotion;

@@ -221,7 +221,8 @@ namespace backend.Services
                     SendToCustomers = request.SendToCustomers,
                     ClaimStartDate = request.ClaimStartDate ?? request.StartDate,
                     ClaimEndDate = request.ClaimEndDate ?? request.EndDate,
-                    ClaimLimit = request.ClaimLimit
+                    ClaimLimit = request.ClaimLimit,
+                    MinOrderAmount = request.MinOrderAmount
                 }
                 : null;
             promotion.EventDetails = promotion.Type == "event"
@@ -353,8 +354,8 @@ namespace backend.Services
                 };
             }
 
-            promotion.MinOrderAmount = promotion.EventDetails?.MinOrderAmount ?? 0;
-            if (promotion.Type == "event" && orderAmount < promotion.MinOrderAmount)
+            promotion.MinOrderAmount = promotion.RequiredMinOrderAmount;
+            if (orderAmount < promotion.MinOrderAmount)
             {
                 return new ValidatePromotionResult
                 {
@@ -497,7 +498,7 @@ public async Task<object> GetOverviewStatsAsync()
                 Type = p.Type,
                 DiscountType = p.DiscountType,
                 Value = p.Value,
-                MinOrderAmount = p.EventDetails?.MinOrderAmount ?? 0,
+                MinOrderAmount = p.RequiredMinOrderAmount,
                 VoucherCode = p.VoucherDetails?.VoucherCode,
                 Visibility = p.VoucherDetails?.Visibility ?? "public",
                 SendToCustomers = p.VoucherDetails?.SendToCustomers ?? false,

@@ -477,7 +477,7 @@ export default function PromotionList() {
                             : `${promo.value.toLocaleString()}đ`}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {promo.type === "event" ? `${(promo.minOrderAmount || 0).toLocaleString()}đ` : "—"}
+                          {promo.type !== "product" ? `${(promo.minOrderAmount || 0).toLocaleString()}đ` : "—"}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                           <div>{formatDate(promo.startDate)}</div>

@@ -23,6 +23,8 @@ public static class VoucherWalletSchemaMigration
                 ALTER TABLE voucher_promotions ADD claim_limit int NULL;
             IF COL_LENGTH('voucher_promotions', 'claimed_count') IS NULL
                 ALTER TABLE voucher_promotions ADD claimed_count int NOT NULL CONSTRAINT df_voucher_claimed DEFAULT 0;
+            IF COL_LENGTH('voucher_promotions', 'min_order_amount') IS NULL
+                ALTER TABLE voucher_promotions ADD min_order_amount decimal(12,2) NOT NULL CONSTRAINT df_voucher_min_order DEFAULT 0;
             IF OBJECT_ID('customer_vouchers', 'U') IS NULL
             BEGIN
                 CREATE TABLE customer_vouchers (

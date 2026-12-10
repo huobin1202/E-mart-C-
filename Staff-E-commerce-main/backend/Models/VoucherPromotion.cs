@@ -16,5 +16,6 @@ public class VoucherPromotion
     [Column("claim_end_date")] public DateTime? ClaimEndDate { get; set; }
     [Column("claim_limit")] public int? ClaimLimit { get; set; }
     [Column("claimed_count")] public int ClaimedCount { get; set; }
+    [Column("min_order_amount", TypeName = "decimal(12,2)")] public decimal MinOrderAmount { get; set; }
     public Promotion? Promotion { get; set; }
 }

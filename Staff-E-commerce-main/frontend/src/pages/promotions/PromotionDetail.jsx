@@ -180,7 +180,7 @@ export default function PromotionDetail({ promotionId, onClose, onEdit }) {
                   <div><dt className="text-xs text-gray-500">Loại chương trình</dt><dd className="mt-0.5 font-medium text-gray-900">{{ product: "Theo sản phẩm", event: "Sự kiện", voucher: "Voucher" }[promotion.type] || promotion.type}</dd></div>
                   <div><dt className="text-xs text-gray-500">Giá trị giảm</dt><dd className="mt-0.5 font-bold text-primary-700">{promotion.discountType === "percent" ? `${promotion.value}%` : formatCurrency(promotion.value)}</dd></div>
                   <div><dt className="text-xs text-gray-500">Giảm tối đa</dt><dd className="mt-0.5 font-medium">{promotion.maxDiscount ? formatCurrency(promotion.maxDiscount) : "Không giới hạn"}</dd></div>
-                  {promotion.type === "event" && <div><dt className="text-xs text-gray-500">Đơn hàng tối thiểu</dt><dd className="mt-0.5 font-medium">{formatCurrency(promotion.minOrderAmount)}</dd></div>}
+                  {promotion.type !== "product" && <div><dt className="text-xs text-gray-500">Đơn hàng tối thiểu</dt><dd className="mt-0.5 font-medium">{formatCurrency(promotion.minOrderAmount)}</dd></div>}
                   {promotion.type === "voucher" && <div><dt className="text-xs text-gray-500">Mã voucher</dt><dd className="mt-0.5 break-all font-mono font-semibold">{promotion.voucherCode}</dd></div>}
                 </dl>
                 <dl>

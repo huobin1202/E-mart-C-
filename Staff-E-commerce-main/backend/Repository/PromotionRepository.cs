@@ -262,7 +262,7 @@ namespace backend.Repository
                 promotion.Active = promotion.Status == "active";
                 promotion.ProductIds = promotion.ProductDetails?.Select(detail => detail.ProductId).ToList() ?? new List<int>();
                 promotion.VoucherCode = promotion.VoucherDetails?.VoucherCode;
-                promotion.MinOrderAmount = promotion.EventDetails?.MinOrderAmount ?? 0;
+                promotion.MinOrderAmount = promotion.RequiredMinOrderAmount;
             }
 
             return promotions;
